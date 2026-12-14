@@ -6,118 +6,140 @@
 <title>체대입시 실기 영상 코치</title>
 <meta name="description" content="체대입시 실기 영상을 올리면 자세를 분석하고 코칭해 주는 무료 웹사이트">
 <meta name="claude:search" content="체대입시 실기 영상을 올리면 브라우저에서 자세를 인식해 관절 각도, 도약 각도, 체공 시간, 추정 기록을 재고 AI 코치가 개선점을 알려주는 도구. 제자리멀리뛰기, 서전트점프, 메디신볼 던지기, 윗몸일으키기를 지원한다. 영상 위에 뼈대와 각도를 겹쳐 보여주는 동작 분석기, 스포츠 코칭 앱과 비슷하다.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121416);--ink:light-dark(#15171a,#eef0f2);--mut:light-dark(#5d636b,#a3a9b1);--line:light-dark(#e3e5e8,#2a2e33);--card:light-dark(#f4f5f6,#1b1e22);--red:#d93a26;--redk:light-dark(#b82e1c,#ff6a52);--yel:#ffd60a;--blue:light-dark(#1d5bd8,#6ea0ff)}
+/* Palette: paper, surface, line, ink, muted, court blue (single accent) */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#16191d);--sf:light-dark(#f4f5f7,#1e2227);--line:light-dark(#e3e6ea,#2c3138);
+--ink:light-dark(#1b1e23,#eceef1);--mut:light-dark(#6b717a,#9aa1ab);--acc:light-dark(#1f4fd6,#7ea2ff);--acc-ink:#fff;
+--red:var(--acc);--redk:var(--acc);--blue:light-dark(#9aa1ab,#6b717a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.05;margin:0}
-h2{font-size:clamp(24px,3.4vw,32px);margin-bottom:14px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;word-break:keep-all}
+h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.02em}
+h1{font-size:clamp(28px,4.2vw,40px);line-height:1.2}
+h2{font-size:clamp(20px,2.6vw,24px);line-height:1.3;margin-bottom:16px}
 button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
-header{background:var(--red);color:#fff;padding:28px 0 26px}
-header h1{font-size:clamp(34px,5.4vw,52px)}
-header p{margin:10px 0 0;max-width:60ch;color:#ffe9e5}
-.tool{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:24px;margin-top:24px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+nav{border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:10px;min-height:56px;font-weight:700}
+nav svg{width:22px;height:22px;color:var(--acc)}
+.intro{padding:40px 0 8px;display:grid;gap:12px}
+.intro p{margin:0;color:var(--mut);max-width:56ch}
+.steps{display:flex;flex-wrap:wrap;gap:8px 20px;margin:4px 0 0;padding:0;list-style:none;font-size:15px}
+.steps li{display:flex;align-items:center;gap:8px}
+.steps b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--sf);border:1px solid var(--line);font-size:12px}
+.tool{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;margin-top:24px;align-items:start}
 @media(max-width:900px){.tool{grid-template-columns:minmax(0,1fr)}}
-.stage{background:#0d0f11;border-radius:14px;overflow:hidden;position:relative;min-height:320px;display:grid}
-.drop{display:grid;place-items:center;text-align:center;padding:40px 20px;color:#d7dbe0;border:2px dashed #3a4048;border-radius:14px;margin:14px;cursor:pointer}
-.drop.over{border-color:var(--yel);background:#1a1d21}
-.drop b{display:block;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:28px;color:#fff;margin:10px 0 6px}
-.drop svg{width:120px;height:auto}
+.stage{background:#14171b;border-radius:12px;overflow:hidden;position:relative;min-height:340px;display:grid}
+.drop{display:grid;place-items:center;text-align:center;padding:40px 20px;color:#b9bfc8;border:1.5px dashed #3a414b;border-radius:10px;margin:12px;cursor:pointer}
+.drop.over{border-color:#7ea2ff;background:#1b1f25}
+.drop b{display:block;font-size:20px;color:#fff;margin:14px 0 4px}
+.drop span{display:block;font-size:14px}
+.drop svg{width:96px;height:auto}
 .player{position:relative;display:none}
 .player video{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;background:#000}
 .player canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.ctrl{display:none;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;background:#0d0f11;color:#fff}
+.ctrl{display:none;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 0 0}
 .ctrl select{width:auto}
-.ctrl button,.ctrl select{background:#22262b;border:0;border-radius:8px;min-height:44px;padding:0 14px;color:#fff}
-.ctrl .t{font-variant-numeric:tabular-nums;margin-left:auto;color:#b8bec6;font-size:14px}
-.ctrl input[type=range]{flex:1 1 100%;accent-color:var(--yel);height:28px}
-.panel{background:var(--card);border-radius:14px;padding:20px}
-.panel label{display:block;font-weight:700;font-size:14px;margin:16px 0 6px}
+.ctrl button,.ctrl select{background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 12px;font-size:14px}
+.ctrl .t{font-variant-numeric:tabular-nums;margin-left:auto;color:var(--mut);font-size:14px}
+.ctrl input[type=range]{flex:1 1 100%;accent-color:var(--acc);height:28px;border:0;padding:0;min-height:0}
+.panel{border:1px solid var(--line);border-radius:12px;padding:20px}
+.panel label{display:block;font-weight:600;font-size:14px;margin:18px 0 8px}
 .panel label:first-child{margin-top:0}
 .evs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.evs button{border:2px solid var(--line);background:var(--bg);border-radius:10px;min-height:56px;padding:8px 10px;text-align:start;font-weight:700;line-height:1.25}
-.evs button small{display:block;font-weight:400;color:var(--mut);font-size:13px}
-.evs button[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.evs button{border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:60px;padding:10px 12px;text-align:start;font-weight:600;line-height:1.3}
+.evs button small{display:block;font-weight:400;color:var(--mut);font-size:13px;margin-top:2px}
+.evs button[aria-pressed=true]{border-color:var(--acc);background:light-dark(#eef2fd,#1c2540);box-shadow:inset 0 0 0 1px var(--acc)}
 .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-input,select,textarea{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:44px;padding:8px 10px}
-textarea{min-height:70px;resize:vertical}
-.chk{display:flex!important;gap:10px;align-items:center;font-weight:500!important;margin-top:14px!important}.chk input{width:22px;min-height:22px;height:22px;accent-color:var(--red)}
-.go{width:100%;margin-top:18px;background:var(--red);color:#fff;border:0;border-radius:10px;min-height:54px;font-weight:900;font-size:18px}
-.go:disabled{opacity:.45;cursor:default}
-.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:12px}
-.bar i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
+input,select,textarea{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:44px;padding:8px 12px}
+input::placeholder,textarea::placeholder{color:var(--mut)}
+textarea{min-height:76px;resize:vertical}
+.chk{display:flex!important;gap:10px;align-items:center;font-weight:400!important;font-size:14px!important;color:var(--mut)}
+.chk input{width:18px;min-height:18px;height:18px;accent-color:var(--acc)}
+.go{width:100%;margin-top:20px;background:var(--acc);color:var(--acc-ink);border:0;border-radius:10px;min-height:52px;font-weight:700;font-size:17px}
+.go:disabled{opacity:.4;cursor:default}
+.btn2{border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px;background:var(--bg);font-weight:600;font-size:14px}
+.bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:14px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
 .st{font-size:14px;color:var(--mut);margin:8px 0 0;min-height:1.6em}
-.note{font-size:13px;color:var(--mut);margin:12px 0 0}
-section{margin-top:44px}
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px;align-items:start;border-bottom:2px solid var(--ink);padding-bottom:18px;margin-bottom:18px}
-@media(max-width:700px){.hero{grid-template-columns:minmax(0,1fr)}}
-.big{font-family:"Black Han Sans",sans-serif;font-size:clamp(54px,9vw,96px);line-height:1;color:var(--redk)}
-.big small{font-size:.35em;color:var(--ink);margin-left:6px}
-.hero .lab{font-weight:700}
+.note{font-size:13px;color:var(--mut);margin:10px 0 0;max-width:72ch}
+section{margin-top:56px}
+#res>section:first-child{margin-top:48px;padding-top:40px;border-top:1px solid var(--line)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:32px;align-items:start}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero .lab{font-weight:600;color:var(--mut);font-size:15px}
+.big{font-size:clamp(56px,9vw,88px);font-weight:800;line-height:1.05;letter-spacing:-.04em;color:var(--acc);font-variant-numeric:tabular-nums;margin:6px 0 8px}
+.big small{font-size:.3em;font-weight:600;color:var(--ink);margin-left:6px;letter-spacing:0}
 .hero .cav{font-size:13px;color:var(--mut)}
-.mets{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:0;border-top:1px solid var(--line)}
-.met{padding:14px 12px 14px 0;border-bottom:1px solid var(--line)}
+.mets{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));column-gap:24px;border-top:1px solid var(--line)}
+.met{padding:14px 0;border-bottom:1px solid var(--line)}
 .met .k{font-size:14px;color:var(--mut)}
-.met .v{font-size:28px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.2}
-.met .v small{font-size:15px;font-weight:500;margin-left:3px}
-.met .n{font-size:13px;color:var(--mut)}
+.met .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.3}
+.met .v small{font-size:14px;font-weight:500;margin-left:2px;color:var(--mut)}
+.met .n{font-size:12px;color:var(--mut)}
 .chart{width:100%;height:240px;display:block;cursor:crosshair}
-.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
-.legend span::before{content:"";display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px;background:var(--c)}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin-bottom:8px;color:var(--mut)}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px;background:var(--c)}
 .keys{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
-.keys figure{flex:0 0 min(240px,70%);margin:0;scroll-snap-align:start;cursor:pointer}
-.keys img{width:100%;border-radius:10px;display:block;background:#000}
-.keys figcaption{font-size:14px;font-weight:700;margin-top:6px}
-.coach{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
-.out{background:var(--card);border-radius:14px;padding:clamp(16px,3vw,28px);border-left:6px solid var(--red)}
-.out h3{font-size:19px;margin:18px 0 6px}
-.out h3:first-child{margin-top:0}
+.keys figure{flex:0 0 min(220px,68%);margin:0;scroll-snap-align:start;cursor:pointer}
+.keys img{width:100%;border-radius:8px;display:block;background:#000}
+.keys figcaption{font-size:14px;font-weight:600;margin-top:8px}
+.keys figcaption span{font-weight:400;color:var(--mut);margin-left:6px;font-variant-numeric:tabular-nums}
+.coach{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.out{border:1px solid var(--line);border-radius:12px;padding:clamp(18px,3vw,28px)}
+.out h3{font-size:17px;margin:22px 0 6px}
+.out h3:first-of-type{margin-top:4px}
 .out p{margin:6px 0;max-width:72ch}
-.out ul{margin:6px 0;padding-left:1.3em;max-width:72ch}
-.out .q{font-weight:700;color:var(--blue);margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+.out ul{margin:6px 0;padding-left:1.2em;max-width:72ch}
+.out li{margin:4px 0}
+.out li strong{display:block}
+.out li span{color:var(--mut);font-size:15px}
+.out .q{font-weight:600;color:var(--acc);margin-top:20px;border-top:1px solid var(--line);padding-top:14px}
+.out .tag{display:inline-block;font-size:13px;font-weight:600;color:var(--mut);background:var(--sf);border-radius:6px;padding:2px 8px}
 .ask{display:flex;gap:8px}
-.cfg{background:var(--card);border-radius:12px;padding:14px 16px}.cfg summary{cursor:pointer;font-weight:700;min-height:28px}.cfg label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
-.out .tag{display:inline-block;font-size:13px;font-weight:700;color:#fff;background:var(--red);border-radius:6px;padding:1px 8px;margin-bottom:8px}
 .ask input{flex:1}
-.ask button,.btn2{border:0;border-radius:10px;min-height:44px;padding:0 16px;background:var(--ink);color:var(--bg);font-weight:700}
-.hist{display:grid;gap:6px}
-.hist div{display:grid;grid-template-columns:7em minmax(0,1fr) 6em;gap:10px;align-items:center;font-size:14px}
-.hist i{display:block;height:14px;background:var(--red);border-radius:3px}
-.hist b{text-align:end;font-variant-numeric:tabular-nums}
+.ask button{border:0;border-radius:8px;min-height:44px;padding:0 16px;background:var(--ink);color:var(--bg);font-weight:600}
+.cfg{border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+.cfg summary{cursor:pointer;font-weight:600;min-height:28px}
+.cfg label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+.hist{display:grid;gap:8px}
+.hist div{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:12px;align-items:center;font-size:14px}
+.hist span{color:var(--mut);font-variant-numeric:tabular-nums}
+.hist i{display:block;height:10px;background:var(--acc);border-radius:5px}
+.hist b{text-align:end;font-variant-numeric:tabular-nums;font-weight:600}
 .hidden{display:none!important}
-footer{margin:56px 0 30px;font-size:13px;color:var(--mut)}
+footer{margin:72px 0 0;padding:24px 0 40px;border-top:1px solid var(--line);font-size:13px;color:var(--mut)}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
 </style>
 </head>
 <body>
-<header><div class="wrap">
-<h1>체대입시 실기 영상 코치</h1>
-<p>실기 영상을 올리면 관절 각도와 타이밍을 재고, AI 코치가 다음 연습에서 고칠 점을 짚어 줘요.</p>
-</div></header>
-
+<nav><div class="wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="4" r="2"/><path d="M13 7l-3 6 3 3v5M10 13l-4 1M13 8l4 3h3M10 13l-2 8"/></svg>실기 영상 코치</div></nav>
 <main class="wrap">
+<div class="intro">
+<h1>체대입시 실기 영상 분석</h1>
+<p>측면에서 찍은 실기 영상을 올리면 관절 각도와 타이밍을 재고, 다음 연습에서 고칠 점을 알려 드려요.</p>
+<ol class="steps"><li><b>1</b>영상 올리기</li><li><b>2</b>종목 고르고 분석</li><li><b>3</b>코칭 받기</li></ol>
+</div>
 <div class="tool">
   <div>
     <div class="stage" id="stage">
       <div class="drop" id="drop" tabindex="0" role="button" aria-label="영상 파일 선택">
         <div>
-          <svg viewBox="0 0 120 80" aria-hidden="true"><g fill="none" stroke="#ffd60a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="70" cy="12" r="7"/><path d="M66 20 56 42 40 50M56 42 66 58 62 76M56 42 44 60 26 66M62 24 80 32 92 22M62 24 46 26 36 18"/></g><path d="M4 78h112" stroke="#5a616a" stroke-width="2" stroke-dasharray="4 4"/></svg>
-          <b>실기 영상 올리기</b>
-          <span>눌러서 고르거나 여기로 끌어다 놓으세요 · MP4, MOV, WebM</span>
+          <svg viewBox="0 0 120 80" aria-hidden="true"><g fill="none" stroke="#7ea2ff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="70" cy="12" r="7"/><path d="M66 20 56 42 40 50M56 42 66 58 62 76M56 42 44 60 26 66M62 24 80 32 92 22M62 24 46 26 36 18"/></g><path d="M4 78h112" stroke="#5a616a" stroke-width="2" stroke-dasharray="4 4"/></svg>
+          <b>영상 선택</b>
+          <span>눌러서 고르거나 여기로 끌어다 놓으세요</span><span>MP4, MOV, WebM</span>
         </div>
       </div>
       <div class="player" id="player"><video id="vid" playsinline muted preload="auto"></video><canvas id="ov"></canvas></div>
     </div>
     <div class="ctrl" id="ctrl">
-      <button id="play" aria-label="재생">▶ 재생</button>
-      <button id="prev" aria-label="이전 프레임">◀ 1프레임</button>
-      <button id="next" aria-label="다음 프레임">1프레임 ▶</button>
+      <button id="play">재생</button>
+      <button id="prev">이전 프레임</button>
+      <button id="next">다음 프레임</button>
       <select id="rate" aria-label="재생 속도"><option value="1">1배속</option><option value="0.5">0.5배속</option><option value="0.25" selected>0.25배속</option></select>
       <button id="other" aria-label="다른 영상">다른 영상</button>
       <span class="t" id="tm">0.00s</span>
@@ -130,7 +152,7 @@ footer{margin:56px 0 30px;font-size:13px;color:var(--mut)}
   <div class="panel">
     <label>종목</label>
     <div class="evs" id="evs"></div>
-    <label for="h">키 · 성별 · 학년</label>
+    <label for="h">키, 성별, 학년</label>
     <div class="row">
       <input id="h" type="number" inputmode="decimal" min="120" max="220" placeholder="키 cm" aria-label="키 cm">
       <select id="sex" aria-label="성별"><option value="">성별</option><option>남</option><option>여</option></select>
@@ -141,7 +163,7 @@ footer{margin:56px 0 30px;font-size:13px;color:var(--mut)}
     <label for="memo">코치에게 하고 싶은 말 (선택)</label>
     <textarea id="memo" placeholder="예: 착지할 때 자꾸 뒤로 손을 짚어요"></textarea>
     <label for="from">분석 구간 (초, 비우면 전체)</label>
-    <div class="row"><input id="from" type="number" step="0.1" min="0" placeholder="시작"><input id="to" type="number" step="0.1" min="0" placeholder="끝"><button class="btn2" id="mark" type="button">현재 위치를 시작으로</button></div>
+    <div class="row"><input id="from" type="number" step="0.1" min="0" placeholder="시작"><input id="to" type="number" step="0.1" min="0" placeholder="끝"><button class="btn2" id="mark" type="button">지금 위치부터</button></div>
     <label class="chk"><input type="checkbox" id="fast"> 가벼운 모델 쓰기 (조금 더 빠르지만 정확도가 낮아요)</label>
     <button class="go" id="go" disabled>영상 분석하기</button>
     <div class="bar"><i id="pb"></i></div>
@@ -167,7 +189,7 @@ footer{margin:56px 0 30px;font-size:13px;color:var(--mut)}
     <div class="keys" id="keys"></div>
   </section>
   <section>
-    <h2>AI 코칭</h2>
+    <h2>코칭</h2>
     <div class="coach">
       <div class="out" id="basic"></div>
       <button class="go" id="coachBtn" style="margin-top:0">AI 코치에게 자세한 피드백 받기</button>
@@ -183,7 +205,7 @@ footer{margin:56px 0 30px;font-size:13px;color:var(--mut)}
           <label for="base">주소 (…/v1)</label><input id="base" placeholder="https://api.groq.com/openai/v1">
           <label for="mdl">모델 이름 (사진을 볼 수 있는 모델)</label><input id="mdl" placeholder="모델 id">
         </div>
-        <div class="ask" style="margin-top:12px"><button type="button" id="saveKey">저장</button><button type="button" id="delKey" class="btn2" style="background:var(--line);color:var(--ink)">키 지우기</button></div>
+        <div class="ask" style="margin-top:14px"><button type="button" id="saveKey">저장</button><button type="button" id="delKey" class="btn2">키 지우기</button></div>
         <p class="st" id="cfgSt"></p>
       </details>
       <div class="out hidden" id="out"></div>
@@ -206,10 +228,10 @@ import {PoseLandmarker} from './vision_bundle.mjs';
 {
 const $=id=>document.getElementById(id);
 const EVS=[
- {id:'lj',name:'제자리멀리뛰기',sub:'거리 · 도약각 · 착지'},
- {id:'sj',name:'서전트점프',sub:'체공 시간 · 점프 높이'},
- {id:'mb',name:'메디신볼 던지기',sub:'릴리스 각도 · 몸통 사용'},
- {id:'su',name:'윗몸일으키기',sub:'횟수 · 리듬 · 가동범위'}];
+ {id:'lj',name:'제자리멀리뛰기',sub:'거리, 도약 각도, 착지'},
+ {id:'sj',name:'서전트점프',sub:'체공 시간, 점프 높이'},
+ {id:'mb',name:'메디신볼 던지기',sub:'릴리스 각도, 몸통 사용'},
+ {id:'su',name:'윗몸일으키기',sub:'횟수, 리듬, 가동 범위'}];
 let ev='lj';
 const st=s=>$('st').textContent=s;
 const pb=p=>$('pb').style.width=(p*100).toFixed(1)+'%';
@@ -275,8 +297,8 @@ $('stage').addEventListener('dragleave',()=>$('drop').classList.remove('over'));
 $('stage').addEventListener('drop',e=>{e.preventDefault();$('drop').classList.remove('over');openFile(e.dataTransfer.files[0])});
 $('other').addEventListener('click',()=>$('file').click());
 $('play').addEventListener('click',()=>{if(v.paused){v.play().catch(()=>{})}else v.pause()});
-v.addEventListener('play',()=>{$('play').textContent='❚❚ 정지';loop()});
-v.addEventListener('pause',()=>{$('play').textContent='▶ 재생';render()});
+v.addEventListener('play',()=>{$('play').textContent='일시정지';loop()});
+v.addEventListener('pause',()=>{$('play').textContent='재생';render()});
 $('rate').addEventListener('change',()=>v.playbackRate=+$('rate').value);
 $('prev').addEventListener('click',()=>{v.pause();v.currentTime=Math.max(0,v.currentTime-1/fps)});
 $('next').addEventListener('click',()=>{v.pause();v.currentTime=Math.min(v.duration,v.currentTime+1/fps)});
@@ -321,7 +343,7 @@ let PH={a:0,b:1,lab:'',start:0};
 function progress(n,t,t0,t1){
   const p=PH.a+(PH.b-PH.a)*Math.min(1,(t-t0)/(t1-t0||1));pb(p);
   const el=(performance.now()-PH.start)/1000;
-  st(`${PH.lab} · ${n}장 · 남은 시간 약 ${Math.max(0,Math.round(el/Math.max(p,.02)*(1-p)))}초`);
+  st(`${PH.lab}: ${n}장, 남은 시간 약 ${Math.max(0,Math.round(el/Math.max(p,.02)*(1-p)))}초`);
 }
 /* where is the action? find it on the coarse pass, then analyze only that window densely */
 function actionWindow(fr,t0,t1){
@@ -418,7 +440,7 @@ async function run0(){
   st('핵심 장면 정리 중…');
   await grabKeys();
   showResults();
-  pb(0);st(`분석 완료 · ${fr.length}장 분석 (초당 약 ${fps}장)`);upd();
+  pb(0);st(`분석 완료. ${fr.length}장을 분석했어요 (초당 약 ${fps}장).`);upd();
   await seek(data.fr[data.keys[0]?.i||0].t);
 }
 
@@ -498,7 +520,7 @@ function anJump(r){
     const landX=dir>0?Math.min(s.heL[li],s.heR[li]):Math.max(s.heL[li],s.heR[li]);
     let dist=(landX-startX)*dir*sc.cmPx;if(!(dist>0))dist=NaN;
     back=(s.hipX[lm]-landX)*dir<0;
-    r.main={lab:'추정 기록',val:r0(dist),unit:'cm',cav:Number.isFinite(dist)?'키로 크기를 맞춘 추정치 · 오차 ±10cm 안팎':(sc.cmPx?'발 위치를 잡지 못해 거리를 계산하지 못했어요':'키를 입력하면 거리를 추정해요')};
+    r.main={lab:'추정 기록',val:r0(dist),unit:'cm',cav:Number.isFinite(dist)?'키로 크기를 맞춘 추정치예요. 오차는 ±10cm 안팎이에요.':(sc.cmPx?'발 위치를 잡지 못해 거리를 계산하지 못했어요':'키를 입력하면 거리를 추정해요')};
     r.extra={거리_cm:r0(dist),착지후_엉덩이가_발뒤꿈치보다_뒤:back};
     M.push(['도약 각도',r0(toAng),'°','발이 떨어진 직후 엉덩이 궤적'],
       ['체공 시간',r0(dt*1000),'ms',''],
@@ -507,7 +529,7 @@ function anJump(r){
       ['착지 균형',back?'뒤로 쏠림':'앞으로 안정','',back?'엉덩이가 발뒤꿈치보다 뒤에 있음':'']);
   }else{
     const hFlight=9.81*dt*dt/8*100;
-    r.main={lab:'체공 시간으로 잰 점프 높이',val:r1(hFlight),unit:'cm',cav:`체공 ${r0(dt*1000)}ms · 프레임 단위 오차 ±${r0(9.81*(2*dt/fps)/8*100)}cm`};
+    r.main={lab:'체공 시간으로 잰 점프 높이',val:r1(hFlight),unit:'cm',cav:`체공 ${r0(dt*1000)}ms, 오차 약 ±${r0(9.81*(2*dt/fps)/8*100)}cm`};
     r.extra={체공높이_cm:r1(hFlight),체공_ms:r0(dt*1000)};
     M.push(['엉덩이 상승',r0(rise),'cm','선 자세 대비 최고점'],
       ['착지 무릎 각도(최소)',r0(s.knee[lm]),'°','']);
@@ -542,7 +564,7 @@ function anBall(r){
   const fl=med(s.footLow.slice(0,Math.max(5,Math.floor(n*.15))));
   const relH=(fl-s.wrY[rel])*sc.cmPx;
   const fol=Math.min(n-1,rel+Math.round(.5*fps));
-  r.main={lab:'릴리스 각도',val:r0(relAng),unit:'°',cav:'공이 손을 떠나는 순간 손목이 움직인 방향 · 거리는 측정하지 않아요'};
+  r.main={lab:'릴리스 각도',val:r0(relAng),unit:'°',cav:'공이 손을 떠나는 순간 손목이 움직인 방향이에요. 던진 거리는 재지 않아요.'};
   r.extra={릴리스각도:r0(relAng)};
   r.mets=[['릴리스 높이',r0(relH),'cm','바닥에서 손목까지'],
     ['릴리스 손목 속도',r1(sp[rel]*sc.cmPx/100),'m/s','추정'],
@@ -576,7 +598,7 @@ function anSit(r){
   const dur=s.t[n-1]-s.t[0];
   const half=Math.floor(rt.length/2);
   const m1=rt.slice(0,half).reduce((a,b)=>a+b,0)/(half||1),m2=rt.slice(half).reduce((a,b)=>a+b,0)/((rt.length-half)||1);
-  r.main={lab:'횟수',val:reps.length,unit:'회',cav:`${r1(dur)}초 동안 · 상체가 ${r0(tHi)}° 이상 올라온 것만 셈`};
+  r.main={lab:'횟수',val:reps.length,unit:'회',cav:`${r1(dur)}초 동안, 상체가 ${r0(tHi)}° 이상 올라온 것만 셈`};
   r.extra={횟수:reps.length};
   r.mets=[['1회 평균 시간',r0(mean*1000),'ms',''],
     ['리듬 흔들림(표준편차)',r0(sd*1000),'ms','작을수록 일정'],
@@ -610,7 +632,7 @@ function drawPose(p,idx,ctx=oc,W=ov.width,H=ov.height){
   const P=i=>({x:p[i].x*W,y:p[i].y*H});
   const S=data?.s.S||SIDE.L;const mine=new Set(Object.values(S));
   if(data&&idx!=null&&data.vis?.traj){
-    ctx.strokeStyle='rgba(255,214,10,.9)';ctx.lineWidth=2.5*u;ctx.setLineDash([6*u,5*u]);ctx.beginPath();
+    ctx.strokeStyle='rgba(126,162,255,.95)';ctx.lineWidth=2.5*u;ctx.setLineDash([6*u,5*u]);ctx.beginPath();
     const sx=W/data.s.W,sy=H/data.s.H;
     for(let j=0;j<=idx;j++){const x=data.s.hipX[j]*sx,y=data.s.hipY[j]*sy;j?ctx.lineTo(x,y):ctx.moveTo(x,y)}
     ctx.stroke();ctx.setLineDash([]);
@@ -621,10 +643,10 @@ function drawPose(p,idx,ctx=oc,W=ov.width,H=ov.height){
     const on=mine.has(a)&&mine.has(b);
     const A=P(a),B=P(b);
     ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=(on?7:5)*u;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();
-    ctx.strokeStyle=on?'#ffd60a':'rgba(255,255,255,.75)';ctx.lineWidth=(on?4:2.5)*u;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();
+    ctx.strokeStyle=on?'#7ea2ff':'rgba(255,255,255,.7)';ctx.lineWidth=(on?4:2.5)*u;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();
   }
-  for(const i of [0,11,12,13,14,15,16,23,24,25,26,27,28]){const A=P(i);ctx.fillStyle=mine.has(i)?'#d93a26':'#fff';ctx.beginPath();ctx.arc(A.x,A.y,(mine.has(i)?5:3.5)*u,0,7);ctx.fill()}
-  const lab=(i,val)=>{if(!Number.isFinite(val))return;const A=P(i);const s=Math.round(val)+'°';ctx.font=`900 ${15*u}px "Noto Sans KR",sans-serif`;const w=ctx.measureText(s).width;ctx.fillStyle='rgba(13,15,17,.82)';ctx.fillRect(A.x+8*u,A.y-11*u,w+10*u,22*u);ctx.fillStyle='#ffd60a';ctx.fillText(s,A.x+13*u,A.y+5*u)};
+  for(const i of [0,11,12,13,14,15,16,23,24,25,26,27,28]){const A=P(i);ctx.fillStyle=mine.has(i)?'#ffffff':'rgba(255,255,255,.8)';ctx.beginPath();ctx.arc(A.x,A.y,(mine.has(i)?5:3.5)*u,0,7);ctx.fill()}
+  const lab=(i,val)=>{if(!Number.isFinite(val))return;const A=P(i);const s=Math.round(val)+'°';ctx.font=`700 ${15*u}px "Pretendard Variable",Pretendard,sans-serif`;const w=ctx.measureText(s).width;ctx.fillStyle='rgba(20,23,27,.85)';ctx.fillRect(A.x+8*u,A.y-11*u,w+10*u,22*u);ctx.fillStyle='#ffffff';ctx.fillText(s,A.x+13*u,A.y+5*u)};
   lab(S.kn,ang(P(S.hip),P(S.kn),P(S.an)));
   lab(S.hip,ang(P(S.sh),P(S.hip),P(S.kn)));
   lab(S.el,ang(P(S.sh),P(S.el),P(S.wr)));
@@ -650,10 +672,11 @@ function showResults(){
   const d=data;
   $('res').classList.remove('hidden');
   $('mainLab').textContent=d.main.lab;
-  $('mainVal').innerHTML=`${esc(d.main.val)}<small>${esc(d.main.unit)}</small>`;
+  const nov=d.main.val==='–';$('mainVal').style.fontSize=nov?'28px':'';
+  $('mainVal').innerHTML=nov?'계산하지 못했어요':`${esc(d.main.val)}<small>${esc(d.main.unit)}</small>`;
   $('mainCav').textContent=d.main.cav;
   $('mets').innerHTML=d.mets.map(([k,val,u,nt])=>`<div class="met"><div class="k">${esc(k)}</div><div class="v">${esc(val)}<small>${esc(u)}</small></div>${nt?`<div class="n">${esc(nt)}</div>`:''}</div>`).join('');
-  $('keys').innerHTML=keyBlobs.map((k,j)=>`<figure data-j="${j}"><img src="${k.u}" alt="${esc(k.n)} 장면"><figcaption>${esc(k.n)} · ${d.fr[k.i].t.toFixed(2)}s</figcaption></figure>`).join('');
+  $('keys').innerHTML=keyBlobs.map((k,j)=>`<figure data-j="${j}"><img src="${k.u}" alt="${esc(k.n)} 장면"><figcaption>${esc(k.n)}<span>${d.fr[k.i].t.toFixed(2)}초</span></figcaption></figure>`).join('');
   $('chTitle').textContent=d.chart.title;
   $('leg').innerHTML=d.chart.lines.map(l=>`<span style="--c:${l.c}">${esc(l.n)}</span>`).join('');
   drawChart();
@@ -772,7 +795,7 @@ function rules(){
 function basicCoach(){
   const {good,fix}=rules();const b=$('basic');b.textContent='';
   const tag=document.createElement('span');tag.className='tag';tag.textContent='기본 코칭';b.appendChild(tag);
-  const sec=(h,items)=>{const H=document.createElement('h3');H.textContent=h;b.appendChild(H);const ul=document.createElement('ul');for(const it of items){const li=document.createElement('li');if(typeof it==='string')li.textContent=it;else{const s1=document.createElement('strong');s1.textContent=it.msg;li.append(s1,' → '+it.why)}ul.appendChild(li)}b.appendChild(ul)};
+  const sec=(h,items)=>{const H=document.createElement('h3');H.textContent=h;b.appendChild(H);const ul=document.createElement('ul');for(const it of items){const li=document.createElement('li');if(typeof it==='string')li.textContent=it;else{const s1=document.createElement('strong');s1.textContent=it.msg;const s2=document.createElement('span');s2.textContent=it.why;li.append(s1,s2)}ul.appendChild(li)}b.appendChild(ul)};
   sec('잘한 점',good.length?good:['뚜렷하게 칭찬할 수치는 아직 없어요. 아래 고칠 점부터 하나씩 잡아 봐요.']);
   sec('고칠 점 (중요한 순서)',fix.length?fix.slice(0,3):['수치상 큰 문제는 보이지 않아요. 같은 조건으로 다시 찍어서 기록이 꾸준한지 확인해 보세요.']);
   const drills=[...new Set(fix.slice(0,3).map(f=>f.dr))].map(k=>DR[k]);
@@ -799,7 +822,7 @@ function brief(){
 대표 측정값: ${d.main.lab} ${d.main.val}${d.main.unit} (${d.main.cav})
 세부 측정값:
 ${d.mets.map(([k,v,u,n])=>`- ${k}: ${v}${u}${n?` (${n})`:''}`).join('\n')}
-첨부 이미지(순서대로, 노란 선이 분석한 쪽 몸, 숫자는 관절 각도): ${keyBlobs.map(k=>k.n).join(', ')}`;
+첨부 이미지(순서대로, 파란 선이 분석한 쪽 몸, 숫자는 관절 각도): ${keyBlobs.map(k=>k.n).join(', ')}`;
 }
 const SYS=`당신은 한국 체대입시 실기 전문 코치입니다. 학생이 보낸 실기 영상을 자세 인식으로 분석한 수치와 핵심 장면 이미지를 보고 코칭하세요.
 규칙:
