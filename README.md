@@ -11,7 +11,9 @@
 | --- | --- |
 | `index.html` | 화면, 분석 로직, 코칭 |
 | `vision_bundle.mjs`, `wasm/` | MediaPipe Tasks Vision 0.10.21 (Apache-2.0) |
-| `pose.task` | MediaPipe Pose Landmarker full 모델 (Apache-2.0) |
+| `pose.task`, `pose_lite.task` | MediaPipe Pose Landmarker full / lite 모델 (Apache-2.0) |
+| `lib/` | three.js 0.170.0 (MIT, `lib/THREE-LICENSE`): 3D 마네킹 애니메이션 |
+| `.claude/skills/` | anthropics/skills에서 가져온 관련 스킬 (Apache-2.0) |
 
 ## 배포
 빌드가 필요 없는 정적 파일입니다. GitHub Pages, Netlify, Vercel, Cloudflare Pages 어디에 올려도 됩니다.

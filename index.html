@@ -38,6 +38,14 @@ nav svg{width:22px;height:22px;color:var(--acc)}
 .drop span{display:block;font-size:14px}
 .drop svg{width:96px;height:auto}
 .player{position:relative;display:none}
+.load{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:rgba(11,13,16,.78);backdrop-filter:blur(2px);text-align:center;color:#e9ecf0;padding:20px}
+.load>div{width:min(320px,100%);display:grid;gap:6px}
+.load b{font-size:44px;font-weight:300;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--acc);line-height:1.1}
+.load span{font-size:15px}
+.load small{font-size:13px;color:var(--mut);min-height:1.4em}
+.lbar{height:4px;background:#2a3038;border-radius:2px;overflow:hidden;margin-top:6px}
+.lbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+@media(prefers-reduced-motion:reduce){.lbar i{transition:none}}
 .player video{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;background:#000}
 .player canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .ctrl{display:none;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 0 0}
@@ -79,6 +87,21 @@ section{margin-top:56px}
 .met .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.3}
 .met .v small{font-size:14px;font-weight:500;margin-left:2px;color:var(--mut)}
 .met .n{font-size:12px;color:var(--mut)}
+.v3{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0b0d10}
+.v3s{position:relative}
+#c3{display:block;width:100%;height:min(460px,75vw);cursor:grab;touch-action:none}
+#c3:active{cursor:grabbing}
+.hud{position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none;max-width:calc(100% - 24px)}
+.hud span{background:rgba(20,23,27,.85);border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:13px;font-variant-numeric:tabular-nums}
+.hud span b{color:var(--acc);font-weight:600;margin-left:4px}
+.hud .air{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:700}
+.v3c{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px;border-top:1px solid var(--line);background:var(--sf)}
+.v3b{display:flex;gap:6px}
+.v3b button,.v3p button{border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:40px;padding:0 12px;font-size:14px}
+.v3b button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+.v3p{display:flex;gap:10px;align-items:center;flex:1 1 260px}
+.v3p input{flex:1;border:0;padding:0;min-height:0;height:28px;accent-color:var(--acc);background:none}
+.v3p span{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums;min-width:4.5em;text-align:end}
 .chart{width:100%;height:240px;display:block;cursor:crosshair}
 .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin-bottom:8px;color:var(--mut)}
 .legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px;background:var(--c)}
@@ -132,6 +155,7 @@ footer{margin:72px 0 0;padding:24px 0 40px;border-top:1px solid var(--line);font
           <span>눌러서 고르거나 여기로 끌어다 놓으세요</span><span>MP4, MOV, WebM</span>
         </div>
       </div>
+      <div class="load hidden" id="load" role="status" aria-live="polite"><div><b id="ldP">0%</b><span id="ldT">영상 불러오는 중</span><div class="lbar"><i id="ldB"></i></div><small id="ldS"></small></div></div>
       <div class="player" id="player"><video id="vid" playsinline muted preload="auto"></video><canvas id="ov"></canvas></div>
     </div>
     <div class="ctrl" id="ctrl">
@@ -175,6 +199,18 @@ footer{margin:72px 0 0;padding:24px 0 40px;border-top:1px solid var(--line);font
       <div><div class="lab" id="mainLab"></div><div class="big" id="mainVal"></div><div class="cav" id="mainCav"></div></div>
       <div class="mets" id="mets"></div>
     </div>
+  </section>
+  <section>
+    <h2>3D 자세</h2>
+    <div class="v3">
+      <div class="v3s"><canvas id="c3" aria-label="3D 마네킹 애니메이션. 끌어서 돌려 볼 수 있어요"></canvas><div class="hud" id="hud"></div></div>
+      <div class="v3c">
+        <div class="v3b" id="v3b"><button type="button" data-v="side" aria-pressed="true">측면</button><button type="button" data-v="front">정면</button><button type="button" data-v="back">뒤</button><button type="button" data-v="top">위</button></div>
+        <div class="v3b" id="spd"><button type="button" data-s="0.25">0.25배</button><button type="button" data-s="0.5" aria-pressed="true">0.5배</button><button type="button" data-s="1">1배</button></div>
+        <div class="v3p"><button type="button" id="p3">재생</button><input type="range" id="s3" min="0" max="1000" value="0" aria-label="3D 재생 위치"><span id="t3">0.00초</span></div>
+      </div>
+    </div>
+    <p class="note">누구의 영상이든 같은 체형의 마네킹으로 보여 줘요. 관절이 꺾이는 방향만 영상에서 가져와서 자세를 서로 비교하기 쉬워요. 끌어서 돌려 보고, 두 손가락으로 확대할 수 있어요. 카메라 한 대로 깊이를 추정한 3D라 카메라를 향하는 앞뒤 방향은 오차가 클 수 있어요.</p>
   </section>
   <section>
     <h2 id="chTitle">동작 그래프</h2>
@@ -221,6 +257,7 @@ footer{margin:72px 0 0;padding:24px 0 40px;border-top:1px solid var(--line);font
 <footer>측정값은 영상 속 자세 인식으로 계산한 추정치예요. 카메라 각도, 거리, 화질에 따라 오차가 있으니 공식 기록 대신 자세 교정용으로 써 주세요.</footer>
 </main>
 
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
 <script type="module">
 import {PoseLandmarker} from './vision_bundle.mjs';
 {
@@ -231,8 +268,12 @@ const EVS=[
  {id:'mb',name:'메디신볼 던지기',sub:'릴리스 각도, 몸통 사용'},
  {id:'su',name:'윗몸일으키기',sub:'횟수, 리듬, 가동 범위'}];
 let ev='lj';
-const st=s=>$('st').textContent=s;
-const pb=p=>$('pb').style.width=(p*100).toFixed(1)+'%';
+let loadOn=false;
+const st=s=>{$('st').textContent=s;if(loadOn&&busyRun)$('ldS').textContent=s};
+const pb=p=>{$('pb').style.width=(p*100).toFixed(1)+'%';if(loadOn&&busyRun)setLoad(p)};
+function setLoad(p,label){const q=Math.max(0,Math.min(1,p));$('ldP').textContent=Math.floor(q*100)+'%';$('ldB').style.width=(q*100).toFixed(1)+'%';if(label!=null)$('ldT').textContent=label}
+function showLoad(label,sub=''){loadOn=true;$('load').classList.remove('hidden');$('ldS').textContent=sub;setLoad(0,label)}
+function hideLoad(){loadOn=false;$('load').classList.add('hidden')}
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -256,7 +297,7 @@ async function loadModel(){
     const r=await fetch(lite?'pose_lite.task':'pose.task');if(!r.ok)throw new Error('모델 파일 '+r.status);
     const total=+r.headers.get('content-length')||(lite?5800000:9400000);
     const rd=r.body.getReader();const parts=[];let got=0;
-    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;st(`자세 인식 모델을 불러오는 중… ${(got/1e6).toFixed(1)} / ${(total/1e6).toFixed(1)} MB`);pb(Math.min(got/total,1)*.9)}
+    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;st(`자세 인식 모델을 불러오는 중… ${Math.min(100,Math.floor(got/total*100))}% (${(got/1e6).toFixed(1)} / ${(total/1e6).toFixed(1)}MB)`);pb(Math.min(got/total,1)*.9)}
     const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
     const base=new URL('./',location.href).href;
     const fs={wasmLoaderPath:base+'wasm/vision_wasm_internal.js',wasmBinaryPath:base+'wasm/vision_wasm_internal.wasm'};
@@ -274,10 +315,29 @@ const v=$('vid'),ov=$('ov'),oc=ov.getContext('2d');
 let vidReady=false,url=null,fps=30;
 function upd(){$('go').disabled=!(modelReady&&vidReady)}
 function openFile(f){
-  if(!f||!f.type.startsWith('video'))return st('영상 파일을 골라 주세요.');
+  if(!f||!(f.type.startsWith('video')||/\.(mp4|mov|m4v|webm|avi|3gp)$/i.test(f.name)))return st('영상 파일을 골라 주세요.');
   if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);
+  vidLoaded=false;
+  showLoad('영상 불러오는 중',`${(f.size/1048576).toFixed(1)}MB`);
   v.src=url;vidReady=false;upd();data=null;$('res').classList.add('hidden');
+  st('영상을 불러오는 중이에요…');
 }
+let vidLoaded=false;
+function vidProg(){
+  if(vidLoaded||!loadOn||busyRun)return;
+  let p=v.readyState>=1?.15:.03;
+  if(v.duration&&v.buffered.length){const e=v.buffered.end(v.buffered.length-1);p=Math.max(p,.15+.85*e/v.duration)}
+  setLoad(p);
+}
+function vidDone(){if(vidLoaded||busyRun)return;vidLoaded=true;setLoad(1,'영상 준비 완료');setTimeout(()=>{if(busyRun)return;hideLoad();preview()},300)}
+/* show the athlete their own clip right away: normal speed, looping until analysis starts */
+function preview(){
+  $('rate').value='1';v.playbackRate=1;v.loop=true;v.currentTime=0;
+  v.play().catch(()=>{});
+}
+for(const n of ['progress','loadedmetadata','durationchange'])v.addEventListener(n,vidProg);
+v.addEventListener('canplaythrough',vidDone);
+v.addEventListener('loadeddata',()=>{vidProg();setTimeout(vidDone,1500)});
 v.addEventListener('loadedmetadata',()=>{
   ov.width=v.videoWidth;ov.height=v.videoHeight;
   $('drop').style.display='none';$('player').style.display='block';$('ctrl').style.display='flex';
@@ -286,7 +346,7 @@ v.addEventListener('loadedmetadata',()=>{
   if(v.duration>40)st('영상이 40초보다 길어요. 분석 구간을 동작 부분으로 좁히면 더 빠르고 정확해요.');
   clear();
 });
-v.addEventListener('error',()=>st('이 영상 형식은 브라우저에서 열리지 않아요. MP4로 바꿔서 올려 주세요.'));
+v.addEventListener('error',()=>{hideLoad();}); v.addEventListener('error',()=>st('이 영상 형식은 브라우저에서 열리지 않아요. MP4로 바꿔서 올려 주세요.'));
 $('drop').addEventListener('click',()=>$('file').click());
 $('drop').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}});
 $('file').addEventListener('change',e=>openFile(e.target.files[0]));
@@ -312,6 +372,7 @@ const SIDE={L:{sh:11,el:13,wr:15,hip:23,kn:25,an:27,he:29,to:31},R:{sh:12,el:14,
 const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,29],[29,31],[27,31],[28,30],[30,32],[28,32]];
 const ang=(a,b,c)=>{const v1=[a.x-b.x,a.y-b.y],v2=[c.x-b.x,c.y-b.y];const d=Math.hypot(...v1)*Math.hypot(...v2);if(!d)return NaN;return Math.acos(Math.max(-1,Math.min(1,(v1[0]*v2[0]+v1[1]*v2[1])/d)))*180/Math.PI};
 const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+const ang3=(a,b,c)=>{const u=[a.x-b.x,a.y-b.y,a.z-b.z],w=[c.x-b.x,c.y-b.y,c.z-b.z];const d=Math.hypot(...u)*Math.hypot(...w);if(!d)return NaN;return Math.acos(Math.max(-1,Math.min(1,(u[0]*w[0]+u[1]*w[1]+u[2]*w[2])/d)))*180/Math.PI};
 const med=a=>{const s=a.filter(Number.isFinite).sort((x,y)=>x-y);return s.length?s[s.length>>1]:NaN};
 const pct=(a,p)=>{const s=a.filter(Number.isFinite).sort((x,y)=>x-y);return s.length?s[Math.min(s.length-1,Math.floor(p*s.length))]:NaN};
 function fill(a){const o=a.slice();let last=-1;for(let i=0;i<o.length;i++){if(Number.isFinite(o[i])){if(last<0)for(let j=0;j<i;j++)o[j]=o[i];else for(let j=last+1;j<i;j++)o[j]=o[last]+(o[i]-o[last])*(j-last)/(i-last);last=i}}if(last>=0)for(let j=last+1;j<o.length;j++)o[j]=o[last];return o}
@@ -332,16 +393,18 @@ function frameSrc(){
   if(sc.width!==w||sc.height!==h){sc.width=w;sc.height=h}
   scx.drawImage(v,0,0,w,h);return sc;
 }
-let tsc=1000;
+let tsc=1000,lastW=null;
 function detect(){
   tsc+=17;
-  try{return pose.detectForVideo(frameSrc(),tsc).landmarks?.[0]||null}catch(e){console.warn(e);return null}
+  try{const r=pose.detectForVideo(frameSrc(),tsc);const p=r.landmarks?.[0]||null;lastW=p?(r.worldLandmarks?.[0]||null):null;return p}catch(e){console.warn(e);lastW=null;return null}
 }
 let PH={a:0,b:1,lab:'',start:0};
 function progress(n,t,t0,t1){
   const p=PH.a+(PH.b-PH.a)*Math.min(1,(t-t0)/(t1-t0||1));pb(p);
   const el=(performance.now()-PH.start)/1000;
-  st(`${PH.lab}: ${n}장, 남은 시간 약 ${Math.max(0,Math.round(el/Math.max(p,.02)*(1-p)))}초`);
+  const sub=`${n}장 분석, 남은 시간 약 ${Math.max(0,Math.round(el/Math.max(p,.02)*(1-p)))}초`;
+  st(`${PH.lab}: ${sub}`);
+  if(loadOn){$('ldT').textContent=PH.lab;$('ldS').textContent=sub}
 }
 /* where is the action? find it on the coarse pass, then analyze only that window densely */
 function actionWindow(fr,t0,t1){
@@ -373,7 +436,7 @@ async function collect(t0,t1,target){
       if(t>last+.5/target){
         last=t;const a=performance.now();
         const lm=detect();cost+=performance.now()-a;cnt++;
-        frames.push({t,p:lm});
+        frames.push({t,p:lm,w:lastW});
         if(cnt<=3||cnt%6===0){
           const per=cost/cnt/1000;v.playbackRate=Math.max(.07,Math.min(2,.8/(target*per)));
           drawPose(lm);progress(frames.length,t,t0,t1);
@@ -390,12 +453,12 @@ async function seekCollect(t0,t1,target,tStart){
   const frames=[],step=1/target;
   for(let t=t0;t<=t1+1e-6;t+=step){
     await seek(t);
-    const lm=detect();frames.push({t:v.currentTime,p:lm});
+    const lm=detect();frames.push({t:v.currentTime,p:lm,w:lastW});
     if(frames.length%4===0){drawPose(lm);progress(frames.length,t,t0,t1);await new Promise(r=>setTimeout(r,0))}
   }
   return frames;
 }
-async function run(){busyRun=true;try{await run0()}finally{busyRun=false}}
+async function run(){busyRun=true;v.loop=false;v.pause();showLoad('분석 준비 중');try{await run0()}finally{busyRun=false;hideLoad()}}
 async function run0(){
   saveProf();
   $('go').disabled=true;v.pause();
@@ -435,6 +498,7 @@ async function run0(){
   try{
     data=analyze(fr);
   }catch(e){console.error(e);st(e.message||'분석 중 문제가 생겼어요.');pb(0);upd();return}
+  if(loadOn)setLoad(1,'결과 정리 중');
   st('핵심 장면 정리 중…');
   await grabKeys();
   showResults();
@@ -448,11 +512,18 @@ function series(fr){
   let vl=0,vr=0;for(const f of fr)if(f.p){for(const i of [23,25,27,13])vl+=f.p[i].visibility??0;for(const i of [24,26,28,14])vr+=f.p[i].visibility??0}
   const S=vl>=vr?SIDE.L:SIDE.R,side=vl>=vr?'L':'R';
   const g=fn=>smooth(fr.map(f=>{if(!f.p)return NaN;try{const x=fn(i=>P(f,i));return Number.isFinite(x)?x:NaN}catch{return NaN}}));
+  // joint angles from the 3D (world) skeleton: they do not shrink when a limb points toward the camera
+  const W3=(f,i)=>f.w[i];
+  const g3=(fn,fn2)=>smooth(fr.map(f=>{try{const x=f.w?fn(i=>W3(f,i)):f.p?fn2(i=>P(f,i)):NaN;return Number.isFinite(x)?x:NaN}catch{return NaN}}),2);
+  const A=(a,b,c)=>g3(q=>ang3(q(a),q(b),q(c)),q=>ang(q(a),q(b),q(c)));
+  const O=vl>=vr?SIDE.R:SIDE.L;
   const s={side,S,W,H,
-    knee:g(p=>ang(p(S.hip),p(S.kn),p(S.an))),
-    hipA:g(p=>ang(p(S.sh),p(S.hip),p(S.kn))),
-    elbow:g(p=>ang(p(S.sh),p(S.el),p(S.wr))),
-    shA:g(p=>ang(p(S.hip),p(S.sh),p(S.el))),
+    knee:A(S.hip,S.kn,S.an),
+    hipA:A(S.sh,S.hip,S.kn),
+    elbow:A(S.sh,S.el,S.wr),
+    shA:A(S.hip,S.sh,S.el),
+    knee2:A(O.hip,O.kn,O.an),
+    ankY:g(p=>Math.max(p(27).y,p(28).y)),
     hipX:g(p=>mid(p(23),p(24)).x),hipY:g(p=>mid(p(23),p(24)).y),
     shX:g(p=>mid(p(11),p(12)).x),shY:g(p=>mid(p(11),p(12)).y),
     noseY:g(p=>p(0).y),noseX:g(p=>p(0).x),earX:g(p=>mid(p(7),p(8)).x),
@@ -481,22 +552,36 @@ function analyze(fr){
 }
 function flight(s,sc){
   const n=s.n,e=Math.max(5,Math.floor(n*.15));
-  const base=med(s.footLow.slice(0,e));
-  const thr=Math.max(.035*sc.bodyPx,4);
-  const air=s.footLow.map(y=>y<base-thr);
-  let to=-1;for(let i=1;i<n-2;i++)if(air[i]&&air[i+1]&&air[i+2]){to=i;break}
-  if(to<0)throw new Error('발이 땅에서 떨어지는 순간을 찾지 못했어요. 발이 화면에 잘 보이는지, 분석 구간에 점프가 들어있는지 확인해 주세요.');
-  let la=-1;for(let j=to+1;j<n;j++)if(!air[j]&&(j+1>=n||!air[j+1])){la=j;break}
-  if(la<0)throw new Error('착지 순간을 찾지 못했어요. 착지까지 영상에 담겨 있는지 확인해 주세요.');
-  // sub-sample timing: where footLow crosses the threshold between two samples
-  const lim=base-thr,y=s.footLow,t=s.t;
-  const cross=(i,j)=>{const d=y[j]-y[i];const f=d?Math.max(0,Math.min(1,(lim-y[i])/d)):.5;return t[i]+(t[j]-t[i])*f};
-  const tTo=cross(to-1,to),tLa=cross(la-1,la);
-  return {base,thr,to,la,e,tTo,tLa};
+  // ground level = where the feet are most of the time (not just the first frames)
+  const lvl=a=>{const g=pct(a,.75);const st=a.filter(y=>Math.abs(y-g)<.03*sc.bodyPx);const m=st.reduce((x,y)=>x+y,0)/(st.length||1);const sd=Math.sqrt(st.reduce((x,y)=>x+(y-m)**2,0)/(st.length||1));return {g,sd}};
+  const F=lvl(s.footLow),K=lvl(s.ankY);
+  const thrF=Math.max(.022*sc.bodyPx,2.5*F.sd,3),thrK=Math.max(.022*sc.bodyPx,2.5*K.sd,3);
+  const air=s.footLow.map((y,i)=>y<F.g-thrF||s.ankY[i]<K.g-thrK);
+  const minRun=Math.max(2,Math.round(.06*fps));
+  // every airborne run, keep the one where the hips go highest (the real jump, not a twitch)
+  const runs=[];for(let i=0;i<n;){if(air[i]){let j=i;while(j+1<n&&air[j+1])j++;if(j-i+1>=minRun&&i>0)runs.push([i,j+1]);i=j+1}else i++}
+  let to=-1,la=-1,est=false;
+  if(runs.length){const best=runs.reduce((b,r)=>{const hb=Math.min(...s.hipY.slice(b[0],b[1])),hr=Math.min(...s.hipY.slice(r[0],r[1]));return hr<hb?r:b});[to,la]=best;if(la>=n)la=n-1}
+  if(to<0){
+    // fallback: feet not trackable (shoes blend into the wall/floor) -> use the hip arc
+    const pk=argmin(s.hipY,0,n);
+    to=argmax(s.knee,Math.max(1,pk-Math.round(.6*fps)),pk+1);
+    if(to<1)throw new Error('도약 순간을 찾지 못했어요. 분석 구간에 점프가 들어 있는지 확인해 주세요.');
+    for(let j=pk+1;j<n;j++)if(s.hipY[j]>=s.hipY[to]){la=j;break}
+    if(la<0)throw new Error('착지 순간을 찾지 못했어요. 착지까지 영상에 담겨 있는지 확인해 주세요.');
+    est=true;
+  }
+  const t=s.t;
+  // sub-sample timing: interpolate the threshold crossing between two samples
+  const cross=(i,j,y,lim)=>{const d=y[j]-y[i];const f=d?Math.max(0,Math.min(1,(lim-y[i])/d)):.5;return t[i]+(t[j]-t[i])*f};
+  const useF=s.footLow[to]<F.g-thrF;
+  const tTo=est?t[to]:useF?cross(to-1,to,s.footLow,F.g-thrF):cross(to-1,to,s.ankY,K.g-thrK);
+  const tLa=est?t[la]:useF?cross(la-1,la,s.footLow,F.g-thrF):cross(la-1,la,s.ankY,K.g-thrK);
+  return {base:F.g,thr:thrF,to,la,e,tTo,tLa,est};
 }
 function anJump(r){
   const {s,sc}=r,n=s.n,lj=r.ev==='lj';
-  const {to,la,e,base,tTo,tLa}=flight(s,sc);
+  const {to,la,e,base,tTo,tLa,est}=flight(s,sc);
   const dt=tLa-tTo;
   const dir=Math.sign(s.hipX[la]-s.hipX[0])||1;
   const cr=argmin(s.knee,Math.max(0,to-Math.round(1.5*fps)),to);
@@ -545,7 +630,10 @@ function anJump(r){
   r.keys=[{n:'준비(가장 낮은 자세)',i:cr},{n:'도약 순간',i:to},{n:'최고점',i:pk},{n:'착지',i:la},{n:'착지 후 버티기',i:lm}];
   r.chart={title:'무릎 각도와 엉덩이 높이',lines:[{n:'무릎 각도(°)',a:s.knee,c:'var(--red)'},{n:'엉덩이 높이',a:s.hipY.map(y=>-y),c:'var(--blue)',norm:true}]};
   r.marks=[{i:to,n:'도약'},{i:la,n:'착지'}];
-  r.vis={traj:true,base};
+  r.vis={traj:true,base,air:[to,la]};
+  if(est)r.main.cav+=' 발 위치가 잘 안 보여서 도약과 착지 순간을 엉덩이 움직임으로 추정했어요.';
+  r.num.sym=med(s.knee.slice(Math.max(0,to-Math.round(.4*fps)),to).map((k,i)=>Math.abs(k-s.knee2[Math.max(0,to-Math.round(.4*fps))+i])));
+  r.mets.push(['좌우 무릎 각도 차이',r0(r.num.sym),'°','도약 직전 평균, 반대쪽 다리는 가려져서 추정']);
 }
 function anBall(r){
   const {s,sc}=r,n=s.n;
@@ -636,6 +724,10 @@ function drawPose(p,idx,ctx=oc,W=ov.width,H=ov.height){
     ctx.stroke();ctx.setLineDash([]);
     ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1.5*u;ctx.beginPath();ctx.moveTo(0,data.vis.base*sy);ctx.lineTo(W,data.vis.base*sy);ctx.stroke();
   }
+  if(data&&idx!=null&&data.vis?.air&&idx>=data.vis.air[0]&&idx<data.vis.air[1]){
+    ctx.font=`700 ${16*u}px "Pretendard Variable",Pretendard,sans-serif`;const tw=ctx.measureText('공중').width;
+    ctx.fillStyle='rgba(143,180,255,.92)';ctx.fillRect(12*u,12*u,tw+20*u,28*u);ctx.fillStyle='#0c1424';ctx.fillText('공중',22*u,32*u);
+  }
   ctx.lineCap='round';
   for(const [a,b] of BONES){
     const on=mine.has(a)&&mine.has(b);
@@ -649,6 +741,172 @@ function drawPose(p,idx,ctx=oc,W=ov.width,H=ov.height){
   lab(S.hip,ang(P(S.sh),P(S.hip),P(S.kn)));
   lab(S.el,ang(P(S.sh),P(S.el),P(S.wr)));
   lab(S.sh,ang(P(S.hip),P(S.sh),P(S.el)));
+}
+
+/* ---------- 3D mannequin ---------- */
+// Everyone gets the same standard body (about 175 cm). Only joint directions come from the video,
+// so joint angles are kept while body shape never changes.
+const BL={pel:.11,torso:.50,sh:.19,neck:.08,head:.11,ua:.29,fa:.26,th:.44,shin:.42,foot:.20};
+const STD_NOSE_HEEL=1.56;
+const c3=$('c3');
+let T=null,t3=0,play3=false,spd3=.5,anim=null,lastTs=0,viewKey='side';
+function nm(v){const l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l]}
+const add=(a,d,k)=>[a[0]+d[0]*k,a[1]+d[1]*k,a[2]+d[2]*k];
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+function retarget(w){
+  const C=i=>[w[i].x,-w[i].y,-w[i].z];           // MediaPipe (y down) -> three (y up)
+  const M=(i,j)=>{const a=C(i),b=C(j);return [(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2]};
+  const D=(i,j)=>nm(sub(C(j),C(i)));
+  const root=[0,0,0];
+  const hd=nm(sub(C(23),C(24)));
+  const J={root,Lhip:add(root,hd,BL.pel),Rhip:add(root,hd,-BL.pel)};
+  const tdir=nm(sub(M(11,12),M(23,24)));
+  J.neck=add(root,tdir,BL.torso);
+  const sd=nm(sub(C(11),C(12)));
+  J.Lsh=add(J.neck,sd,BL.sh);J.Rsh=add(J.neck,sd,-BL.sh);
+  J.Lel=add(J.Lsh,D(11,13),BL.ua);J.Lwr=add(J.Lel,D(13,15),BL.fa);
+  J.Rel=add(J.Rsh,D(12,14),BL.ua);J.Rwr=add(J.Rel,D(14,16),BL.fa);
+  J.Lkn=add(J.Lhip,D(23,25),BL.th);J.Lan=add(J.Lkn,D(25,27),BL.shin);J.Lto=add(J.Lan,D(27,31),BL.foot);
+  J.Rkn=add(J.Rhip,D(24,26),BL.th);J.Ran=add(J.Rkn,D(26,28),BL.shin);J.Rto=add(J.Ran,D(28,32),BL.foot);
+  const hdir=nm(sub(C(0),M(11,12)));const up=nm([tdir[0]+hdir[0],tdir[1]+hdir[1],tdir[2]+hdir[2]]);
+  J.head=add(J.neck,up,BL.neck+BL.head);
+  return J;
+}
+function prep3(){
+  const d=data,s=d.s,fr=d.fr,n=fr.length;
+  const k=STD_NOSE_HEEL/(d.sc.bodyPx||1);
+  const e=Math.max(3,Math.floor(n*.15));
+  const hx0=med(s.hipX.slice(0,e)),hy0=med(s.hipY.slice(0,e));
+  const jump=d.ev==='lj'||d.ev==='sj';
+  let last=null;
+  const P=fr.map(f=>{if(f.w)last=retarget(f.w);return last});
+  const first=P.find(Boolean);for(let i=0;i<n&&!P[i];i++)P[i]=first;
+  if(!first){d.p3=null;return}
+  const lowest=J=>Math.min(...Object.values(J).map(v=>v[1]));
+  const FOOT_R=.045;
+  const base=-med(P.slice(0,e).map(lowest))+FOOT_R;
+  d.p3=P.map((J,i)=>{
+    const low=lowest(J);
+    let rx=0,ry=-low+FOOT_R;
+    if(jump){rx=(s.hipX[i]-hx0)*k;ry=Math.max(base+(hy0-s.hipY[i])*k,-low+FOOT_R)}
+    const o={};for(const key in J)o[key]=[J[key][0]+rx,J[key][1]+ry,J[key][2]];
+    return o;
+  });
+  d.dir3=Math.sign(s.hipX[n-1]-s.hipX[0])||1;
+}
+async function init3(){
+  if(T)return T;
+  try{
+    const THREE=await import('three');
+    const {OrbitControls}=await import('three/addons/controls/OrbitControls.js');
+    const r=new THREE.WebGLRenderer({canvas:c3,antialias:true});
+    r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));r.setClearColor(0x0b0d10);
+    r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;
+    const scene=new THREE.Scene();scene.fog=new THREE.Fog(0x0b0d10,8,20);
+    const cam=new THREE.PerspectiveCamera(35,1,.05,60);
+    const ctl=new OrbitControls(cam,c3);ctl.enableDamping=true;ctl.dampingFactor=.12;ctl.minDistance=1.2;ctl.maxDistance=12;ctl.maxPolarAngle=Math.PI*.495;ctl.enablePan=false;
+    scene.add(new THREE.HemisphereLight(0xdfe6ff,0x1a1d22,1.25));
+    const sun=new THREE.DirectionalLight(0xffffff,1.9);sun.position.set(2.5,5,3.5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+    Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:.5,far:15});scene.add(sun);scene.add(sun.target);
+    const floor=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshStandardMaterial({color:0x14181d,roughness:1}));
+    floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+    const grid=new THREE.GridHelper(40,80,0x2b313a,0x1d2229);grid.position.y=.001;scene.add(grid);
+    const skin=new THREE.MeshStandardMaterial({color:0xc9ced6,roughness:.5,metalness:.05});
+    const jointM=new THREE.MeshStandardMaterial({color:0x8fb4ff,roughness:.4});
+    const UP=new THREE.Vector3(0,1,0);
+    const mk=(geo,m=skin)=>{const o=new THREE.Mesh(geo,m);o.castShadow=true;scene.add(o);return o};
+    const seg=(a,b,rad,len)=>({a,b,m:mk(new THREE.CapsuleGeometry(rad,len,6,14))});
+    const segs=[
+      seg('Lhip','Rhip',.085,BL.pel*2),seg('root','neck',.125,BL.torso-.08),seg('Lsh','Rsh',.065,BL.sh*2),
+      seg('Lsh','Lel',.047,BL.ua),seg('Lel','Lwr',.04,BL.fa),seg('Rsh','Rel',.047,BL.ua),seg('Rel','Rwr',.04,BL.fa),
+      seg('Lhip','Lkn',.07,BL.th),seg('Lkn','Lan',.055,BL.shin),seg('Rhip','Rkn',.07,BL.th),seg('Rkn','Ran',.055,BL.shin),
+      seg('Lan','Lto',.04,BL.foot-.03),seg('Ran','Rto',.04,BL.foot-.03),seg('neck','head',.04,BL.neck)];
+    const head=mk(new THREE.SphereGeometry(BL.head,24,18));
+    const hands=['Lwr','Rwr'].map(k=>({k,m:mk(new THREE.SphereGeometry(.045,14,10))}));
+    const joints=['Lkn','Rkn','Lel','Rel','Lhip','Rhip'].map(k=>({k,m:mk(new THREE.SphereGeometry(.03,12,8),jointM)}));
+    const va=new THREE.Vector3(),vb=new THREE.Vector3(),vd=new THREE.Vector3();
+    function pose(J){
+      for(const g of segs){va.fromArray(J[g.a]);vb.fromArray(J[g.b]);g.m.position.copy(va).add(vb).multiplyScalar(.5);vd.copy(vb).sub(va).normalize();g.m.quaternion.setFromUnitVectors(UP,vd)}
+      head.position.fromArray(J.head);
+      for(const h of hands)h.m.position.fromArray(J[h.k]);
+      for(const j of joints)j.m.position.fromArray(J[j.k]);
+    }
+    const ro=new ResizeObserver(()=>{const w=c3.clientWidth,h=c3.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()});ro.observe(c3);
+    T={THREE,r,scene,cam,ctl,pose,sun,tgt:new THREE.Vector3(0,.9,0)};
+    return T;
+  }catch(e){
+    console.warn(e);
+    $('hud').innerHTML='<span>이 브라우저에서는 3D를 볼 수 없어요 (WebGL 미지원)</span>';
+    return null;
+  }
+}
+function frameAt(t){
+  const fr=data.fr;let i=nearest(t);
+  if(fr[i].t>t&&i>0)i--;
+  const j=Math.min(fr.length-1,i+1);
+  const f=fr[j].t>fr[i].t?Math.max(0,Math.min(1,(t-fr[i].t)/(fr[j].t-fr[i].t))):0;
+  return {i,j,f};
+}
+function posAt(t){
+  const {i,j,f}=frameAt(t),A=data.p3[i],B=data.p3[j],o={};
+  for(const k in A)o[k]=[A[k][0]+(B[k][0]-A[k][0])*f,A[k][1]+(B[k][1]-A[k][1])*f,A[k][2]+(B[k][2]-A[k][2])*f];
+  return {J:o,i:f<.5?i:j};
+}
+function camFor(key,tg){
+  const d=data?.dir3||1;
+  const off={side:[0,.35,4.4],front:[d*4.4,.35,0],back:[-d*4.4,.35,0],top:[0,5.2,.01]}[key];
+  return [tg.x+off[0],tg.y+off[1],tg.z+off[2]];
+}
+function view(k){
+  viewKey=k;
+  for(const b of $('v3b').children)b.setAttribute('aria-pressed',b.dataset.v===k);
+  if(!T||!data?.p3)return;
+  const {J}=posAt(t3);T.tgt.set(J.root[0],.9,J.root[2]);
+  T.ctl.target.copy(T.tgt);T.cam.position.fromArray(camFor(k,T.tgt));T.ctl.update();
+}
+$('v3b').addEventListener('click',e=>{const b=e.target.closest('button');if(b)view(b.dataset.v)});
+$('spd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;spd3=+b.dataset.s;for(const x of $('spd').children)x.setAttribute('aria-pressed',x===b)});
+c3.addEventListener('pointerdown',()=>{for(const b of $('v3b').children)b.setAttribute('aria-pressed','false')});
+const span=()=>{const fr=data.fr;return [fr[0].t,fr[fr.length-1].t]};
+$('s3').addEventListener('input',()=>{if(!data)return;const [a,b]=span();t3=a+(b-a)*$('s3').value/1000;play3=false;$('p3').textContent='재생'});
+$('p3').addEventListener('click',()=>{if(!data)return;play3=!play3;$('p3').textContent=play3?'일시정지':'재생';if(play3){v.pause();const [a,b]=span();if(t3>=b-1e-3)t3=a}});
+v.addEventListener('play',()=>{play3=false;$('p3').textContent='재생'});
+function hud(i){
+  const s=data.s,air=data.vis?.air&&i>=data.vis.air[0]&&i<data.vis.air[1];
+  const c=[['무릎',s.knee[i]],['엉덩이',s.hipA[i]],['팔꿈치',s.elbow[i]],['어깨',s.shA[i]]].filter(x=>Number.isFinite(x[1]));
+  $('hud').innerHTML=(air?'<span class="air">공중</span>':'')+c.map(([k,val])=>`<span>${k}<b>${Math.round(val)}°</b></span>`).join('');
+}
+let vis3=false;
+const io3=new IntersectionObserver(es=>{vis3=es.some(e=>e.isIntersecting);if(vis3&&!anim)anim=requestAnimationFrame(loop3)});io3.observe(c3);
+function loop3(ts){
+  anim=null;
+  if(!vis3||!T||!data?.p3)return;
+  const dt=lastTs?Math.min(.1,(ts-lastTs)/1000):0;lastTs=ts;
+  const [a,b]=span();
+  if(play3){t3+=dt*spd3;if(t3>b){t3=a}}
+  else if(!v.paused)t3=v.currentTime;
+  t3=Math.max(a,Math.min(b,t3));
+  const {J,i}=posAt(t3);
+  T.pose(J);
+  // follow the athlete smoothly
+  const nt=new T.THREE.Vector3(J.root[0],Math.max(.9,J.root[1]),J.root[2]);
+  const shift=nt.clone().sub(T.ctl.target).multiplyScalar(.12);
+  T.ctl.target.add(shift);T.cam.position.add(shift);
+  T.sun.position.set(T.ctl.target.x+2.5,5,T.ctl.target.z+3.5);T.sun.target.position.copy(T.ctl.target);
+  T.ctl.update();T.r.render(T.scene,T.cam);
+  $('t3').textContent=t3.toFixed(2)+'초';
+  if(document.activeElement!==$('s3'))$('s3').value=Math.round((t3-a)/((b-a)||1)*1000);
+  hud(i);
+  anim=requestAnimationFrame(loop3);
+}
+v.addEventListener('seeked',()=>{if(data&&!play3)t3=v.currentTime});
+async function show3(){
+  prep3();
+  if(!data.p3){$('hud').innerHTML='<span>3D 자세를 만들 수 없었어요</span>';return}
+  const t=await init3();if(!t)return;
+  t3=data.fr[data.keys[0]?.i||0].t;play3=false;$('p3').textContent='재생';
+  view('side');lastTs=0;
+  if(vis3&&!anim)anim=requestAnimationFrame(loop3);
 }
 
 /* ---------- results ---------- */
@@ -678,6 +936,7 @@ function showResults(){
   $('chTitle').textContent=d.chart.title;
   $('leg').innerHTML=d.chart.lines.map(l=>`<span style="--c:${l.c}">${esc(l.n)}</span>`).join('');
   drawChart();
+  show3();
   $('out').classList.add('hidden');$('out').textContent='';$('ask').classList.add('hidden');chat=[];
   $('coachBtn').disabled=false;$('coachBtn').textContent='AI 코치에게 자세한 피드백 받기';
   basicCoach();
