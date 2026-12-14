@@ -156,7 +156,7 @@ footer{margin:72px 0 0;padding:24px 0 40px;border-top:1px solid var(--line);font
         </div>
       </div>
       <div class="load hidden" id="load" role="status" aria-live="polite"><div><b id="ldP">0%</b><span id="ldT">영상 불러오는 중</span><div class="lbar"><i id="ldB"></i></div><small id="ldS"></small></div></div>
-      <div class="player" id="player"><video id="vid" playsinline muted preload="auto"></video><canvas id="ov"></canvas></div>
+      <div class="player" id="player"><video id="vid" playsinline muted preload="metadata"></video><canvas id="ov"></canvas></div>
     </div>
     <div class="ctrl" id="ctrl">
       <button id="play">재생</button>
@@ -319,6 +319,8 @@ function openFile(f){
   if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);
   vidLoaded=false;
   showLoad('영상 불러오는 중',`${(f.size/1048576).toFixed(1)}MB`);
+  clearInterval(ldTimer);const t0=performance.now();
+  ldTimer=setInterval(()=>{if(vidLoaded||!loadOn){clearInterval(ldTimer);return}const sec=Math.round((performance.now()-t0)/1000);$('ldS').textContent=`${(f.size/1048576).toFixed(1)}MB, ${sec}초째`+(sec>=6?'. 고화질(4K, HEVC) 영상은 오래 걸릴 수 있어요':'')},1000);
   v.src=url;vidReady=false;upd();data=null;$('res').classList.add('hidden');
   st('영상을 불러오는 중이에요…');
 }
@@ -329,15 +331,18 @@ function vidProg(){
   if(v.duration&&v.buffered.length){const e=v.buffered.end(v.buffered.length-1);p=Math.max(p,.15+.85*e/v.duration)}
   setLoad(p);
 }
-function vidDone(){if(vidLoaded||busyRun)return;vidLoaded=true;setLoad(1,'영상 준비 완료');setTimeout(()=>{if(busyRun)return;hideLoad();preview()},300)}
+function vidDone(){if(vidLoaded||busyRun)return;vidLoaded=true;clearInterval(ldTimer);setLoad(1,'영상 준비 완료');hideLoad();preview()}
 /* show the athlete their own clip right away: normal speed, looping until analysis starts */
 function preview(){
-  $('rate').value='1';v.playbackRate=1;v.loop=true;v.currentTime=0;
-  v.play().catch(()=>{});
+  $('rate').value='1';v.playbackRate=1;v.loop=true;
+  v.play().catch(()=>{try{v.currentTime=.01}catch{}});
+  // if no frame shows up within a few seconds, say why instead of looking frozen
+  setTimeout(()=>{if(!busyRun&&vidReady&&v.readyState<2)st('영상 화면을 아직 못 불러왔어요. 재생 버튼을 눌러 보거나, 다른 브라우저(크롬, 사파리)로 열어 주세요.')},5000);
 }
 for(const n of ['progress','loadedmetadata','durationchange'])v.addEventListener(n,vidProg);
-v.addEventListener('canplaythrough',vidDone);
-v.addEventListener('loadeddata',()=>{vidProg();setTimeout(vidDone,1500)});
+// show the clip as soon as the first frame can be drawn; no need to wait for the whole file
+v.addEventListener('loadeddata',vidDone);v.addEventListener('canplay',vidDone);
+let ldTimer=0;
 v.addEventListener('loadedmetadata',()=>{
   ov.width=v.videoWidth;ov.height=v.videoHeight;
   $('drop').style.display='none';$('player').style.display='block';$('ctrl').style.display='flex';
@@ -345,8 +350,16 @@ v.addEventListener('loadedmetadata',()=>{
   if(modelReady)st(`영상 ${v.duration.toFixed(1)}초. 종목을 확인하고 분석을 눌러 주세요.`);
   if(v.duration>40)st('영상이 40초보다 길어요. 분석 구간을 동작 부분으로 좁히면 더 빠르고 정확해요.');
   clear();
+  if(busyRun)return;
+  if(!v.videoWidth){badCodec();return}
+  // Safari (iPhone) loads no frames until playback starts, so start it now instead of waiting
+  vidDone();
 });
-v.addEventListener('error',()=>{hideLoad();}); v.addEventListener('error',()=>st('이 영상 형식은 브라우저에서 열리지 않아요. MP4로 바꿔서 올려 주세요.'));
+function badCodec(){
+  clearInterval(ldTimer);hideLoad();vidReady=false;upd();
+  st('이 브라우저가 영상 화면을 풀지 못했어요 (HEVC 같은 고효율 형식일 수 있어요). 크롬이나 사파리 최신 버전에서 열거나, 아이폰은 설정 > 카메라 > 포맷 > 높은 호환성으로 찍은 영상을 올려 주세요.');
+}
+v.addEventListener('error',()=>{clearInterval(ldTimer);hideLoad();vidReady=false;upd()}); v.addEventListener('error',()=>st('이 브라우저에서 열리지 않는 영상 형식이에요 (아이폰의 HEVC 영상일 수 있어요). 사파리로 열거나, 아이폰은 설정 > 카메라 > 포맷 > 높은 호환성으로 찍은 영상을 올려 주세요.'));
 $('drop').addEventListener('click',()=>$('file').click());
 $('drop').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}});
 $('file').addEventListener('change',e=>openFile(e.target.files[0]));
