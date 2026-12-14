@@ -8,12 +8,10 @@
 <meta name="claude:search" content="체대입시 실기 영상을 올리면 브라우저에서 자세를 인식해 관절 각도, 도약 각도, 체공 시간, 추정 기록을 재고 AI 코치가 개선점을 알려주는 도구. 제자리멀리뛰기, 서전트점프, 메디신볼 던지기, 윗몸일으키기를 지원한다. 영상 위에 뼈대와 각도를 겹쳐 보여주는 동작 분석기, 스포츠 코칭 앱과 비슷하다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-/* Palette: paper, surface, line, ink, muted, court blue (single accent) */
-:root{color-scheme:light dark;
---bg:light-dark(#ffffff,#16191d);--sf:light-dark(#f4f5f7,#1e2227);--line:light-dark(#e3e6ea,#2c3138);
---ink:light-dark(#1b1e23,#eceef1);--mut:light-dark(#6b717a,#9aa1ab);--acc:light-dark(#1f4fd6,#7ea2ff);--acc-ink:#fff;
---red:var(--acc);--redk:var(--acc);--blue:light-dark(#9aa1ab,#6b717a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Palette: night graphite, raised surface, hairline, floodlight white, steel grey, ice blue (single accent) */
+:root{color-scheme:dark;
+--bg:#101317;--sf:#181c22;--line:#272d35;--ink:#e9ecf0;--mut:#8a939f;--acc:#8fb4ff;--acc-ink:#0c1424;
+--red:var(--acc);--redk:var(--acc);--blue:#5d6876}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;word-break:keep-all}
 h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.02em}
@@ -23,7 +21,7 @@ button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .wrap{max-width:1180px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
-nav{border-bottom:1px solid var(--line)}
+nav{border-bottom:1px solid var(--line);background:#0c0f12}
 nav .wrap{display:flex;align-items:center;gap:10px;min-height:56px;font-weight:700}
 nav svg{width:22px;height:22px;color:var(--acc)}
 .intro{padding:40px 0 8px;display:grid;gap:12px}
@@ -33,9 +31,9 @@ nav svg{width:22px;height:22px;color:var(--acc)}
 .steps b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--sf);border:1px solid var(--line);font-size:12px}
 .tool{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;margin-top:24px;align-items:start}
 @media(max-width:900px){.tool{grid-template-columns:minmax(0,1fr)}}
-.stage{background:#14171b;border-radius:12px;overflow:hidden;position:relative;min-height:340px;display:grid}
+.stage{background:#0b0d10;border:1px solid var(--line);border-radius:12px;overflow:hidden;position:relative;min-height:340px;display:grid}
 .drop{display:grid;place-items:center;text-align:center;padding:40px 20px;color:#b9bfc8;border:1.5px dashed #3a414b;border-radius:10px;margin:12px;cursor:pointer}
-.drop.over{border-color:#7ea2ff;background:#1b1f25}
+.drop.over{border-color:var(--acc);background:#141920}
 .drop b{display:block;font-size:20px;color:#fff;margin:14px 0 4px}
 .drop span{display:block;font-size:14px}
 .drop svg{width:96px;height:auto}
@@ -47,15 +45,15 @@ nav svg{width:22px;height:22px;color:var(--acc)}
 .ctrl button,.ctrl select{background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 12px;font-size:14px}
 .ctrl .t{font-variant-numeric:tabular-nums;margin-left:auto;color:var(--mut);font-size:14px}
 .ctrl input[type=range]{flex:1 1 100%;accent-color:var(--acc);height:28px;border:0;padding:0;min-height:0}
-.panel{border:1px solid var(--line);border-radius:12px;padding:20px}
+.panel{border:1px solid var(--line);border-radius:12px;padding:20px;background:var(--sf)}
 .panel label{display:block;font-weight:600;font-size:14px;margin:18px 0 8px}
 .panel label:first-child{margin-top:0}
 .evs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .evs button{border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:60px;padding:10px 12px;text-align:start;font-weight:600;line-height:1.3}
 .evs button small{display:block;font-weight:400;color:var(--mut);font-size:13px;margin-top:2px}
-.evs button[aria-pressed=true]{border-color:var(--acc);background:light-dark(#eef2fd,#1c2540);box-shadow:inset 0 0 0 1px var(--acc)}
+.evs button[aria-pressed=true]{border-color:var(--acc);background:#172238;box-shadow:inset 0 0 0 1px var(--acc)}
 .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-input,select,textarea{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:44px;padding:8px 12px}
+input,select,textarea{width:100%;border:1px solid var(--line);background:#0f1216;border-radius:8px;min-height:44px;padding:8px 12px}
 input::placeholder,textarea::placeholder{color:var(--mut)}
 textarea{min-height:76px;resize:vertical}
 .chk{display:flex!important;gap:10px;align-items:center;font-weight:400!important;font-size:14px!important;color:var(--mut)}
@@ -72,7 +70,7 @@ section{margin-top:56px}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:32px;align-items:start}
 @media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
 .hero .lab{font-weight:600;color:var(--mut);font-size:15px}
-.big{font-size:clamp(56px,9vw,88px);font-weight:800;line-height:1.05;letter-spacing:-.04em;color:var(--acc);font-variant-numeric:tabular-nums;margin:6px 0 8px}
+.big{font-size:clamp(60px,10vw,96px);font-weight:300;line-height:1.05;letter-spacing:-.04em;color:var(--acc);font-variant-numeric:tabular-nums;margin:6px 0 8px}
 .big small{font-size:.3em;font-weight:600;color:var(--ink);margin-left:6px;letter-spacing:0}
 .hero .cav{font-size:13px;color:var(--mut)}
 .mets{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));column-gap:24px;border-top:1px solid var(--line)}
@@ -129,7 +127,7 @@ footer{margin:72px 0 0;padding:24px 0 40px;border-top:1px solid var(--line);font
     <div class="stage" id="stage">
       <div class="drop" id="drop" tabindex="0" role="button" aria-label="영상 파일 선택">
         <div>
-          <svg viewBox="0 0 120 80" aria-hidden="true"><g fill="none" stroke="#7ea2ff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="70" cy="12" r="7"/><path d="M66 20 56 42 40 50M56 42 66 58 62 76M56 42 44 60 26 66M62 24 80 32 92 22M62 24 46 26 36 18"/></g><path d="M4 78h112" stroke="#5a616a" stroke-width="2" stroke-dasharray="4 4"/></svg>
+          <svg viewBox="0 0 120 80" aria-hidden="true"><g fill="none" stroke="#8fb4ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="70" cy="12" r="7"/><path d="M66 20 56 42 40 50M56 42 66 58 62 76M56 42 44 60 26 66M62 24 80 32 92 22M62 24 46 26 36 18"/></g><path d="M4 78h112" stroke="#5a616a" stroke-width="2" stroke-dasharray="4 4"/></svg>
           <b>영상 선택</b>
           <span>눌러서 고르거나 여기로 끌어다 놓으세요</span><span>MP4, MOV, WebM</span>
         </div>
@@ -632,7 +630,7 @@ function drawPose(p,idx,ctx=oc,W=ov.width,H=ov.height){
   const P=i=>({x:p[i].x*W,y:p[i].y*H});
   const S=data?.s.S||SIDE.L;const mine=new Set(Object.values(S));
   if(data&&idx!=null&&data.vis?.traj){
-    ctx.strokeStyle='rgba(126,162,255,.95)';ctx.lineWidth=2.5*u;ctx.setLineDash([6*u,5*u]);ctx.beginPath();
+    ctx.strokeStyle='rgba(143,180,255,.95)';ctx.lineWidth=2.5*u;ctx.setLineDash([6*u,5*u]);ctx.beginPath();
     const sx=W/data.s.W,sy=H/data.s.H;
     for(let j=0;j<=idx;j++){const x=data.s.hipX[j]*sx,y=data.s.hipY[j]*sy;j?ctx.lineTo(x,y):ctx.moveTo(x,y)}
     ctx.stroke();ctx.setLineDash([]);
@@ -643,7 +641,7 @@ function drawPose(p,idx,ctx=oc,W=ov.width,H=ov.height){
     const on=mine.has(a)&&mine.has(b);
     const A=P(a),B=P(b);
     ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=(on?7:5)*u;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();
-    ctx.strokeStyle=on?'#7ea2ff':'rgba(255,255,255,.7)';ctx.lineWidth=(on?4:2.5)*u;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();
+    ctx.strokeStyle=on?'#8fb4ff':'rgba(255,255,255,.7)';ctx.lineWidth=(on?4:2.5)*u;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();
   }
   for(const i of [0,11,12,13,14,15,16,23,24,25,26,27,28]){const A=P(i);ctx.fillStyle=mine.has(i)?'#ffffff':'rgba(255,255,255,.8)';ctx.beginPath();ctx.arc(A.x,A.y,(mine.has(i)?5:3.5)*u,0,7);ctx.fill()}
   const lab=(i,val)=>{if(!Number.isFinite(val))return;const A=P(i);const s=Math.round(val)+'°';ctx.font=`700 ${15*u}px "Pretendard Variable",Pretendard,sans-serif`;const w=ctx.measureText(s).width;ctx.fillStyle='rgba(20,23,27,.85)';ctx.fillRect(A.x+8*u,A.y-11*u,w+10*u,22*u);ctx.fillStyle='#ffffff';ctx.fillText(s,A.x+13*u,A.y+5*u)};
