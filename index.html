@@ -95,6 +95,10 @@ section{margin-top:56px}
 .big{font-size:clamp(60px,10vw,96px);font-weight:300;line-height:1.05;letter-spacing:-.04em;color:var(--acc);font-variant-numeric:tabular-nums;margin:6px 0 8px}
 .big small{font-size:.3em;font-weight:600;color:var(--ink);margin-left:6px;letter-spacing:0}
 .hero .cav{font-size:13px;color:var(--mut)}
+.calb{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);display:grid;gap:8px}
+.calb label{font-weight:600;font-size:14px}
+.calb .note{margin:0}
+.player.tap{cursor:crosshair;outline:2px solid var(--acc);outline-offset:-2px}
 .mets{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));column-gap:24px;border-top:1px solid var(--line)}
 .met{padding:14px 0;border-bottom:1px solid var(--line)}
 .met .k{font-size:14px;color:var(--mut)}
@@ -211,7 +215,16 @@ footer{margin:72px 0 0;padding:24px 0 40px;border-top:1px solid var(--line);font
 <div id="res" class="hidden">
   <section>
     <div class="hero">
-      <div><div class="lab" id="mainLab"></div><div class="big" id="mainVal"></div><div class="cav" id="mainCav"></div></div>
+      <div><div class="lab" id="mainLab"></div><div class="big" id="mainVal"></div><div class="cav" id="mainCav"></div>
+        <div class="calb hidden" id="calBox">
+          <label for="calCm">거리 기준 맞추기</label>
+          <div class="ask"><input id="calCm" type="number" inputmode="decimal" placeholder="이 점프의 실제 기록 cm"><button type="button" id="calRec">맞추기</button></div>
+          <button type="button" class="btn2" id="calMat">제멀판 눈금 두 곳을 눌러서 맞추기</button>
+          <div class="ask hidden" id="matIn"><input id="matCm" type="number" inputmode="decimal" placeholder="두 지점 사이 거리 cm"><button type="button" id="matOk">저장</button></div>
+          <p class="note" id="calNow"></p><p class="note" id="calMsg"></p>
+          <button type="button" class="btn2 hidden" id="calDel">저장된 기준 지우기</button>
+        </div>
+      </div>
       <div class="mets" id="mets"></div>
     </div>
   </section>
@@ -435,12 +448,34 @@ function progress(n,t,t0,t1){
   if(loadOn){$('ldT').textContent=PH.lab;$('ldS').textContent=sub}
 }
 /* where is the action? find it on the coarse pass, then analyze only that window densely */
+/* keep only the stretch where the athlete stays the same size on screen:
+   after the attempt people walk toward the camera or the phone gets picked up */
+const torsoPx=f=>{const W=v.videoWidth,H=v.videoHeight,p=f.p;return Math.hypot(((p[11].x+p[12].x)-(p[23].x+p[24].x))/2*W,((p[11].y+p[12].y)-(p[23].y+p[24].y))/2*H)};
+function stableEnd(fr,run=3){
+  const ok=fr.filter(f=>f.p);if(ok.length<6)return fr.length-1;
+  const ref=med(ok.slice(0,Math.max(3,Math.floor(ok.length*.4))).map(torsoPx));
+  let bad=0;
+  for(let i=0;i<fr.length;i++){
+    const f=fr[i],r=f.p?torsoPx(f)/ref:NaN;
+    if(!(r>.4&&r<1.6)){if(++bad>=run)return Math.max(0,i-run)}else bad=0;
+  }
+  return fr.length-1;
+}
 function actionWindow(fr,t0,t1){
+  fr=fr.slice(0,stableEnd(fr,2)+1);
   const ok=fr.filter(f=>f.p);if(ok.length<5)return null;
   let c=-1;
-  if(ev==='lj'||ev==='sj'){
+  if(ev==='lj'){
+    // the jump is where the hips travel forward fastest
+    const ref=med(ok.map(torsoPx))||1,W=v.videoWidth;
+    const hx=ok.map(f=>(f.p[23].x+f.p[24].x)/2*W/ref);
+    const sp=hx.map((x,i)=>i?Math.abs(x-hx[i-1])/((ok[i].t-ok[i-1].t)||.1):0);
+    c=argmax(sp,1,sp.length);
+    return c<0?null:[Math.max(t0,ok[c].t-2.2),Math.min(t1,ok[c].t+1.0)];
+  }
+  if(ev==='sj'){
     const hy=smooth(ok.map(f=>(f.p[23].y+f.p[24].y)/2));c=argmin(hy,0,hy.length);
-    return c<0?null:[Math.max(t0,ok[c].t-2.0),Math.min(t1,ok[c].t+1.6)];
+    return c<0?null:[Math.max(t0,ok[c].t-2.0),Math.min(t1,ok[c].t+1.0)];
   }
   if(ev==='mb'){
     const sp=smooth(ok.map((f,i)=>{if(!i)return 0;const a=ok[i-1].p,b=f.p,dt=f.t-ok[i-1].t||.1;return Math.max(Math.hypot(b[15].x-a[15].x,b[15].y-a[15].y),Math.hypot(b[16].x-a[16].x,b[16].y-a[16].y))/dt}));
@@ -524,7 +559,11 @@ async function run0(){
   const found=fr.filter(f=>f.p).length;
   if(found<fr.length*.4){st('사람을 잘 찾지 못했어요. 전신이 크게 나오는 영상으로 다시 시도해 주세요.');pb(0);upd();return}
   try{
-    data=analyze(fr);
+    let fr2=fr.slice(0,stableEnd(fr)+1);if(location.hash==="#debug")window.__fr=fr;
+    data=analyze(fr2);
+    // nothing after the landing matters: cut 0.5 s after touchdown and analyze again
+    if(data.vis?.air){const end=fr2[data.vis.air[1]].t+.5;if(fr2[fr2.length-1].t>end+.05){fr2=fr2.filter(f=>f.t<=end);data=analyze(fr2)}}
+    if(location.hash==='#debug')window.__pec=data;
   }catch(e){console.error(e);st(e.message||'분석 중 문제가 생겼어요.');pb(0);upd();return}
   if(loadOn)setLoad(1,'결과 정리 중');
   st('핵심 장면 정리 중…');
@@ -557,6 +596,7 @@ function series(fr){
     noseY:g(p=>p(0).y),noseX:g(p=>p(0).x),earX:g(p=>mid(p(7),p(8)).x),
     footLow:g(p=>Math.max(p(29).y,p(30).y,p(31).y,p(32).y)),
     heelY:g(p=>(p(29).y+p(30).y)/2),
+    seg:g(p=>Math.hypot(p(S.sh).x-p(S.hip).x,p(S.sh).y-p(S.hip).y)+Math.hypot(p(S.hip).x-p(S.kn).x,p(S.hip).y-p(S.kn).y)+Math.hypot(p(S.kn).x-p(S.an).x,p(S.kn).y-p(S.an).y)),
     wrX:g(p=>p(S.wr).x),wrY:g(p=>p(S.wr).y),
     wrTop:g(p=>Math.min(p(15).y,p(16).y)),
     heL:g(p=>p(29).x),heR:g(p=>p(30).x),toL:g(p=>p(31).x),toR:g(p=>p(32).x),
@@ -567,9 +607,13 @@ function series(fr){
 function scale(s){
   const h=+$('h').value;
   const n=s.n,early=Math.max(5,Math.floor(n*.25));
-  const body=[];for(let i=0;i<n;i++)if(s.knee[i]>155)body.push(s.heelY[i]-s.noseY[i]);
-  const bodyPx=med(body.length?body:s.heelY.map((y,i)=>y-s.noseY[i]));
-  const cmPx=h>=120&&h<=220?h*.89/bodyPx:NaN;
+  // Body size in pixels from shoulder-hip + hip-knee + knee-ankle along the limbs. Unlike
+  // head-to-heel height it does not shrink when the athlete bends over to swing the arms.
+  // The upper percentile picks frames where the limbs lie flat to the camera.
+  const seg=s.seg.filter(Number.isFinite).sort((a,b)=>a-b);
+  const segPx=seg.length?seg[Math.floor(seg.length*.85)]:NaN;
+  const bodyPx=segPx/.78;
+  const cmPx=h>=120&&h<=220&&segPx>0?h*.78/segPx:NaN;
   return {bodyPx,cmPx,h,early};
 }
 function analyze(fr){
@@ -580,16 +624,30 @@ function analyze(fr){
 }
 function flight(s,sc){
   const n=s.n,e=Math.max(5,Math.floor(n*.15));
-  // ground level = where the feet are most of the time (not just the first frames)
-  const lvl=a=>{const g=pct(a,.75);const st=a.filter(y=>Math.abs(y-g)<.03*sc.bodyPx);const m=st.reduce((x,y)=>x+y,0)/(st.length||1);const sd=Math.sqrt(st.reduce((x,y)=>x+(y-m)**2,0)/(st.length||1));return {g,sd}};
-  const F=lvl(s.footLow),K=lvl(s.ankY);
-  const thrF=Math.max(.022*sc.bodyPx,2.5*F.sd,3),thrK=Math.max(.022*sc.bodyPx,2.5*K.sd,3);
-  const air=s.footLow.map((y,i)=>y<F.g-thrF||s.ankY[i]<K.g-thrK);
+  // Ground line: feet before the jump and after landing. With a wide phone lens the floor is not
+  // at the same height across the frame, so blend between the two as the hips travel.
+  const m=Math.max(3,Math.floor(n*.12)),lastN=Math.max(3,Math.floor(n*.1));
+  const g0=med(s.footLow.slice(0,m)),g1=med(s.footLow.slice(n-lastN)),x0=med(s.hipX.slice(0,m)),x1=med(s.hipX.slice(n-lastN));
+  const prog=i=>Math.abs(x1-x0)>.05*sc.bodyPx?Math.max(0,Math.min(1,(s.hipX[i]-x0)/(x1-x0))):0;
+  const ground=s.footLow.map((_,i)=>g0+(g1-g0)*prog(i));
+  const st0=s.footLow.slice(0,m),mu=st0.reduce((a,b)=>a+b,0)/st0.length,sd=Math.sqrt(st0.reduce((a,b)=>a+(b-mu)**2,0)/st0.length);
+  const thrF=Math.max(.025*sc.bodyPx,2.5*sd,3);
+  const F={g:g0};
+  // airborne = the lowest point of both feet (heels and toes) is off the ground line.
+  // Ankles are only a fallback: they rise when the heels come up, before the toes leave.
+  let air=s.footLow.map((y,i)=>y<ground[i]-thrF);
   const minRun=Math.max(2,Math.round(.06*fps));
   // every airborne run, keep the one where the hips go highest (the real jump, not a twitch)
   const runs=[];for(let i=0;i<n;){if(air[i]){let j=i;while(j+1<n&&air[j+1])j++;if(j-i+1>=minRun&&i>0)runs.push([i,j+1]);i=j+1}else i++}
+  if(!runs.length){
+    const K0=med(s.ankY.slice(0,m)),K1=med(s.ankY.slice(n-lastN)),thrK=Math.max(.03*sc.bodyPx,3);
+    air=s.ankY.map((y,i)=>y<K0+(K1-K0)*prog(i)-thrK);
+    for(let i=0;i<n;){if(air[i]){let j=i;while(j+1<n&&air[j+1])j++;if(j-i+1>=minRun&&i>0)runs.push([i,j+1]);i=j+1}else i++}
+  }
   let to=-1,la=-1,est=false;
-  if(runs.length){const best=runs.reduce((b,r)=>{const hb=Math.min(...s.hipY.slice(b[0],b[1])),hr=Math.min(...s.hipY.slice(r[0],r[1]));return hr<hb?r:b});[to,la]=best;if(la>=n)la=n-1}
+  // long jump: the run that carries the hips furthest forward; vertical jump: the highest one
+  const score=r=>{const b=Math.min(r[1],n-1);return ev==='lj'?Math.abs(s.hipX[b]-s.hipX[r[0]]):-Math.min(...s.hipY.slice(r[0],r[1]))};
+  if(runs.length){const best=runs.reduce((b,r)=>score(r)>score(b)?r:b);[to,la]=best;if(la>=n)la=n-1}
   if(to<0){
     // fallback: feet not trackable (shoes blend into the wall/floor) -> use the hip arc
     const pk=argmin(s.hipY,0,n);
@@ -601,10 +659,10 @@ function flight(s,sc){
   }
   const t=s.t;
   // sub-sample timing: interpolate the threshold crossing between two samples
-  const cross=(i,j,y,lim)=>{const d=y[j]-y[i];const f=d?Math.max(0,Math.min(1,(lim-y[i])/d)):.5;return t[i]+(t[j]-t[i])*f};
-  const useF=s.footLow[to]<F.g-thrF;
-  const tTo=est?t[to]:useF?cross(to-1,to,s.footLow,F.g-thrF):cross(to-1,to,s.ankY,K.g-thrK);
-  const tLa=est?t[la]:useF?cross(la-1,la,s.footLow,F.g-thrF):cross(la-1,la,s.ankY,K.g-thrK);
+  const lim=i=>ground[i]-thrF;
+  const crossAt=(i,j)=>{const d=s.footLow[j]-s.footLow[i],L=(lim(i)+lim(j))/2;const f=d?Math.max(0,Math.min(1,(L-s.footLow[i])/d)):.5;return t[i]+(t[j]-t[i])*f};
+  const tTo=est?t[to]:crossAt(to-1,to);
+  const tLa=est?t[la]:crossAt(la-1,la);
   return {base:F.g,thr:thrF,to,la,e,tTo,tLa,est};
 }
 function anJump(r){
@@ -627,11 +685,21 @@ function anJump(r){
   const M=[];let back=false;
   if(lj){
     const startX=dir>0?Math.max(med(s.toL.slice(0,e)),med(s.toR.slice(0,e))):Math.min(med(s.toL.slice(0,e)),med(s.toR.slice(0,e)));
-    const li=Math.min(n-1,la+3);
-    const landX=dir>0?Math.min(s.heL[li],s.heR[li]):Math.max(s.heL[li],s.heR[li]);
-    let dist=(landX-startX)*dir*sc.cmPx;if(!(dist>0))dist=NaN;
+    // landing mark = where the rear heel stops moving forward. Its height often still reads "in
+    // the air" for a frame or two because the legs reach forward into the mat.
+    const hb=i=>dir>0?Math.min(s.heL[i],s.heR[i]):Math.max(s.heL[i],s.heR[i]);
+    let li=la;
+    for(let i=Math.max(pk,1);i<Math.min(n-1,la+Math.round(.5*fps));i++){
+      const v=(hb(i+1)-hb(i))*dir/((s.t[i+1]-s.t[i])*30||1);
+      if(i>=la-1&&v<.04*sc.bodyPx){li=i;break}
+    }
+    const landX=hb(li);
+    const dxPx=(landX-startX)*dir;r.dxPx=dxPx;
+    const cal=getCal();
+    let dist=dxPx*(cal?cal.cmPerPx:sc.cmPx);if(!(dist>0))dist=NaN;
     back=(s.hipX[lm]-landX)*dir<0;
-    r.main={lab:'추정 기록',val:r0(dist),unit:'cm',cav:Number.isFinite(dist)?'키로 크기를 맞춘 추정치예요. 오차는 ±10cm 안팎이에요.':(sc.cmPx?'발 위치를 잡지 못해 거리를 계산하지 못했어요':'키를 입력하면 거리를 추정해요')};
+    const how=cal?(cal.src==='mat'?'제멀판 눈금으로 맞춘 기준으로 잰 값이에요.':'실제 기록으로 맞춘 기준으로 잰 값이에요. 같은 자리, 같은 거리에서 찍으면 계속 맞아요.'):'키로 크기를 짐작한 값이라 오차가 커요. 아래에서 실제 기록이나 제멀판 눈금으로 맞추면 정확해져요.';
+    r.main={lab:cal?'추정 기록':'추정 기록 (보정 전)',val:r0(dist),unit:'cm',cav:Number.isFinite(dist)?how:(cal||sc.cmPx?'발 위치를 잡지 못해 거리를 계산하지 못했어요':'키를 넣거나, 아래에서 실제 기록이나 제멀판 눈금으로 기준을 맞추면 거리를 재요')};
     r.extra={거리_cm:r0(dist),착지후_엉덩이가_발뒤꿈치보다_뒤:back};
     M.push(['도약 각도',r0(toAng),'°','발이 떨어진 직후 엉덩이 궤적'],
       ['체공 시간',r0(dt*1000),'ms',''],
@@ -729,6 +797,51 @@ function anSit(r){
   r.marks=reps.map((i,k)=>({i,n:String(k+1)}));
   r.vis={};
 }
+
+/* ---------- distance calibration ---------- */
+// Saved per camera setup (video size). A known record or two mat marks give cm per video pixel along the floor.
+function getCal(){const c=store.get('pec.cal',null);return c&&c.w===v.videoWidth&&c.h===v.videoHeight&&c.cmPerPx>0?c:null}
+function setCal(cmPerPx,src){store.set('pec.cal',{cmPerPx,src,w:v.videoWidth,h:v.videoHeight});calUI()}
+function calUI(){
+  const c=getCal(),lj=ev==='lj';
+  $('calBox').classList.toggle('hidden',!lj||!data);
+  $('calNow').textContent=c?(c.src==='mat'?'제멀판 눈금 기준이 저장돼 있어요.':'실제 기록 기준이 저장돼 있어요.'):'';
+  $('calDel').classList.toggle('hidden',!c);
+}
+function recalc(){if(!data)return;data=analyze(data.fr);showResults(true)}
+$('calRec').addEventListener('click',()=>{
+  const cm=parseFloat($('calCm').value);
+  if(!data?.dxPx||!(cm>50&&cm<400)){$('calMsg').textContent='실제 기록을 cm로 넣어 주세요 (예: 302).';return}
+  setCal(cm/data.dxPx,'rec');$('calMsg').textContent='맞췄어요. 같은 자리에서 찍은 다음 영상부터 이 기준을 써요.';recalc();
+});
+$('calDel').addEventListener('click',()=>{store.set('pec.cal',null);$('calMsg').textContent='기준을 지웠어요.';calUI();recalc()});
+// tap two mat marks on the video
+let tapPts=null;
+const vidXY=e=>{const r=v.getBoundingClientRect(),k=Math.min(r.width/v.videoWidth,r.height/v.videoHeight),ox=(r.width-v.videoWidth*k)/2,oy=(r.height-v.videoHeight*k)/2;return {x:(e.clientX-r.left-ox)/k,y:(e.clientY-r.top-oy)/k}};
+$('calMat').addEventListener('click',()=>{
+  if(!vidReady)return;
+  v.pause();tapPts=[];$('player').classList.add('tap');$('matIn').classList.add('hidden');
+  $('calMsg').textContent='영상에서 제멀판 위 두 지점을 차례로 눌러 주세요. 예: 출발선과 2m 선.';
+  $('stage').scrollIntoView({block:'center',behavior:'smooth'});
+});
+$('player').addEventListener('click',e=>{
+  if(!tapPts)return;
+  const p=vidXY(e);tapPts.push(p);
+  oc.fillStyle='#8fb4ff';oc.strokeStyle='#0c1424';oc.lineWidth=3;
+  const u=Math.max(ov.width,ov.height)/600;oc.beginPath();oc.arc(p.x,p.y,7*u,0,7);oc.fill();oc.stroke();
+  if(tapPts.length===2){
+    oc.strokeStyle='#8fb4ff';oc.lineWidth=3*u;oc.beginPath();oc.moveTo(tapPts[0].x,tapPts[0].y);oc.lineTo(tapPts[1].x,tapPts[1].y);oc.stroke();
+    $('player').classList.remove('tap');$('matIn').classList.remove('hidden');$('matCm').focus();
+    $('calMsg').textContent='두 지점 사이의 실제 거리를 cm로 넣어 주세요.';
+  }
+});
+$('matOk').addEventListener('click',()=>{
+  const cm=parseFloat($('matCm').value),pts=tapPts;
+  if(!pts||pts.length<2||!(cm>0)){$('calMsg').textContent='거리를 cm로 넣어 주세요.';return}
+  const dx=Math.abs(pts[1].x-pts[0].x);if(dx<10){$('calMsg').textContent='두 점이 너무 가까워요. 좌우로 떨어진 두 지점을 눌러 주세요.';return}
+  setCal(cm/dx,'mat');tapPts=null;$('matIn').classList.add('hidden');$('calMsg').textContent='제멀판 기준을 저장했어요.';
+  if(data)recalc();else render();
+});
 
 /* ---------- drawing ---------- */
 function clear(){oc.clearRect(0,0,ov.width,ov.height)}
@@ -952,7 +1065,7 @@ async function grabKeys(){
     keyBlobs.push({n:k.n,i:k.i,b,u:URL.createObjectURL(b)});
   }
 }
-function showResults(){
+function showResults(again){
   const d=data;
   $('res').classList.remove('hidden');
   $('mainLab').textContent=d.main.lab;
@@ -968,8 +1081,9 @@ function showResults(){
   $('out').classList.add('hidden');$('out').textContent='';$('ask').classList.add('hidden');chat=[];
   $('coachBtn').disabled=false;$('coachBtn').textContent='AI 코치에게 자세한 피드백 받기';
   basicCoach();
-  addHist();
-  $('res').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  if(!again)addHist();
+  calUI();
+  if(!again)$('res').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 }
 $('keys').addEventListener('click',e=>{const f=e.target.closest('figure');if(!f)return;const k=keyBlobs[+f.dataset.j];v.pause();v.currentTime=data.fr[k.i].t;$('stage').scrollIntoView({block:'center'})});
 
