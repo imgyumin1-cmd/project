@@ -317,13 +317,29 @@ function detect(){
   tsc+=17;
   try{return pose.detectForVideo(frameSrc(),tsc).landmarks?.[0]||null}catch(e){console.warn(e);return null}
 }
-function progress(n,t,t0,t1,tStart){
-  const p=Math.min(1,(t-t0)/(t1-t0||1));pb(p);
-  const el=(performance.now()-tStart)/1000;
-  st(`분석 중… ${n}장 · 남은 시간 약 ${Math.max(0,Math.round(el/Math.max(p,.01)*(1-p)))}초`);
+let PH={a:0,b:1,lab:'',start:0};
+function progress(n,t,t0,t1){
+  const p=PH.a+(PH.b-PH.a)*Math.min(1,(t-t0)/(t1-t0||1));pb(p);
+  const el=(performance.now()-PH.start)/1000;
+  st(`${PH.lab} · ${n}장 · 남은 시간 약 ${Math.max(0,Math.round(el/Math.max(p,.02)*(1-p)))}초`);
+}
+/* where is the action? find it on the coarse pass, then analyze only that window densely */
+function actionWindow(fr,t0,t1){
+  const ok=fr.filter(f=>f.p);if(ok.length<5)return null;
+  let c=-1;
+  if(ev==='lj'||ev==='sj'){
+    const hy=smooth(ok.map(f=>(f.p[23].y+f.p[24].y)/2));c=argmin(hy,0,hy.length);
+    return c<0?null:[Math.max(t0,ok[c].t-2.0),Math.min(t1,ok[c].t+1.6)];
+  }
+  if(ev==='mb'){
+    const sp=smooth(ok.map((f,i)=>{if(!i)return 0;const a=ok[i-1].p,b=f.p,dt=f.t-ok[i-1].t||.1;return Math.max(Math.hypot(b[15].x-a[15].x,b[15].y-a[15].y),Math.hypot(b[16].x-a[16].x,b[16].y-a[16].y))/dt}));
+    c=argmax(sp,1,sp.length);
+    return c<0?null:[Math.max(t0,ok[c].t-2.2),Math.min(t1,ok[c].t+1.0)];
+  }
+  return null;
 }
 async function collect(t0,t1,target){
-  const tStart=performance.now();
+  const tStart=0;
   await seek(t0);
   if(location.search.includes('seek')||!('requestVideoFrameCallback' in HTMLVideoElement.prototype))return seekCollect(t0,t1,target,tStart);
   return new Promise(res=>{
@@ -340,7 +356,7 @@ async function collect(t0,t1,target){
         frames.push({t,p:lm});
         if(cnt<=3||cnt%6===0){
           const per=cost/cnt/1000;v.playbackRate=Math.max(.07,Math.min(2,.8/(target*per)));
-          drawPose(lm);progress(frames.length,t,t0,t1,tStart);
+          drawPose(lm);progress(frames.length,t,t0,t1);
         }
       }
       v.requestVideoFrameCallback(cb);
@@ -355,7 +371,7 @@ async function seekCollect(t0,t1,target,tStart){
   for(let t=t0;t<=t1+1e-6;t+=step){
     await seek(t);
     const lm=detect();frames.push({t:v.currentTime,p:lm});
-    if(frames.length%4===0){drawPose(lm);progress(frames.length,t,t0,t1,tStart);await new Promise(r=>setTimeout(r,0))}
+    if(frames.length%4===0){drawPose(lm);progress(frames.length,t,t0,t1);await new Promise(r=>setTimeout(r,0))}
   }
   return frames;
 }
@@ -365,9 +381,32 @@ async function run0(){
   $('go').disabled=true;v.pause();
   const t0=Math.max(0,+$('from').value||0),t1=Math.min(v.duration,+$('to').value||v.duration);
   if(t1-t0<0.3){st('분석 구간이 너무 짧아요.');upd();return}
-  const target=ev==='sj'?60:30;
-  data=null;clear();
-  const frames=await collect(t0,t1,target);
+  data=null;clear();PH.start=performance.now();
+  // measure how long one detection takes on this device, then fit the work into ~45 s
+  st('기기 속도 확인 중…');
+  await seek(t0);detect();
+  let c=performance.now();for(let i=0;i<3;i++)detect();
+  const per=Math.max(.008,(performance.now()-c)/3000);
+  const N=45/per/1.15;            // detections we can afford (15% overhead for decoding)
+  const dur=t1-t0,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+  let frames;
+  if(ev==='su'){
+    PH.a=0;PH.b=1;PH.lab='분석 중';
+    frames=await collect(t0,t1,clamp(N/dur,6,15));
+  }else{
+    const dense=ev==='sj'?60:30;
+    let w=null;
+    // pass 1: skim the whole clip to find the jump/throw
+    if(dur>4.5){
+      PH.a=0;PH.b=.45;PH.lab='1단계: 동작 찾는 중';
+      const coarse=await collect(t0,t1,clamp(N*.4/dur,2.5,8));
+      w=actionWindow(coarse,t0,t1);
+    }
+    // pass 2: dense sampling around the action only
+    const [a,b]=w||[t0,t1];
+    PH.a=w?.45:0;PH.b=1;PH.lab=w?'2단계: 동작 구간 정밀 분석':'분석 중';
+    frames=await collect(a,b,clamp(N*(w?.6:1)/(b-a),12,dense));
+  }
   // de-duplicate identical media times (low-fps sources)
   const fr=frames.filter((f,i)=>i===0||Math.abs(f.t-frames[i-1].t)>1e-4);
   const dts=fr.slice(1).map((f,i)=>f.t-fr[i].t);fps=Math.round(1/med(dts))||30;
@@ -429,12 +468,16 @@ function flight(s,sc){
   if(to<0)throw new Error('발이 땅에서 떨어지는 순간을 찾지 못했어요. 발이 화면에 잘 보이는지, 분석 구간에 점프가 들어있는지 확인해 주세요.');
   let la=-1;for(let j=to+1;j<n;j++)if(!air[j]&&(j+1>=n||!air[j+1])){la=j;break}
   if(la<0)throw new Error('착지 순간을 찾지 못했어요. 착지까지 영상에 담겨 있는지 확인해 주세요.');
-  return {base,thr,to,la,e};
+  // sub-sample timing: where footLow crosses the threshold between two samples
+  const lim=base-thr,y=s.footLow,t=s.t;
+  const cross=(i,j)=>{const d=y[j]-y[i];const f=d?Math.max(0,Math.min(1,(lim-y[i])/d)):.5;return t[i]+(t[j]-t[i])*f};
+  const tTo=cross(to-1,to),tLa=cross(la-1,la);
+  return {base,thr,to,la,e,tTo,tLa};
 }
 function anJump(r){
   const {s,sc}=r,n=s.n,lj=r.ev==='lj';
-  const {to,la,e,base}=flight(s,sc);
-  const dt=s.t[la]-s.t[to];
+  const {to,la,e,base,tTo,tLa}=flight(s,sc);
+  const dt=tLa-tTo;
   const dir=Math.sign(s.hipX[la]-s.hipX[0])||1;
   const cr=argmin(s.knee,Math.max(0,to-Math.round(1.5*fps)),to);
   const pk=argmin(s.hipY,to,la+1);
