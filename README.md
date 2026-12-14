@@ -1,2 +1,17 @@
-# project
-자동
+# 체대입시 실기 영상 코치
+
+실기 영상을 올리면 브라우저 안에서 자세를 인식해 관절 각도, 타이밍, 추정 기록을 재고 코칭해 주는 정적 웹사이트입니다.
+
+- 지원 종목: 제자리멀리뛰기, 서전트점프, 메디신볼 던지기, 윗몸일으키기
+- 영상은 서버로 올라가지 않고 방문자 브라우저에서만 분석됩니다.
+- 기본 코칭은 측정값으로 자동 생성되고, AI 코칭은 방문자가 넣은 무료 Gemini 키(또는 OpenAI 호환 주소)로 동작합니다.
+
+## 구성
+| 파일 | 내용 |
+| --- | --- |
+| `index.html` | 화면, 분석 로직, 코칭 |
+| `vision_bundle.mjs`, `wasm/` | MediaPipe Tasks Vision 0.10.21 (Apache-2.0) |
+| `pose.task` | MediaPipe Pose Landmarker full 모델 (Apache-2.0) |
+
+## 배포
+빌드가 필요 없는 정적 파일입니다. GitHub Pages, Netlify, Vercel, Cloudflare Pages 어디에 올려도 됩니다.
