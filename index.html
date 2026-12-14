@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>체대입시 실기 영상 코치</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#101317">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="실기 코치">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
 <meta name="description" content="체대입시 실기 영상을 올리면 자세를 분석하고 코칭해 주는 무료 웹사이트">
 <meta name="claude:search" content="체대입시 실기 영상을 올리면 브라우저에서 자세를 인식해 관절 각도, 도약 각도, 체공 시간, 추정 기록을 재고 AI 코치가 개선점을 알려주는 도구. 제자리멀리뛰기, 서전트점프, 메디신볼 던지기, 윗몸일으키기를 지원한다. 영상 위에 뼈대와 각도를 겹쳐 보여주는 동작 분석기, 스포츠 코칭 앱과 비슷하다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -24,6 +32,12 @@ button{cursor:pointer}
 nav{border-bottom:1px solid var(--line);background:#0c0f12}
 nav .wrap{display:flex;align-items:center;gap:10px;min-height:56px;font-weight:700}
 nav svg{width:22px;height:22px;color:var(--acc)}
+nav .wrap{white-space:nowrap}
+@media(max-width:560px){.cached{display:none!important}}
+.cached{font-size:12px;font-weight:500;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+.inst{margin-left:auto;border:1px solid var(--acc);color:var(--acc);background:none;border-radius:8px;min-height:36px;padding:0 12px;font-size:14px;font-weight:600}
+.ios{border-bottom:1px solid var(--line);background:var(--sf);padding:16px 0;font-size:15px}
+.ios ol{margin:8px 0;padding-left:1.3em}.ios li{margin:4px 0}.ios p{margin:6px 0 12px;color:var(--mut);font-size:14px}
 .intro{padding:40px 0 8px;display:grid;gap:12px}
 .intro p{margin:0;color:var(--mut);max-width:56ch}
 .steps{display:flex;flex-wrap:wrap;gap:8px 20px;margin:4px 0 0;padding:0;list-style:none;font-size:15px}
@@ -138,7 +152,8 @@ footer{margin:72px 0 0;padding:24px 0 40px;border-top:1px solid var(--line);font
 </style>
 </head>
 <body>
-<nav><div class="wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="4" r="2"/><path d="M13 7l-3 6 3 3v5M10 13l-4 1M13 8l4 3h3M10 13l-2 8"/></svg>실기 영상 코치</div></nav>
+<nav><div class="wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="4" r="2"/><path d="M13 7l-3 6 3 3v5M10 13l-4 1M13 8l4 3h3M10 13l-2 8"/></svg>실기 영상 코치<span class="cached hidden" id="cached">다음부터 바로 열려요</span><button type="button" class="inst hidden" id="inst">홈 화면에 추가</button></div></nav>
+<div class="ios hidden" id="ios" role="dialog" aria-labelledby="iosT"><div class="wrap"><b id="iosT">아이폰 홈 화면에 추가하기</b><ol><li>사파리 아래쪽(또는 위쪽)의 공유 버튼을 누르세요. 네모에서 화살표가 위로 나온 모양이에요.</li><li>목록을 내려서 <b>홈 화면에 추가</b>를 누르세요.</li><li>오른쪽 위 <b>추가</b>를 누르면 끝이에요.</li></ol><p>카카오톡이나 인스타 안에서 열었다면, 먼저 사파리로 열어 주세요.</p><button type="button" class="btn2" id="iosX">닫기</button></div></div>
 <main class="wrap">
 <div class="intro">
 <h1>체대입시 실기 영상 분석</h1>
@@ -1174,6 +1189,25 @@ function md(box,text){
     if(/^#{1,4}\s/.test(l)){el=document.createElement('h3');inline(el,l.replace(/^#+\s*/,''));ul=null;box.appendChild(el);continue}
     if(/^([-*•]|\d+[.)])\s/.test(l)){if(!ul){ul=document.createElement('ul');box.appendChild(ul)}el=document.createElement('li');inline(el,l.replace(/^([-*•]|\d+[.)])\s*/,''));ul.appendChild(el);continue}
     ul=null;el=document.createElement('p');inline(el,l);box.appendChild(el);
+  }
+}
+/* ---------- app install + offline cache ---------- */
+{
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  let deferred=null;
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone)$('inst').classList.remove('hidden')});
+  if(ios&&!standalone)$('inst').classList.remove('hidden');
+  $('inst').addEventListener('click',async()=>{
+    if(deferred){deferred.prompt();const r=await deferred.userChoice.catch(()=>null);if(r?.outcome==='accepted')$('inst').classList.add('hidden');deferred=null;return}
+    $('ios').classList.toggle('hidden');
+  });
+  $('iosX').addEventListener('click',()=>$('ios').classList.add('hidden'));
+  addEventListener('appinstalled',()=>$('inst').classList.add('hidden'));
+  // register after the engine is loaded, so the cache fills from the browser's copy instead of downloading twice
+  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+    const reg=()=>navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>$('cached').classList.remove('hidden')).catch(e=>console.warn('sw',e));
+    const wait=setInterval(()=>{if(modelReady){clearInterval(wait);reg()}},1000);
   }
 }
 function inline(el,s){s.split(/(\*\*[^*]+\*\*)/).forEach(part=>{if(/^\*\*[^*]+\*\*$/.test(part)){const b=document.createElement('strong');b.textContent=part.slice(2,-2);el.appendChild(b)}else if(part)el.appendChild(document.createTextNode(part))})}

@@ -13,6 +13,7 @@
 | `vision_bundle.mjs`, `wasm/` | MediaPipe Tasks Vision 0.10.21 (Apache-2.0) |
 | `pose.task`, `pose_lite.task` | MediaPipe Pose Landmarker full / lite 모델 (Apache-2.0) |
 | `lib/` | three.js 0.170.0 (MIT, `lib/THREE-LICENSE`): 3D 마네킹 애니메이션 |
+| `manifest.webmanifest`, `sw.js`, `icon-*.png` | 홈 화면 앱 설치와 엔진 저장(두 번째 접속부터 다운로드 없이 시작). 엔진이나 모델 파일을 바꾸면 `sw.js`의 `VERSION`을 올려야 합니다. |
 | `.claude/skills/` | anthropics/skills에서 가져온 관련 스킬 (Apache-2.0) |
 
 ## 배포
