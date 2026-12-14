@@ -138,6 +138,16 @@ section{margin-top:56px}
 .out li strong{display:block}
 .out li span{color:var(--mut);font-size:15px}
 .out .q{font-weight:600;color:var(--acc);margin-top:20px;border-top:1px solid var(--line);padding-top:14px}
+.topfix{margin-top:22px;border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:12px;padding:18px 20px;background:var(--sf)}
+.topfix .lab{color:var(--acc);font-weight:600;font-size:14px}
+.fx{margin:12px 0 4px}
+.fx .fm{margin:0;font-weight:700}
+.fx.lg .fm{font-size:clamp(19px,2.6vw,23px);line-height:1.4;margin:6px 0 8px}
+.fx .fw{margin:4px 0;color:var(--mut);font-size:15px;max-width:72ch}
+.fx .fc{margin:8px 0 4px;font-weight:600;color:var(--ink)}
+.frow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:8px}
+.frow .btn2{margin:0}
+.frow .src{font-size:12.5px;color:var(--mut);max-width:60ch}
 .out .tag{display:inline-block;font-size:13px;font-weight:600;color:var(--mut);background:var(--sf);border-radius:6px;padding:2px 8px}
 .ask{display:flex;gap:8px}
 .ask input{flex:1}
@@ -227,6 +237,7 @@ footer{margin:72px 0 0;padding:24px 0 40px;border-top:1px solid var(--line);font
       </div>
       <div class="mets" id="mets"></div>
     </div>
+    <div class="topfix hidden" id="topFix"></div>
   </section>
   <section>
     <h2>3D 자세</h2>
@@ -590,6 +601,8 @@ function series(fr){
     elbow:A(S.sh,S.el,S.wr),
     shA:A(S.hip,S.sh,S.el),
     knee2:A(O.hip,O.kn,O.an),
+    // at takeoff the near leg moves in the camera's plane, where the 2D angle is steadier than 3D
+    knee2d:g(p=>ang(p(S.hip),p(S.kn),p(S.an))),hip2d:g(p=>ang(p(S.sh),p(S.hip),p(S.kn))),
     ankY:g(p=>Math.max(p(27).y,p(28).y)),
     hipX:g(p=>mid(p(23),p(24)).x),hipY:g(p=>mid(p(23),p(24)).y),
     shX:g(p=>mid(p(11),p(12)).x),shY:g(p=>mid(p(11),p(12)).y),
@@ -599,6 +612,7 @@ function series(fr){
     seg:g(p=>Math.hypot(p(S.sh).x-p(S.hip).x,p(S.sh).y-p(S.hip).y)+Math.hypot(p(S.hip).x-p(S.kn).x,p(S.hip).y-p(S.kn).y)+Math.hypot(p(S.kn).x-p(S.an).x,p(S.kn).y-p(S.an).y)),
     wrX:g(p=>p(S.wr).x),wrY:g(p=>p(S.wr).y),
     wrTop:g(p=>Math.min(p(15).y,p(16).y)),
+    wLX:g(p=>p(15).x),wLY:g(p=>p(15).y),wRX:g(p=>p(16).x),wRY:g(p=>p(16).y),
     heL:g(p=>p(29).x),heR:g(p=>p(30).x),toL:g(p=>p(31).x),toR:g(p=>p(32).x),
   };
   s.t=fr.map(f=>f.t);s.n=fr.length;
@@ -614,7 +628,7 @@ function scale(s){
   const segPx=seg.length?seg[Math.floor(seg.length*.85)]:NaN;
   const bodyPx=segPx/.78;
   const cmPx=h>=120&&h<=220&&segPx>0?h*.78/segPx:NaN;
-  return {bodyPx,cmPx,h,early};
+  return {bodyPx,cmPx,h,early,segPx};
 }
 function analyze(fr){
   const s=series(fr);const sc=scale(s);
@@ -647,7 +661,22 @@ function flight(s,sc){
   let to=-1,la=-1,est=false;
   // long jump: the run that carries the hips furthest forward; vertical jump: the highest one
   const score=r=>{const b=Math.min(r[1],n-1);return ev==='lj'?Math.abs(s.hipX[b]-s.hipX[r[0]]):-Math.min(...s.hipY.slice(r[0],r[1]))};
-  if(runs.length){const best=runs.reduce((b,r)=>score(r)>score(b)?r:b);[to,la]=best;if(la>=n)la=n-1}
+  // long jump: the first run that carries the hips forward by a good part of the body height is the
+  // jump; later ones come from the athlete walking off or the camera turning
+  const firstBig=ev==='lj'?runs.find(r=>score(r)>=.35*sc.bodyPx):null;
+  if(runs.length){const best=firstBig||runs.reduce((b,r)=>score(r)>score(b)?r:b);[to,la]=best;if(la>=n)la=n-1}
+  // Long jump: the feet are down once the rear heel stops travelling forward. This holds even when
+  // the floor line is off later in the clip (camera turning after the landing).
+  let heelStop=false;
+  if(ev==='lj'&&to>0&&la>to){
+    const dir=Math.sign(s.hipX[la]-s.hipX[to])||1,hb=i=>dir>0?Math.min(s.heL[i],s.heR[i]):Math.max(s.heL[i],s.heR[i]);
+    // a standing long jump is in the air well under 0.8 s; anything longer has run into the landing
+    const cap=to+Math.round(.8*fps);if(la>cap){la=Math.min(n-1,cap);heelStop=true}
+    const pk=argmin(s.hipY,to,la+1);
+    const v=i=>(hb(i+1)-hb(i))*dir/((s.t[i+1]-s.t[i])*30||1),slow=.04*sc.bodyPx;
+    // stopped on two steps in a row and the feet down near the floor (a trailing heel can pause mid-air)
+    for(let i=Math.max(pk,to+1);i+2<=la;i++){if(v(i)<slow&&v(i+1)<slow&&s.footLow[i+1]>ground[i+1]-3*thrF){if(i+1<la){la=i+1;heelStop=true}break}}
+  }
   if(to<0){
     // fallback: feet not trackable (shoes blend into the wall/floor) -> use the hip arc
     const pk=argmin(s.hipY,0,n);
@@ -662,18 +691,20 @@ function flight(s,sc){
   const lim=i=>ground[i]-thrF;
   const crossAt=(i,j)=>{const d=s.footLow[j]-s.footLow[i],L=(lim(i)+lim(j))/2;const f=d?Math.max(0,Math.min(1,(L-s.footLow[i])/d)):.5;return t[i]+(t[j]-t[i])*f};
   const tTo=est?t[to]:crossAt(to-1,to);
-  const tLa=est?t[la]:crossAt(la-1,la);
-  return {base:F.g,thr:thrF,to,la,e,tTo,tLa,est};
+  const tLa=est||heelStop?t[la]:crossAt(la-1,la);
+  return {base:F.g,thr:thrF,to,la,e,tTo,tLa,est,ground};
 }
 function anJump(r){
   const {s,sc}=r,n=s.n,lj=r.ev==='lj';
-  const {to,la,e,base,tTo,tLa,est}=flight(s,sc);
+  r.num={};
+  const pkAround=(a,i)=>Math.max(...a.slice(Math.max(0,i-2),Math.min(n,i+3)).filter(Number.isFinite));
+  const {to,la,e,base,tTo,tLa,est,ground}=flight(s,sc);r.gl=ground;
   const dt=tLa-tTo;
   const dir=Math.sign(s.hipX[la]-s.hipX[0])||1;
   const cr=argmin(s.knee,Math.max(0,to-Math.round(1.5*fps)),to);
   const pk=argmin(s.hipY,to,la+1);
   const lm=argmin(s.knee,la,Math.min(n,la+Math.round(.8*fps)));
-  const arm=argmin(s.wrTop,cr,la+1);
+  const arm=argmin(s.wrTop,cr,Math.min(la+1,to+Math.round(.4*fps)));
   const k=Math.min(n-1,to+2);
   const vx=(s.hipX[k]-s.hipX[to-1])*dir,vy=s.hipY[to-1]-s.hipY[k];
   const toAng=Math.atan2(vy,vx)*180/Math.PI;
@@ -697,7 +728,27 @@ function anJump(r){
     const dxPx=(landX-startX)*dir;r.dxPx=dxPx;
     const cal=getCal();
     let dist=dxPx*(cal?cal.cmPerPx:sc.cmPx);if(!(dist>0))dist=NaN;
-    back=(s.hipX[lm]-landX)*dir<0;
+    // leaning back = after landing the hips stop going forward and move back again. Sitting deep
+    // with the hips behind the heels is a normal absorbing landing and is not counted.
+    {const e1=Math.min(n,li+Math.round(.35*fps)),e2=Math.min(n,li+Math.round(.9*fps));
+     let hm=-Infinity;for(let j=li;j<e1;j++)hm=Math.max(hm,s.hipX[j]*dir);
+     let lo=Infinity;for(let j=e1;j<e2;j++)lo=Math.min(lo,s.hipX[j]*dir);
+     back=Number.isFinite(lo)&&hm-lo>.06*sc.bodyPx}
+    // Where the record gets cut: after the heels land, a hand or the backside touching the mat
+    // behind them becomes the new mark (the closest touch to the line counts).
+    const cmPerPx=cal?cal.cmPerPx:sc.cmPx;
+    let lossPx=0,lossI=-1;
+    // a touch has to show on three frames in a row; a deep squat keeps the hip joint well above
+    // the mat, so only a hip almost at mat level counts as sitting back
+    const touch=j=>{const near=(y,k)=>y>ground[j]-k*sc.bodyPx,c=[];
+      if(near(s.wLY[j],.04))c.push(s.wLX[j]);if(near(s.wRY[j],.04))c.push(s.wRX[j]);
+      if(near(s.hipY[j],.06))c.push(s.hipX[j]);
+      return c.length?Math.max(...c.map(x=>(landX-x)*dir)):0};
+    for(let j=li;j+2<n;j++){const d=Math.min(touch(j),touch(j+1),touch(j+2));if(d>lossPx){lossPx=d;lossI=j}}
+    r.num.lossCm=Number.isFinite(cmPerPx)&&lossPx>0?lossPx*cmPerPx:0;r.num.lossI=lossI;
+    // how far the heels reach ahead of the hips at touchdown, in leg lengths
+    const legPx=(sc.segPx||sc.bodyPx*.78)*.63;
+    r.num.reach=(landX-s.hipX[li])*dir/legPx;r.num.li=li;
     const how=cal?(cal.src==='mat'?'제멀판 눈금으로 맞춘 기준으로 잰 값이에요.':'실제 기록으로 맞춘 기준으로 잰 값이에요. 같은 자리, 같은 거리에서 찍으면 계속 맞아요.'):'키로 크기를 짐작한 값이라 오차가 커요. 아래에서 실제 기록이나 제멀판 눈금으로 맞추면 정확해져요.';
     r.main={lab:cal?'추정 기록':'추정 기록 (보정 전)',val:r0(dist),unit:'cm',cav:Number.isFinite(dist)?how:(cal||sc.cmPx?'발 위치를 잡지 못해 거리를 계산하지 못했어요':'키를 넣거나, 아래에서 실제 기록이나 제멀판 눈금으로 기준을 맞추면 거리를 재요')};
     r.extra={거리_cm:r0(dist),착지후_엉덩이가_발뒤꿈치보다_뒤:back};
@@ -715,14 +766,19 @@ function anJump(r){
   }
   M.unshift(['준비 자세 무릎 각도',r0(s.knee[cr]),'°','가장 깊이 앉았을 때'],
     ['준비 자세 엉덩이 각도',r0(s.hipA[cr]),'°','상체를 숙인 정도'],
-    ['도약 순간 무릎 각도',r0(s.knee[to]),'°','180°에 가까울수록 다 폄'],
+    ['도약 순간 무릎 각도',r0(pkAround(s.knee2d,to)),'°','180°에 가까울수록 다 폄'],
     ['도약 순간 상체 기울기',r0(trunk(to)),'°','앞으로 숙인 각도'],
     ['도약 순간 어깨 각도',r0(s.shA[to]),'°','팔이 몸통에서 올라간 정도'],
     ['팔 최고점 타이밍',(armLead>0?'+':'')+r0(armLead),'ms','도약 기준, 음수면 먼저'],
     ['반동 시간',r0((s.t[to]-s.t[desc])*1000),'ms','앉기 시작 → 발 떨어짐'],
     ['밀어내기 시간',r0((s.t[to]-s.t[cr])*1000),'ms','가장 낮은 자세 → 발 떨어짐']);
   r.mets=M;
-  r.num={crouchKnee:s.knee[cr],toKnee:s.knee[to],trunk:trunk(to),shA:s.shA[to],armLead,prop:(s.t[to]-s.t[cr])*1000,toAng,landKnee:s.knee[lm],back};
+    Object.assign(r.num,{crouchKnee:s.knee[cr],toKnee:pkAround(s.knee2d,to),trunk:trunk(to),shA:s.shA[to],armLead,prop:(s.t[to]-s.t[cr])*1000,toAng,landKnee:s.knee[lm],back});
+  // pause at the bottom: how long the knee stays within 6 degrees of its deepest bend
+  {let a=cr,b=cr;while(a>0&&s.knee[a-1]<s.knee[cr]+6)a--;while(b<to&&s.knee[b+1]<s.knee[cr]+6)b++;r.num.pause=(s.t[b]-s.t[a])*1000}
+  r.num.toHip=pkAround(s.hip2d,to);
+  r.num.tuck=Math.min(...s.hipA.slice(to,la+1));r.num.tuckI=to+argmin(s.hipA.slice(to,la+1),0,la+1-to);
+  Object.assign(r.num,{i:{cr,to,pk,la,lm,arm}});
   r.keys=[{n:'준비(가장 낮은 자세)',i:cr},{n:'도약 순간',i:to},{n:'최고점',i:pk},{n:'착지',i:la},{n:'착지 후 버티기',i:lm}];
   r.chart={title:'무릎 각도와 엉덩이 높이',lines:[{n:'무릎 각도(°)',a:s.knee,c:'var(--red)'},{n:'엉덩이 높이',a:s.hipY.map(y=>-y),c:'var(--blue)',norm:true}]};
   r.marks=[{i:to,n:'도약'},{i:la,n:'착지'}];
@@ -894,12 +950,26 @@ let T=null,t3=0,play3=false,spd3=.5,anim=null,lastTs=0,viewKey='side';
 function nm(v){const l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l]}
 const add=(a,d,k)=>[a[0]+d[0]*k,a[1]+d[1]*k,a[2]+d[2]*k];
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
-function retarget(w){
+// Limbs on the far side of the body are hidden behind the near ones in a side-on video, and the
+// pose model then tends to guess them straight. In two-footed jumps both sides move together,
+// so a hidden far limb borrows the near limb's direction, mirrored across the body's midline.
+const LIMB={L:{arm:[11,13,15],leg:[23,25,27,31]},R:{arm:[12,14,16],leg:[24,26,28,32]}};
+function retarget(w,near,p){
   const C=i=>[w[i].x,-w[i].y,-w[i].z];           // MediaPipe (y down) -> three (y up)
   const M=(i,j)=>{const a=C(i),b=C(j);return [(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2]};
-  const D=(i,j)=>nm(sub(C(j),C(i)));
-  const root=[0,0,0];
   const hd=nm(sub(C(23),C(24)));
+  const mir=v=>{const d=v[0]*hd[0]+v[1]*hd[1]+v[2]*hd[2];return nm([v[0]-2*d*hd[0],v[1]-2*d*hd[1],v[2]-2*d*hd[2]])};
+  const swap={};
+  if(near){
+    const far=near==='L'?'R':'L',vis=i=>p?.[i]?.visibility??1;
+    for(const part of ['arm','leg']){
+      const a=LIMB[near][part],b=LIMB[far][part];
+      const vf=b.slice(1).reduce((x,i)=>x+vis(i),0)/(b.length-1),vn=a.slice(1).reduce((x,i)=>x+vis(i),0)/(a.length-1);
+      if(vf<.75||vf<vn-.15)for(let k=0;k+1<a.length;k++)swap[b[k]+'-'+b[k+1]]=[a[k],a[k+1]];
+    }
+  }
+  const D=(i,j)=>{const q=swap[i+'-'+j];return q?mir(nm(sub(C(q[1]),C(q[0])))):nm(sub(C(j),C(i)))};
+  const root=[0,0,0];
   const J={root,Lhip:add(root,hd,BL.pel),Rhip:add(root,hd,-BL.pel)};
   const tdir=nm(sub(M(11,12),M(23,24)));
   J.neck=add(root,tdir,BL.torso);
@@ -915,21 +985,22 @@ function retarget(w){
 }
 function prep3(){
   const d=data,s=d.s,fr=d.fr,n=fr.length;
-  const k=STD_NOSE_HEEL/(d.sc.bodyPx||1);
+  const k=STD_NOSE_HEEL/((d.sc.bodyPx||1)*.89);
   const e=Math.max(3,Math.floor(n*.15));
   const hx0=med(s.hipX.slice(0,e)),hy0=med(s.hipY.slice(0,e));
   const jump=d.ev==='lj'||d.ev==='sj';
   let last=null;
-  const P=fr.map(f=>{if(f.w)last=retarget(f.w);return last});
+  const near=jump?d.s.side:null;
+  const P=fr.map(f=>{if(f.w)last=retarget(f.w,near,f.p);return last});
   const first=P.find(Boolean);for(let i=0;i<n&&!P[i];i++)P[i]=first;
   if(!first){d.p3=null;return}
   const lowest=J=>Math.min(...Object.values(J).map(v=>v[1]));
   const FOOT_R=.045;
-  const base=-med(P.slice(0,e).map(lowest))+FOOT_R;
   d.p3=P.map((J,i)=>{
     const low=lowest(J);
     let rx=0,ry=-low+FOOT_R;
-    if(jump){rx=(s.hipX[i]-hx0)*k;ry=Math.max(base+(hy0-s.hipY[i])*k,-low+FOOT_R)}
+    // in the air the lowest point floats exactly as high as the feet are off the ground in the video
+    if(jump){rx=(s.hipX[i]-hx0)*k;const air=d.vis?.air;if(air&&i>air[0]&&i<air[1]&&d.gl)ry+=Math.max(0,(d.gl[i]-s.footLow[i])*k)}
     const o={};for(const key in J)o[key]=[J[key][0]+rx,J[key][1]+ry,J[key][2]];
     return o;
   });
@@ -1138,6 +1209,8 @@ const DR={
  angle:'낮은 허들(30cm) 넘어 멀리뛰기 3세트 × 5회: 위로 튀어 오르는 각도 만들기',
  land:'착지 고정 연습 3세트 × 6회: 착지 후 2초 멈추기, 무릎·엉덩이 같이 굽히기',
  fwd:'착지 직후 팔을 앞으로 던지기 + 상체 숙이기 3세트 × 5회',
+ reach:'매트 위 선 넘기기: 평소 기록보다 20cm 앞에 테이프를 붙이고 뒤꿈치로 넘기는 연습 3세트 × 5회',
+ tuck:'제자리 턱 점프 3세트 × 8회: 무릎을 가슴까지 당겼다가 착지 전에 뻗기',
  quick:'반동 빠르게 하기: 앉았다 0.3초 안에 뛰는 연속 점프 3세트 × 6회',
  rel:'벽 높이 표시 맞혀 던지기 3세트 × 8회: 목표 지점을 정해 각도 감 익히기',
  trunk:'메디신볼 오버헤드 슬램 3세트 × 8회: 뒤로 젖혔다가 몸통으로 끌고 오기',
@@ -1147,59 +1220,95 @@ const DR={
  endure:'크런치 20회 × 3세트 + 플랭크 40초 × 3세트로 후반 지구력',
  rom:'끝까지 눕기: 어깨가 바닥에 닿는 소리 들릴 때까지 내려가는 연습 15회 × 3세트',
  top:'팔꿈치로 무릎 터치까지 올라오기 15회 × 3세트'};
+// Evidence behind the jump checks (searched 2026-12-14). Thresholds without a study number are
+// coaching rules of thumb and are labelled as such in the UI.
+const SRC={
+ arm:'Ashby & Heegaard 2002 (J Biomech): 팔을 쓰면 평균 21.2% 더 멀리 뜀, 팔을 묶으면 도약 직전 몸이 뒤로 도는 힘이 생김',
+ cm:'일본 체육학 연구 2016: 반동 지표가 기록과 강한 상관(r=0.836)',
+ ang:'Wakai & Linthorne 2005: 선수들이 고르는 도약 각도 31~39°, 계산상 최적 19~27°. 차이로 잃는 거리는 작음',
+ land:'2022 연구(20명): 착지 구간 이동 거리와 기록 상관 r=0.63. 기록은 출발선에서 가장 가까운 자국까지',
+ reach:'Human Kinetics 코칭 자료: 뒤로 넘어지지 않는 선에서 발을 최대한 몸 앞으로',
+ knee:'체대입시 지도 자료: 다리를 뻗기 전에 무릎을 몸 쪽으로 당기기',
+ rule:'현장 지도 기준(연구 수치 아님)'};
 function rules(){
-  const n=data.num||{},e=data.ev,good=[],fix=[];
-  const F=(c,msg,why,dr)=>{if(c)fix.push({msg,why,dr})};
+  const n=data.num||{},e=data.ev,good=[],fix=[],I=n.i||{};
+  // pri = how much it likely costs; the list is sorted by it
+  const F=(c,o)=>{if(c)fix.push(o)};
   const G=(c,msg)=>{if(c)good.push(msg)};
   const ok=Number.isFinite;
   if(e==='lj'||e==='sj'){
-    F(ok(n.crouchKnee)&&n.crouchKnee>130,`반동이 얕아요 (준비 자세 무릎 ${r0(n.crouchKnee)}°)`,'다리로 밀어낼 거리가 짧아서 힘을 다 못 써요.','depth');
-    F(ok(n.crouchKnee)&&n.crouchKnee<75,`너무 깊이 앉아요 (무릎 ${r0(n.crouchKnee)}°)`,'깊게 앉을수록 다시 올라오는 데 시간이 걸려 탄력이 줄어요.','shallow');
-    F(ok(n.toKnee)&&n.toKnee<160,`도약할 때 무릎을 끝까지 못 펴요 (${r0(n.toKnee)}°)`,'마지막에 밀어내는 힘이 새어 나가요.','ext');
-    F(ok(n.armLead)&&n.armLead>120,`팔 스윙이 늦어요 (도약보다 ${r0(n.armLead)}ms 늦게 최고점)`,'팔이 몸을 끌어 올려 주는 타이밍을 놓쳐요.','arm');
-    F(ok(n.shA)&&n.shA<90,`도약할 때 팔이 충분히 올라가지 않아요 (어깨 ${r0(n.shA)}°)`,'팔 스윙으로 얻는 추진력이 작아요.','arm');
-    F(ok(n.prop)&&n.prop>450,`앉았다가 뛰기까지 오래 걸려요 (${r0(n.prop)}ms)`,'멈칫하면 반동 탄력이 사라져요.','quick');
-    G(ok(n.toKnee)&&n.toKnee>=165,`도약 순간 무릎을 거의 다 폈어요 (${r0(n.toKnee)}°)`);
-    G(ok(n.armLead)&&n.armLead<=60&&n.armLead>-250,'팔 스윙과 도약 타이밍이 잘 맞아요');
-    G(ok(n.crouchKnee)&&n.crouchKnee>=85&&n.crouchKnee<=125,`반동 깊이가 적당해요 (무릎 ${r0(n.crouchKnee)}°)`);
+    F(ok(n.lossCm)&&n.lossCm>=8,{pri:100+n.lossCm,i:n.lossI,msg:`착지 후 뒤로 짚어서 기록이 약 ${r0(n.lossCm)}cm 깎였어요`,why:'뒤꿈치는 멀리 떨어졌는데 손이나 엉덩이가 그 뒤에 닿았어요. 기록은 출발선에 가장 가까운 자국으로 재요.',cue:'"닿는 순간 코를 무릎 앞으로!"',dr:'fwd',src:SRC.land});
+    F(ok(n.armLead)&&n.armLead>150,{pri:60,i:I.to,msg:`팔이 늦어요: 발이 떨어지고 ${r0(n.armLead)}ms 뒤에야 팔이 가장 높아요`,why:'팔은 발이 바닥을 밀고 있을 때 올라가야 그 힘이 몸으로 전달돼요. 떨어진 뒤에 올리면 공중에서 헛스윙이에요.',cue:'"팔이 먼저, 발은 나중!"',dr:'arm',src:SRC.arm});
+    F(ok(n.armLead)&&n.armLead<-200,{pri:55,i:I.arm,msg:`팔이 너무 일찍 멈춰요: 도약 ${r0(-n.armLead)}ms 전에 이미 최고점`,why:'팔이 먼저 멈추면 도약 직전에 몸을 뒤로 돌리는 힘이 생겨요. 팔 스윙은 발이 떨어질 때까지 이어져야 해요.',cue:'"팔을 던지듯 끝까지 뻗어!"',dr:'arm',src:SRC.arm});
+    F(ok(n.shA)&&n.shA<90,{pri:45,i:I.to,msg:`도약할 때 팔이 덜 올라가요 (어깨 ${r0(n.shA)}°)`,why:'팔 스윙이 작으면 팔로 얻는 추진력이 작아요.',cue:'"귀 옆까지 팔 올리기"',dr:'arm',src:SRC.arm});
+    F(ok(n.toKnee)&&n.toKnee<150,{pri:50,i:I.to,msg:`발이 떨어질 때 무릎이 덜 펴져요 (${r0(n.toKnee)}°)`,why:'다 밀기 전에 떠 버려서 마지막 힘이 새어 나가요. 빠른 동작이라 눈으로는 잘 안 보여요.',cue:'"발끝으로 땅을 끝까지 밀어!"',dr:'ext',src:SRC.rule});
+    F(ok(n.toHip)&&n.toHip<150,{pri:40,i:I.to,msg:`발이 떨어질 때 엉덩이가 덜 펴져요 (${r0(n.toHip)}°)`,why:'엉덩이를 다 펴지 못하면 몸이 접힌 채로 떠서 멀리 못 나가요.',cue:'"엉덩이를 앞으로 밀어 넣어!"',dr:'ext',src:SRC.rule});
+    F(ok(n.pause)&&n.pause>150,{pri:42,i:I.cr,msg:`가장 낮은 자세에서 ${r0(n.pause)}ms 멈칫해요`,why:'내려갔다가 바로 튀어야 근육의 탄성을 써요. 멈추면 그 탄력이 사라져요.',cue:'"앉자마자 튀어!"',dr:'quick',src:SRC.cm});
+    F(ok(n.crouchKnee)&&n.crouchKnee>130,{pri:35,i:I.cr,msg:`반동이 얕아요 (준비 자세 무릎 ${r0(n.crouchKnee)}°)`,why:'다리로 밀어낼 거리가 짧아서 힘을 다 못 써요.',cue:'"엉덩이를 뒤로 빼면서 앉기"',dr:'depth',src:SRC.cm});
+    F(ok(n.crouchKnee)&&n.crouchKnee<75,{pri:30,i:I.cr,msg:`너무 깊이 앉아요 (무릎 ${r0(n.crouchKnee)}°)`,why:'깊게 앉을수록 올라오는 데 시간이 걸려 탄력이 줄어요.',cue:'"반만 앉고 빠르게"',dr:'shallow',src:SRC.rule});
   }
   if(e==='lj'){
-    F(ok(n.toAng)&&n.toAng<28,`도약 각도가 낮아요 (${r0(n.toAng)}°)`,'공중에 떠 있는 시간이 짧아 금방 떨어져요.','angle');
-    F(ok(n.toAng)&&n.toAng>50,`위로만 높이 떠요 (도약 각도 ${r0(n.toAng)}°)`,'높이로 힘이 빠져서 앞으로 가는 거리가 줄어요.','fwd');
-    F(ok(n.trunk)&&n.trunk<15,`도약할 때 상체가 너무 서 있어요 (${r0(n.trunk)}°)`,'앞으로 나가는 방향으로 힘이 덜 실려요.','angle');
-    F(n.back,'착지 후 몸이 뒤로 쏠려요','손이나 엉덩이가 뒤에 닿으면 기록이 그 자리로 줄어요.','fwd');
-    F(ok(n.landKnee)&&n.landKnee>140,`착지할 때 무릎을 덜 굽혀요 (${r0(n.landKnee)}°)`,'충격을 못 받아내 뒤로 튕기기 쉬워요.','land');
-    G(ok(n.toAng)&&n.toAng>=30&&n.toAng<=45,`도약 각도가 좋은 범위예요 (${r0(n.toAng)}°)`);
-    G(n.back===false,'착지 후 몸이 앞으로 안정적으로 넘어가요');
+    F(ok(n.reach)&&n.reach<.35&&!(n.lossCm>=8),{pri:38,i:n.li,msg:`착지할 때 발을 덜 내밀어요 (엉덩이보다 다리 길이의 ${r0(n.reach*100)}% 앞)`,why:'발은 공중에서 앞으로 뻗을수록 자국이 멀리 찍혀요. 대신 너무 뻗으면 뒤로 넘어가니 균형이 맞는 데까지만요.',cue:'"착지 직전 발뒤꿈치를 앞으로 차기"',dr:'reach',src:SRC.reach});
+    F(ok(n.tuck)&&n.tuck>125,{pri:28,i:n.tuckI,msg:`공중에서 무릎을 덜 당겨요 (엉덩이 각도 최소 ${r0(n.tuck)}°)`,why:'무릎을 가슴 쪽으로 당겨야 발이 늦게 떨어지고 착지 때 앞으로 뻗을 여유가 생겨요.',cue:'"최고점에서 무릎을 가슴으로"',dr:'tuck',src:SRC.knee});
+    F(n.back&&!(n.lossCm>=8),{pri:45,i:I.lm,msg:'착지 후 몸이 뒤로 쏠려요',why:'지금은 버텼지만 조금만 더 뒤로 가면 손이 뒤에 닿아 기록이 깎여요.',cue:'"닿는 순간 팔을 앞으로 던져!"',dr:'fwd',src:SRC.land});
+    F(ok(n.toAng)&&n.toAng>48,{pri:20,i:I.to,msg:`위로 높이 떠요 (도약 각도 ${r0(n.toAng)}°)`,why:'높이로 힘이 빠져서 앞으로 가는 속도가 줄어요. 다만 각도 차이로 잃는 거리는 크지 않아요.',cue:'"위가 아니라 2~3m 앞을 보고"',dr:'fwd',src:SRC.ang});
+    F(ok(n.landKnee)&&n.landKnee>140,{pri:25,i:I.lm,msg:`착지할 때 무릎을 덜 굽혀요 (${r0(n.landKnee)}°)`,why:'충격을 못 받아내면 뒤로 튕기기 쉬워요.',cue:'"착지 = 스쿼트"',dr:'land',src:SRC.rule});
+    G(n.back===false&&!(n.lossCm>=8),'착지 후 몸이 앞으로 안정적으로 넘어가요');
+    G(ok(n.reach)&&n.reach>=.5,'착지 때 발을 앞으로 잘 뻗어요');
+  }
+  if(e==='lj'||e==='sj'){
+    G(ok(n.toKnee)&&n.toKnee>=165,`도약 순간 무릎을 거의 다 폈어요 (${r0(n.toKnee)}°)`);
+    G(ok(n.armLead)&&n.armLead<=60&&n.armLead>-200,'팔 스윙과 도약 타이밍이 잘 맞아요');
+    G(ok(n.crouchKnee)&&n.crouchKnee>=85&&n.crouchKnee<=125,`반동 깊이가 적당해요 (무릎 ${r0(n.crouchKnee)}°)`);
+    G(ok(n.pause)&&n.pause<=80,'앉았다가 멈칫하지 않고 바로 튀어요');
   }
   if(e==='mb'){
-    F(ok(n.relAng)&&n.relAng<25,`공을 너무 낮게 던져요 (${r0(n.relAng)}°)`,'금방 떨어져서 거리가 줄어요.','rel');
-    F(ok(n.relAng)&&n.relAng>55,`공을 너무 높게 던져요 (${r0(n.relAng)}°)`,'높이로 힘이 빠져서 앞으로 덜 가요.','rel');
-    F(ok(n.range)&&n.range<20,`몸통을 덜 써요 (젖힘→릴리스 ${r0(n.range)}°)`,'팔 힘만으로 던지게 돼요.','trunk');
-    F(ok(n.knee)&&n.knee>155,`하체 반동이 거의 없어요 (무릎 ${r0(n.knee)}°)`,'다리 힘이 공에 전달되지 않아요.','legs');
-    F(ok(n.elbow)&&n.elbow<150,`놓는 순간 팔이 덜 펴져요 (팔꿈치 ${r0(n.elbow)}°)`,'공을 미는 거리가 짧아져요.','elbow');
+    F(ok(n.relAng)&&n.relAng<25,{pri:30,msg:`공을 너무 낮게 던져요 (${r0(n.relAng)}°)`,why:'금방 떨어져서 거리가 줄어요.',dr:'rel'});
+    F(ok(n.relAng)&&n.relAng>55,{pri:30,msg:`공을 너무 높게 던져요 (${r0(n.relAng)}°)`,why:'높이로 힘이 빠져서 앞으로 덜 가요.',dr:'rel'});
+    F(ok(n.range)&&n.range<20,{pri:30,msg:`몸통을 덜 써요 (젖힘→릴리스 ${r0(n.range)}°)`,why:'팔 힘만으로 던지게 돼요.',dr:'trunk'});
+    F(ok(n.knee)&&n.knee>155,{pri:30,msg:`하체 반동이 거의 없어요 (무릎 ${r0(n.knee)}°)`,why:'다리 힘이 공에 전달되지 않아요.',dr:'legs'});
+    F(ok(n.elbow)&&n.elbow<150,{pri:30,msg:`놓는 순간 팔이 덜 펴져요 (팔꿈치 ${r0(n.elbow)}°)`,why:'공을 미는 거리가 짧아져요.',dr:'elbow'});
     G(ok(n.relAng)&&n.relAng>=30&&n.relAng<=45,`릴리스 각도가 좋은 범위예요 (${r0(n.relAng)}°)`);
     G(ok(n.range)&&n.range>=35,'몸통을 크게 써서 던져요');
   }
   if(e==='su'){
-    F(ok(n.sd)&&n.nrt>3&&n.sd>150,`리듬이 들쭉날쭉해요 (흔들림 ${r0(n.sd)}ms)`,'박자가 깨지면 힘이 더 들고 횟수가 줄어요.','rhythm');
-    F(ok(n.slow)&&n.nrt>5&&n.slow>150,`후반에 느려져요 (1회당 +${r0(n.slow)}ms)`,'마지막 구간에서 횟수를 잃어요.','endure');
-    F(ok(n.bottom)&&n.bottom>20,`끝까지 눕지 않아요 (평균 ${r0(n.bottom)}°)`,'실제 시험에서 횟수로 안 쳐줄 수 있어요.','rom');
-    F(ok(n.top)&&n.top<65,`덜 올라와요 (평균 ${r0(n.top)}°)`,'실제 시험에서 횟수로 안 쳐줄 수 있어요.','top');
+    F(ok(n.sd)&&n.nrt>3&&n.sd>150,{pri:30,msg:`리듬이 들쭉날쭉해요 (흔들림 ${r0(n.sd)}ms)`,why:'박자가 깨지면 힘이 더 들고 횟수가 줄어요.',dr:'rhythm'});
+    F(ok(n.slow)&&n.nrt>5&&n.slow>150,{pri:30,msg:`후반에 느려져요 (1회당 +${r0(n.slow)}ms)`,why:'마지막 구간에서 횟수를 잃어요.',dr:'endure'});
+    F(ok(n.bottom)&&n.bottom>20,{pri:30,msg:`끝까지 눕지 않아요 (평균 ${r0(n.bottom)}°)`,why:'실제 시험에서 횟수로 안 쳐줄 수 있어요.',dr:'rom'});
+    F(ok(n.top)&&n.top<65,{pri:30,msg:`덜 올라와요 (평균 ${r0(n.top)}°)`,why:'실제 시험에서 횟수로 안 쳐줄 수 있어요.',dr:'top'});
     G(ok(n.sd)&&n.nrt>3&&n.sd<=100,'리듬이 일정해요');
     G(ok(n.bottom)&&n.bottom<=12,'매번 끝까지 누워요');
   }
+  fix.sort((x,y)=>(y.pri||0)-(x.pri||0));
   return {good,fix};
+}
+function seekTo(i){if(!data||!(i>=0))return;v.pause();v.currentTime=data.fr[i].t;$('stage').scrollIntoView({block:'center',behavior:'smooth'})}
+function fixCard(f,big){
+  const box=document.createElement('div');box.className=big?'fx lg':'fx';
+  const h=document.createElement(big?'p':'strong');h.className='fm';h.textContent=f.msg;box.appendChild(h);
+  const w=document.createElement('p');w.className='fw';w.textContent=f.why;box.appendChild(w);
+  if(f.cue){const c=document.createElement('p');c.className='fc';c.textContent='선생님 한마디: '+f.cue;box.appendChild(c)}
+  if(big&&f.dr&&DR[f.dr]){const d=document.createElement('p');d.className='fw';d.textContent='드릴: '+DR[f.dr];box.appendChild(d)}
+  const row=document.createElement('div');row.className='frow';
+  if(f.i>=0&&data.fr[f.i]){const bt=document.createElement('button');bt.type='button';bt.className='btn2';bt.textContent=`그 장면 보기 (${data.fr[f.i].t.toFixed(2)}초)`;bt.addEventListener('click',()=>seekTo(f.i));row.appendChild(bt)}
+  if(f.src){const sr=document.createElement('span');sr.className='src';sr.textContent='근거: '+f.src;row.appendChild(sr)}
+  box.appendChild(row);
+  return box;
 }
 function basicCoach(){
   const {good,fix}=rules();const b=$('basic');b.textContent='';
+  const tf=$('topFix');tf.textContent='';tf.classList.toggle('hidden',!fix.length);
+  if(fix.length){const l=document.createElement('div');l.className='lab';l.textContent='가장 먼저 고칠 점';tf.append(l,fixCard(fix[0],true))}
   const tag=document.createElement('span');tag.className='tag';tag.textContent='기본 코칭';b.appendChild(tag);
-  const sec=(h,items)=>{const H=document.createElement('h3');H.textContent=h;b.appendChild(H);const ul=document.createElement('ul');for(const it of items){const li=document.createElement('li');if(typeof it==='string')li.textContent=it;else{const s1=document.createElement('strong');s1.textContent=it.msg;const s2=document.createElement('span');s2.textContent=it.why;li.append(s1,s2)}ul.appendChild(li)}b.appendChild(ul)};
-  sec('잘한 점',good.length?good:['뚜렷하게 칭찬할 수치는 아직 없어요. 아래 고칠 점부터 하나씩 잡아 봐요.']);
-  sec('고칠 점 (중요한 순서)',fix.length?fix.slice(0,3):['수치상 큰 문제는 보이지 않아요. 같은 조건으로 다시 찍어서 기록이 꾸준한지 확인해 보세요.']);
-  const drills=[...new Set(fix.slice(0,3).map(f=>f.dr))].map(k=>DR[k]);
-  if(drills.length)sec('이번 주 드릴',drills);
-  const p=document.createElement('p');p.className='note';p.textContent='측정값과 일반적인 기준으로 만든 자동 코칭이에요. 아래 AI 코칭은 사진까지 보고 더 자세히 알려 줘요.';b.appendChild(p);
+  const H=t=>{const h=document.createElement('h3');h.textContent=t;b.appendChild(h)};
+  H('고칠 점 (기록에 손해가 큰 순서)');
+  if(fix.length)fix.slice(0,3).forEach((f,k)=>b.appendChild(fixCard({...f,msg:`${k+1}. ${f.msg}`},false)));
+  else{const p=document.createElement('p');p.textContent='수치상 큰 문제는 보이지 않아요. 같은 조건으로 다시 찍어서 꾸준한지 확인해 보세요.';b.appendChild(p)}
+  H('잘한 점');
+  const ul=document.createElement('ul');for(const g of (good.length?good:['뚜렷하게 칭찬할 수치는 아직 없어요. 위 고칠 점부터 하나씩 잡아 봐요.'])){const li=document.createElement('li');li.textContent=g;ul.appendChild(li)}b.appendChild(ul);
+  const drills=[...new Set(fix.slice(0,3).map(f=>f.dr))].filter(k=>DR[k]).map(k=>DR[k]);
+  if(drills.length){H('이번 주 드릴');const u2=document.createElement('ul');for(const d of drills){const li=document.createElement('li');li.textContent=d;u2.appendChild(li)}b.appendChild(u2)}
+  const p=document.createElement('p');p.className='note';p.textContent='한 번에 하나만 고치세요. 1번이 잡히면 다시 찍어서 다음 걸 봐요. 수치는 측면 영상 추정치라 몇 도, 몇 cm 정도 오차가 있어요.';b.appendChild(p);
 }
 
 /* ---------- AI coaching ---------- */
@@ -1221,10 +1330,16 @@ function brief(){
 대표 측정값: ${d.main.lab} ${d.main.val}${d.main.unit} (${d.main.cav})
 세부 측정값:
 ${d.mets.map(([k,v,u,n])=>`- ${k}: ${v}${u}${n?` (${n})`:''}`).join('\n')}
+자동으로 찾은 고칠 점(손해 큰 순서, 각 항목의 근거 포함):
+${(()=>{const f=rules().fix;return f.length?f.map((x,k)=>`${k+1}. ${x.msg} / 이유: ${x.why}${x.i>=0?` / 장면: ${data.fr[x.i].t.toFixed(2)}초`:''}${x.src?` / 근거: ${x.src}`:''}`).join('\n'):'없음'})()}
 첨부 이미지(순서대로, 파란 선이 분석한 쪽 몸, 숫자는 관절 각도): ${keyBlobs.map(k=>k.n).join(', ')}`;
 }
-const SYS=`당신은 한국 체대입시 실기 전문 코치입니다. 학생이 보낸 실기 영상을 자세 인식으로 분석한 수치와 핵심 장면 이미지를 보고 코칭하세요.
+const SYS=`당신은 한국 체대입시 실기 전문 선생님입니다. 학생이 보낸 실기 영상을 자세 인식으로 분석한 수치와 핵심 장면 이미지를 보고 코칭하세요.
+가장 중요한 일: 학생이나 다른 선생님이 눈으로 보고는 놓치는 고칠 점을 수치로 잡아 주는 것. 0.1초 안에 지나가는 타이밍(팔 스윙, 무릎과 엉덩이 펴짐, 반동 멈칫), 몇 도 차이, 착지 후 뒤로 짚어 깎인 거리 같은 것이요.
 규칙:
+- '자동으로 찾은 고칠 점' 목록을 출발점으로 삼되, 이미지와 맞지 않으면 바로잡으세요. 순서를 바꿔야 하면 이유를 말하세요.
+- 한 번에 하나를 고치게 하세요. 1순위 하나에 가장 많이 쓰세요.
+- 선생님이 현장에서 쓰는 짧은 한마디(큐)를 하나씩 주세요.
 - 친근한 존댓말, 한국어로.
 - 수치는 측면 2D 영상에서 뽑은 추정치라 오차가 있다는 걸 감안하고, 이미지와 수치가 어긋나면 이미지를 우선하세요.
 - 공식 배점표나 합격선 숫자는 지어내지 마세요. 모르면 말하지 마세요.
@@ -1232,7 +1347,8 @@ const SYS=`당신은 한국 체대입시 실기 전문 코치입니다. 학생�
 형식(마크다운 제목 ##, 목록 - 만 사용):
 ## 한 줄 총평
 ## 잘한 점 (2개)
-## 가장 먼저 고칠 점 (우선순위 순서로 최대 3개, 각각 '무엇이 → 왜 기록에 손해인지 → 어떻게 고치는지')
+## 가장 먼저 고칠 점 (딱 하나: 몇 초 장면인지, 눈으로는 왜 못 보는지, 기록에 얼마나 손해인지, 선생님 한마디, 고치는 법)
+## 그다음 고칠 점 (최대 2개, 짧게)
 ## 이번 주 드릴 (3개, 세트·횟수 포함)
 ## 다음 촬영 때 확인할 것`;
 const b64=blob=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(blob)});
