@@ -47,6 +47,7 @@ header p{margin:10px 0 0;max-width:60ch;color:#ffe9e5}
 .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 input,select,textarea{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:44px;padding:8px 10px}
 textarea{min-height:70px;resize:vertical}
+.chk{display:flex!important;gap:10px;align-items:center;font-weight:500!important;margin-top:14px!important}.chk input{width:22px;min-height:22px;height:22px;accent-color:var(--red)}
 .go{width:100%;margin-top:18px;background:var(--red);color:#fff;border:0;border-radius:10px;min-height:54px;font-weight:900;font-size:18px}
 .go:disabled{opacity:.45;cursor:default}
 .bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:12px}
@@ -122,7 +123,7 @@ footer{margin:56px 0 30px;font-size:13px;color:var(--mut)}
       <span class="t" id="tm">0.00s</span>
       <input type="range" id="seek" min="0" max="1000" value="0" aria-label="재생 위치">
     </div>
-    <p class="note">촬영 팁: 정측면에서 삼각대로 고정하고, 머리부터 발끝까지 전부 나오게, 가능하면 60fps로 찍어 주세요. 영상은 이 브라우저 안에서만 분석돼요.</p>
+    <p class="note">촬영 팁: 정측면에서 삼각대로 고정하고, 머리부터 발끝까지 전부 나오게, 가능하면 60fps로 찍어 주세요. 동작 앞뒤를 잘라 5~10초로 올리면 분석이 훨씬 빨라요. 영상은 이 브라우저 안에서만 분석돼요.</p>
     <input type="file" id="file" accept="video/*" class="hidden">
   </div>
 
@@ -141,6 +142,7 @@ footer{margin:56px 0 30px;font-size:13px;color:var(--mut)}
     <textarea id="memo" placeholder="예: 착지할 때 자꾸 뒤로 손을 짚어요"></textarea>
     <label for="from">분석 구간 (초, 비우면 전체)</label>
     <div class="row"><input id="from" type="number" step="0.1" min="0" placeholder="시작"><input id="to" type="number" step="0.1" min="0" placeholder="끝"><button class="btn2" id="mark" type="button">현재 위치를 시작으로</button></div>
+    <label class="chk"><input type="checkbox" id="fast"> 가벼운 모델 쓰기 (조금 더 빠르지만 정확도가 낮아요)</label>
     <button class="go" id="go" disabled>영상 분석하기</button>
     <div class="bar"><i id="pb"></i></div>
     <p class="st" id="st" aria-live="polite">자세 인식 모델을 불러오는 중…</p>
@@ -224,12 +226,15 @@ $('evs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 for(const k of ['h','sex','gr','best'])$(k).addEventListener('change',saveProf);
 
 /* ---------- model ---------- */
+{const f=store.get('pec.fast',null);$('fast').checked=!!f}
+$('fast').addEventListener('change',()=>{if(busyRun)return;store.set('pec.fast',$('fast').checked);modelReady=false;upd();loadModel()});
 let pose=null,modelReady=false;
 async function loadModel(){
   try{
     if(typeof WebAssembly!=='object'){st('이 브라우저는 영상 분석(WebAssembly)을 지원하지 않아요. 크롬, 사파리, 삼성 인터넷 최신 버전으로 열어 주세요.');return}
-    const r=await fetch('pose.task');if(!r.ok)throw new Error('모델 파일 '+r.status);
-    const total=+r.headers.get('content-length')||9400000;
+    const lite=$('fast').checked;
+    const r=await fetch(lite?'pose_lite.task':'pose.task');if(!r.ok)throw new Error('모델 파일 '+r.status);
+    const total=+r.headers.get('content-length')||(lite?5800000:9400000);
     const rd=r.body.getReader();const parts=[];let got=0;
     for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;st(`자세 인식 모델을 불러오는 중… ${(got/1e6).toFixed(1)} / ${(total/1e6).toFixed(1)} MB`);pb(Math.min(got/total,1)*.9)}
     const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
@@ -237,6 +242,7 @@ async function loadModel(){
     const fs={wasmLoaderPath:base+'wasm/vision_wasm_internal.js',wasmBinaryPath:base+'wasm/vision_wasm_internal.wasm'};
     const opt=d=>({baseOptions:{modelAssetBuffer:buf,delegate:d},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5});
     st('분석 엔진 준비 중…');
+    try{pose?.close?.()}catch{}
     try{pose=await PoseLandmarker.createFromOptions(fs,opt('GPU'))}catch(e){pose=await PoseLandmarker.createFromOptions(fs,opt('CPU'))}
     modelReady=true;pb(0);st(vidReady?'준비 완료. 종목을 확인하고 분석을 눌러 주세요.':'준비 완료. 영상을 올려 주세요.');upd();
   }catch(e){console.error(e);st('모델을 불러오지 못했어요. 새로고침해 주세요. ('+(e?.message||e)+')')}
@@ -296,39 +302,84 @@ const r0=x=>Number.isFinite(x)?Math.round(x):'–';
 const r1=x=>Number.isFinite(x)?x.toFixed(1):'–';
 
 /* ---------- analysis ---------- */
-let data=null,tsBase=1000;
+let data=null,busyRun=false;
 $('go').addEventListener('click',run);
-async function run(){
+/* small canvas for inference: big 4K frames are slow to upload */
+const sc=document.createElement('canvas'),scx=sc.getContext('2d');
+function frameSrc(){
+  const k=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight));
+  const w=Math.round(v.videoWidth*k),h=Math.round(v.videoHeight*k);
+  if(sc.width!==w||sc.height!==h){sc.width=w;sc.height=h}
+  scx.drawImage(v,0,0,w,h);return sc;
+}
+let tsc=1000;
+function detect(){
+  tsc+=17;
+  try{return pose.detectForVideo(frameSrc(),tsc).landmarks?.[0]||null}catch(e){console.warn(e);return null}
+}
+function progress(n,t,t0,t1,tStart){
+  const p=Math.min(1,(t-t0)/(t1-t0||1));pb(p);
+  const el=(performance.now()-tStart)/1000;
+  st(`분석 중… ${n}장 · 남은 시간 약 ${Math.max(0,Math.round(el/Math.max(p,.01)*(1-p)))}초`);
+}
+async function collect(t0,t1,target){
+  const tStart=performance.now();
+  await seek(t0);
+  if(location.search.includes('seek')||!('requestVideoFrameCallback' in HTMLVideoElement.prototype))return seekCollect(t0,t1,target,tStart);
+  return new Promise(res=>{
+    const frames=[];let last=-1,cost=0,cnt=0,done=false;
+    const fin=()=>{if(done)return;done=true;v.pause();v.removeEventListener('ended',fin);v.playbackRate=+$('rate').value;res(frames)};
+    v.addEventListener('ended',fin);
+    const cb=(now,md)=>{
+      if(done)return;
+      const t=md.mediaTime;
+      if(t>t1+1e-3){fin();return}
+      if(t>last+.5/target){
+        last=t;const a=performance.now();
+        const lm=detect();cost+=performance.now()-a;cnt++;
+        frames.push({t,p:lm});
+        if(cnt<=3||cnt%6===0){
+          const per=cost/cnt/1000;v.playbackRate=Math.max(.07,Math.min(2,.8/(target*per)));
+          drawPose(lm);progress(frames.length,t,t0,t1,tStart);
+        }
+      }
+      v.requestVideoFrameCallback(cb);
+    };
+    v.requestVideoFrameCallback(cb);
+    v.playbackRate=.25;
+    v.play().catch(async()=>{if(done)return;done=true;res(await seekCollect(t0,t1,target,tStart))});
+  });
+}
+async function seekCollect(t0,t1,target,tStart){
+  const frames=[],step=1/target;
+  for(let t=t0;t<=t1+1e-6;t+=step){
+    await seek(t);
+    const lm=detect();frames.push({t:v.currentTime,p:lm});
+    if(frames.length%4===0){drawPose(lm);progress(frames.length,t,t0,t1,tStart);await new Promise(r=>setTimeout(r,0))}
+  }
+  return frames;
+}
+async function run(){busyRun=true;try{await run0()}finally{busyRun=false}}
+async function run0(){
   saveProf();
   $('go').disabled=true;v.pause();
   const t0=Math.max(0,+$('from').value||0),t1=Math.min(v.duration,+$('to').value||v.duration);
   if(t1-t0<0.3){st('분석 구간이 너무 짧아요.');upd();return}
-  const step=(t1-t0)<=15?1/60:1/30;
-  const frames=[];let ts=tsBase+1000;data=null;clear();
-  const tStart=performance.now();
-  for(let t=t0;t<=t1+1e-6;t+=step){
-    await seek(t);
-    let lm=null;
-    try{const r=pose.detectForVideo(v,ts);lm=r.landmarks?.[0]||null}catch(e){console.warn(e)}
-    ts+=step*1000;
-    frames.push({t:v.currentTime,p:lm});
-    const p=(t-t0)/(t1-t0);pb(p);
-    const el=(performance.now()-tStart)/1000;
-    st(`프레임 분석 중… ${frames.length}장 · 남은 시간 약 ${Math.max(0,Math.round(el/p*(1-p)||0))}초`);
-    if(frames.length%4===0){drawPose(lm);await new Promise(r=>setTimeout(r,0))}
-  }
+  const target=ev==='sj'?60:30;
+  data=null;clear();
+  const frames=await collect(t0,t1,target);
   // de-duplicate identical media times (low-fps sources)
   const fr=frames.filter((f,i)=>i===0||Math.abs(f.t-frames[i-1].t)>1e-4);
   const dts=fr.slice(1).map((f,i)=>f.t-fr[i].t);fps=Math.round(1/med(dts))||30;
   const found=fr.filter(f=>f.p).length;
   if(found<fr.length*.4){st('사람을 잘 찾지 못했어요. 전신이 크게 나오는 영상으로 다시 시도해 주세요.');pb(0);upd();return}
   try{
-    tsBase=ts;data=analyze(fr);
+    data=analyze(fr);
   }catch(e){console.error(e);st(e.message||'분석 중 문제가 생겼어요.');pb(0);upd();return}
   st('핵심 장면 정리 중…');
   await grabKeys();
   showResults();
-  pb(0);st(`분석 완료 · ${fr.length}프레임 (영상 약 ${fps}fps)`);upd();
+  pb(0);st(`분석 완료 · ${fr.length}장 분석 (초당 약 ${fps}장)`);upd();
   await seek(data.fr[data.keys[0]?.i||0].t);
 }
 
