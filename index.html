@@ -305,7 +305,7 @@ footer{margin:72px 0 0;padding:24px 0 40px;border-top:1px solid var(--line);font
       <div class="v3c">
         <div class="v3b" id="v3b"><button type="button" data-v="side" aria-pressed="true">측면</button><button type="button" data-v="front">정면</button><button type="button" data-v="back">뒤</button><button type="button" data-v="top">위</button></div>
         <div class="v3b" id="spd"><button type="button" data-s="0.25">0.25배</button><button type="button" data-s="0.5" aria-pressed="true">0.5배</button><button type="button" data-s="1">1배</button></div>
-        <div class="v3p"><button type="button" id="p3">재생</button><input type="range" id="s3" min="0" max="1000" value="0" aria-label="3D 재생 위치"><span id="t3">0.00초</span></div>
+        <div class="v3p"><button type="button" id="p3">재생</button><button type="button" id="km" hidden>공 놓는 순간</button><input type="range" id="s3" min="0" max="1000" value="0" aria-label="3D 재생 위치"><span id="t3">0.00초</span></div>
       </div>
     </div>
     <p class="note">누구의 영상이든 같은 체형의 마네킹으로 보여 줘요. 관절이 꺾이는 방향만 영상에서 가져와서 자세를 서로 비교하기 쉬워요. 끌어서 돌려 보고, 두 손가락으로 확대할 수 있어요. 카메라 한 대로 깊이를 추정한 3D라 카메라를 향하는 앞뒤 방향은 오차가 클 수 있어요.</p>
@@ -742,6 +742,12 @@ async function run0(){
     data=analyze(fr2);
     // nothing after the landing matters: cut 0.5 s after touchdown and analyze again
     if(data.vis?.air){const end=fr2[data.vis.air[1]].t+.5;if(fr2[fr2.length-1].t>end+.05){fr2=fr2.filter(f=>f.t<=end);data=analyze(fr2)}}
+    if(ev==='mb'&&!data.num?.tiny){
+      if(loadOn)setLoad(.97,'공 따라가는 중');
+      let bt=null;try{bt=await ballTrack(data)}catch(e){console.warn(e)}
+      if(location.hash==='#debug')console.log('BALL',JSON.stringify(bt));
+      if(bt&&bt.rel!=null&&Math.abs(bt.shift)<=Math.round(.25*fps)){RELFIX={i:bt.rel,ang:bt.ang};try{data=analyze(fr2)}finally{RELFIX=null}data.ball={rel:bt.rel,ang:bt.ang,n:bt.n}}
+    }
     if(location.hash==='#debug')window.__pec=data;
   }catch(e){console.error(e);st(e.message||'분석 중 문제가 생겼어요.');pb(0);upd();return}
   if(loadOn)setLoad(1,'결과 정리 중');
@@ -798,6 +804,81 @@ function scale(s){
   const bodyPx=segPx/.78;
   const cmPx=h>=120&&h<=220&&segPx>0?h*.78/segPx:NaN;
   return {bodyPx,cmPx,h,early,segPx};
+}
+// The ball itself. The hands blur as they whip the ball away, so the pose alone can put the
+// release a frame or two off. A medicine ball is one solid colour: learn that colour while the ball
+// is held, follow the blob through the throw, and the last frame it still sits against the hands is
+// the release. Its first frames of free flight give the launch angle directly.
+let RELFIX=null;
+const bcv=document.createElement('canvas'),bcx=bcv.getContext('2d',{willReadFrequently:true});
+function hsv(R,G,B){const mx=Math.max(R,G,B),mn=Math.min(R,G,B),d=mx-mn;let h=0;if(d){h=mx===R?((G-B)/d)%6:mx===G?(B-R)/d+2:(R-G)/d+4;h*=60;if(h<0)h+=360}return [h,mx?d/mx:0,mx/255]}
+async function ballTrack(r){
+  const fr=r.fr,n=fr.length,rel=r.num?.i?.rel;if(!(rel>=2))return null;
+  const VW=v.videoWidth,VH=v.videoHeight;if(!VW)return null;
+  const k=Math.min(1,720/Math.max(VW,VH)),W=Math.round(VW*k),H=Math.round(VH*k);bcv.width=W;bcv.height=H;
+  const P=(i,j)=>{const q=fr[i]?.p?.[j];return q?[q.x*W,q.y*H]:null};
+  const hand=i=>{const a=P(i,15),b=P(i,16),c=P(i,13),d=P(i,14);if(!a||!b||!c||!d)return null;
+    const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],e=[(c[0]+d[0])/2,(c[1]+d[1])/2],L=Math.max(6,Math.hypot(m[0]-e[0],m[1]-e[1]));
+    return {m,u:[(m[0]-e[0])/L,(m[1]-e[1])/L],L}};
+  const grab=async i=>{await seek(fr[i].t);bcx.drawImage(v,0,0,W,H);return bcx.getImageData(0,0,W,H).data};
+  const px=(D,x,y)=>{const o=(y*W+x)*4;return hsv(D[o],D[o+1],D[o+2])};
+  // 1. colour, learned where the elbows are most bent (ball held, hands slow)
+  const i0=Math.max(0,Math.min(rel-3,r.num.i.eb??rel-6)),h0=hand(i0);if(!h0)return null;
+  let D=await grab(i0);
+  const c0=[h0.m[0]+h0.u[0]*h0.L*.35,h0.m[1]+h0.u[1]*h0.L*.35],R0=h0.L*.3;
+  const bins=new Array(24).fill(0);let tot=0,col=0;
+  for(let y=Math.max(0,Math.floor(c0[1]-R0));y<=Math.min(H-1,c0[1]+R0);y++)for(let x=Math.max(0,Math.floor(c0[0]-R0));x<=Math.min(W-1,c0[0]+R0);x++){
+    if(Math.hypot(x-c0[0],y-c0[1])>R0)continue;tot++;const [h,sa,va]=px(D,x,y);if(sa>.3&&va>.15){col++;bins[Math.floor(h/15)%24]++}}
+  const bb=bins.indexOf(Math.max(...bins));
+  // a grey, black or white ball (or a guess that landed on skin or clothes) cannot be followed by colour
+  if(!tot||col<.4*tot||bins[bb]+bins[(bb+23)%24]+bins[(bb+1)%24]<.6*col)return null;
+  const hc=bb*15+7.5,hd=(a,b)=>{const d=Math.abs(a-b)%360;return d>180?360-d:d};
+  const match=(h,sa,va)=>sa>.28&&va>.15&&hd(h,hc)<22;
+  // 2. look for the ball once it is free: a moving blob of its colour, away from the hands.
+  //    While it is held it touches the hands' skin (and can share its colour), so it is not followed there.
+  //    Every frame of the clip itself is looked at, not only the frames the pose step kept.
+  const step=1/(VFPS||30),tA=fr[Math.max(0,rel-Math.round(.3*fps))].t,tB=fr[Math.min(n-1,rel+Math.round(.4*fps))].t;
+  const near=t=>{let b=0;for(let i=0;i<n;i++)if(Math.abs(fr[i].t-t)<Math.abs(fr[b].t-t))b=i;return b};
+  const loose=(h,sa,va)=>sa>.12&&va>.5&&hd(h,hc)<40;   // a flying ball blurs into a paler, redder smear
+  const tr=[];let lastH=h0;
+  // land in the middle of each frame so every step shows a new picture
+  for(let t=Math.floor(tA/step)*step+step/2;t<=tB+1e-6;t+=step){
+    const i=near(t),hs=[i-2,i-1,i,i+1,i+2].map(hand).filter(Boolean),hh=hs.length?{m:[med(hs.map(q=>q.m[0])),med(hs.map(q=>q.m[1]))],L:med(hs.map(q=>q.L))}:lastH;lastH=hh;
+    await seek(t);bcx.drawImage(v,0,0,W,H);D=bcx.getImageData(0,0,W,H).data;
+    const RS=hh.L*5,x0=Math.max(0,Math.floor(hh.m[0]-RS)),y0=Math.max(0,Math.floor(hh.m[1]-RS)),gw=Math.max(0,Math.floor((Math.min(W-1,hh.m[0]+RS)-x0)/2)+1),gh=Math.max(0,Math.floor((Math.min(H-1,hh.m[1]+RS)-y0)/2)+1);
+    const g=new Uint8Array(gw*gh);
+    for(let gy=0;gy<gh;gy++)for(let gx=0;gx<gw;gx++){const [h,sa,va]=px(D,x0+gx*2,y0+gy*2);if(match(h,sa,va)||loose(h,sa,va))g[gy*gw+gx]=1}
+    const bl=[],need=Math.PI*(hh.L*.25)**2/4*.25;
+    for(let k=0;k<g.length;k++){if(g[k]!==1)continue;let sx=0,sy=0,c=0,ax0=1e9,ax1=-1,ay0=1e9,ay1=-1;const st=[k];g[k]=2;
+      while(st.length){const q=st.pop(),qx=q%gw,qy=(q-qx)/gw;sx+=qx;sy+=qy;c++;ax0=Math.min(ax0,qx);ax1=Math.max(ax1,qx);ay0=Math.min(ay0,qy);ay1=Math.max(ay1,qy);
+        for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=qx+dx,ny=qy+dy;if(nx>=0&&ny>=0&&nx<gw&&ny<gh&&g[ny*gw+nx]===1){g[ny*gw+nx]=2;st.push(ny*gw+nx)}}}
+      const bw=ax1-ax0+1,bh=ay1-ay0+1;
+      // ball-sized and round-ish (a blurred ball is a short smear, not a long arm or a wall stripe)
+      if(c>=need&&c<need*40&&Math.max(bw,bh)<=3*Math.min(bw,bh)+2&&c>=.35*bw*bh){const cc=[x0+sx/c*2,y0+sy/c*2];
+        bl.push({c:cc,n:c,d:Math.hypot(cc[0]-hh.m[0],cc[1]-hh.m[1])/hh.L})}}
+    tr.push({i,t,hh,bl});
+  }
+  const dbg=()=>tr.map(x=>x.t.toFixed(2)+':h'+x.hh.m.map(Math.round).join(',')+'/'+Math.round(x.hh.L)+':'+(x.bl.filter(o=>o.d>.9).map(o=>o.d.toFixed(1)+'@'+o.c.map(Math.round).join(',')).join('|')||'-')).join(' ');
+  // 3. release: the first frame where a free blob (clear of the hands) appears and then keeps flying
+  //    away from them over the next frames; the frame before is the last touch
+  //    (a thrown ball moves fast and upward, a good part of a forearm per frame; things in the background stand still)
+  let ri=-1,path=null;
+  const nxt=(j,a,pv)=>tr[j]?.bl.find(o=>{const dx=o.c[0]-a.c[0],dy=o.c[1]-a.c[1],m=Math.hypot(dx,dy),L=tr[j].hh.L;
+    if(pv)return Math.hypot(o.c[0]-(a.c[0]+pv[0]),o.c[1]-(a.c[1]+pv[1]))<Math.max(.8*L,.5*Math.hypot(...pv))&&fresh(j,o);
+    return m>.5*L&&m<4*L&&dy<0&&o.d>a.d&&fresh(j,o)});
+  // something that was already at that spot the frame before is part of the background, not the flying ball
+  function fresh(j,o){return !(tr[j-1]?.bl||[]).some(q=>Math.hypot(q.c[0]-o.c[0],q.c[1]-o.c[1])<.4*tr[j].hh.L)}
+  for(let j=1;j+2<tr.length&&ri<0;j++)for(const a of tr[j].bl){
+    if(a.d<.9||!fresh(j,a))continue;const b=nxt(j+1,a);if(!b)continue;
+    const c=nxt(j+2,b,[b.c[0]-a.c[0],b.c[1]-a.c[1]]);if(!c)continue;
+    ri=j-1;path=[a.c,b.c,c.c];break}
+  if(ri<0)return {fail:'norel',dbg:dbg()};
+  const relB=tr[ri].i;
+  // 4. launch angle from the free flight (yaw-corrected like the body estimate); two points are too few
+  let ang=NaN;
+  if(path.length>=3){const a=path[0],b=path[path.length-1],dx=b[0]-a[0],dy=a[1]-b[1];
+    const fx=r.num.fx??1;ang=Math.atan2(dy,Math.abs(dx)/Math.max(fx,.45))*180/Math.PI}
+  return {rel:relB,t:tr[ri].t,ang,n:path.length,shift:relB-rel,path:path.map(p=>p.map(Math.round)),dbg:dbg()};
 }
 function analyze(fr){
   const s=series(fr);const sc=scale(s);
@@ -1032,6 +1113,7 @@ function anBall(r){
   for(let pass=0;pass<2&&rel<0;pass++)for(let i=pass?2:Math.max(2,from);i<n-2;i++){if(!(s.wrTop[i]<s.shY[i])||!(s.wrTop[i+1]<s.wrTop[i-1]))continue;if(sp[i]>bv){bv=sp[i];rel=i}}
   if(rel<0)rel=argmax(sp,2,n-2);
   if(rel<0)throw new Error('던지는 순간을 찾지 못했어요.');
+  const byBall=!!(RELFIX&&RELFIX.i>=2&&RELFIX.i<n-2);if(byBall)rel=RELFIX.i;
   const a=Math.max(0,rel-1),b=Math.min(n-1,rel+1),dt=(s.t[b]-s.t[a])||2/fps;
   // Camera angle from the 3D hips: the throw goes the way the body faces. Seen at an angle, the
   // forward part of the hand's motion looks shorter on screen by this factor. From straight in front
@@ -1039,7 +1121,7 @@ function anBall(r){
   const fxs=[];for(let i=Math.max(0,rel-Math.round(.5*fps));i<=rel;i++){const w=fr[i].w;if(!w)continue;const hv=[w[23].x-w[24].x,w[23].z-w[24].z],L=Math.hypot(...hv);if(L>0)fxs.push(Math.abs(hv[1])/L)}
   const fx=fxs.length?med(fxs):1,view=fx<.45?'front':fx<.85?'angle':'side';
   const vh=Math.abs(hx[b]-hx[a])/Math.max(fx,.45),vy=-(s.wrTop[b]-s.wrTop[a]);
-  const relAng=view==='front'?NaN:Math.atan2(vy,vh)*180/Math.PI,speed=Math.hypot(vh,vy)*mPx/dt;
+  const relAng=view==='front'?NaN:byBall&&Number.isFinite(RELFIX.ang)?RELFIX.ang:Math.atan2(vy,vh)*180/Math.PI,speed=Math.hypot(vh,vy)*mPx/dt;
   const pre=Math.max(0,rel-Math.round(1.5*fps));
   const kn=argmin(s.knee,pre,rel+1);
   const eb=argmin(s.elbow,pre,rel+1);
@@ -1088,12 +1170,25 @@ function anBall(r){
   const headTop=i=>s.noseY[i]-(s.shY[i]-s.noseY[i])*.6;
   const above=s.wrTop[rel]<headTop(rel);
   const h=+$('h').value;
-  r.main={lab:'공을 놓는 각도',val:ok(relAng)?r0(relAng):'–',unit:ok(relAng)?'°':'',cav:ok(relAng)?'공이 손을 떠나는 순간 손이 날아가는 방향이에요. 목표는 30~45°. 던진 거리는 재지 않아요.'+(view==='angle'?' 대각선에서 찍은 영상이라 몸 방향을 3D로 계산해 보정했어요.':''):'정면이나 뒤에서 찍은 영상은 공이 앞으로 나가는 정도가 화면에 안 보여서 각도를 잴 수 없어요. 옆이나 대각선에서 찍으면 재요. 나머지 자세 분석은 그대로 했어요.'};
+  r.main={lab:'공을 놓는 각도',val:ok(relAng)?r0(relAng):'–',unit:ok(relAng)?'°':'',cav:ok(relAng)?(byBall&&Number.isFinite(RELFIX?.ang)?'영상에서 공을 직접 따라가서, 손을 떠난 공이 처음 날아가는 방향을 쟀어요.':byBall?'영상에서 공을 직접 따라가 놓는 순간을 찾고, 그 순간 손이 날아가는 방향을 쟀어요.':'공이 손을 떠나는 순간 손이 날아가는 방향이에요.')+' 목표는 30~45°. 던진 거리는 재지 않아요.'+(view==='angle'?' 대각선에서 찍은 영상이라 몸 방향을 3D로 계산해 보정했어요.':''):'정면이나 뒤에서 찍은 영상은 공이 앞으로 나가는 정도가 화면에 안 보여서 각도를 잴 수 없어요. 옆이나 대각선에서 찍으면 재요. 나머지 자세 분석은 그대로 했어요.'};
   r.extra={릴리스각도:r0(relAng)};
   let elRel=-Infinity;for(let i=Math.max(0,rel-2);i<=Math.min(n-1,rel+Math.round(.1*fps));i++)if(ok(s.elbow[i]))elRel=Math.max(elRel,s.elbow[i]);
+  // The whole body at the moment the ball leaves the hands: legs, hips, back, head and feet.
+  // Angles move fast here, so each is read as the best value one frame either side of release.
+  const near=(a,f)=>{let b=NaN;for(let i=Math.max(0,rel-1);i<=Math.min(n-1,rel+1);i++)if(ok(a[i]))b=ok(b)?f(b,a[i]):a[i];return b};
+  const kRel=near(s.knee,Math.max),hRel=near(s.hipA,Math.max);
+  // which way the ball goes on screen (the hands' sideways travel into release)
+  const b0=Math.max(0,rel-Math.round(.25*fps)),dirT=Math.sign(hx[rel]-hx[b0])||1;
+  const ang2=(x,y)=>Math.atan2(x,-y)*180/Math.PI;       // angle from straight up on screen, + toward the throw
+  // back: lean of the trunk at release, + forward over the throw, - leaning back
+  const lean=view==='front'?NaN:ang2((s.shX[rel]-s.hipX[rel])*dirT,s.shY[rel]-s.hipY[rel]);
+  // head: how far the head is bent forward (chin down) from the line of the trunk, + = down
+  const headBend=view==='front'?NaN:ang2((s.earX[rel]-s.shX[rel])*dirT,s.earY[rel]-s.shY[rel])-lean;
+  const he0=med(s.heelY.slice(0,e));
+  const heelUp=Math.max(0,(he0-s.heelY[rel])*(sc.cmPx||NaN)),toeRel=toeUp[rel]*(sc.cmPx||NaN);
   r.num={relAng,elbow:elRel,elbowMin:s.elbow[eb],hipMin:s.hipA[hp],hipRel:s.hipA[rel],knee:s.knee[kn],relH,relHr:h>0?relH/h:NaN,above,view,
     seqOk:tiny?undefined:seqOk,order:tiny?null:order.join('→'),tiny,lift:lift*legPx*sc.cmPx,step:step*legPx*sc.cmPx,liftI,fx,
-    speed,i:{kn,eb,hp,rel,fol,tK,tT,tE,back:hp}};
+    speed,kRel,hRel,lean,headBend,heelUp,toeRel,i:{kn,eb,hp,rel,fol,tK,tT,tE,back:hp}};
   const M=[],A=(ph,k,v,u,plain,ideal)=>{if(v==null||(typeof v==='number'&&!ok(v)))return;M.push([k,typeof v==='number'?r0(v):v,u,plain,ideal?{...ideal,v:typeof v==='number'?v:null}:null,ph])};
   const N=r.num;
   A('준비 (힘 모으기)','가장 낮게 앉은 무릎 각도',N.knee,'°','던지기 전에 무릎을 가장 많이 굽힌 각도. 다리 힘을 모으는 자세예요. 사람마다 깊이가 달라서 목표 대신 참고로 봐요.',null);
@@ -1105,6 +1200,11 @@ function anBall(r){
   A('놓기 (릴리스)','놓을 때 팔 펴기',N.elbow,'°','공이 손을 떠날 때 팔꿈치 각도. 180°면 쭉 편 거예요.',{txt:'160° 이상',lo:160,hi:181,soft:15,src:'지도'});
   A('놓기 (릴리스)','놓는 위치',above?'머리 위':'머리 아래','','공을 놓을 때 손이 머리보다 위인지. 높은 데서 놓아야 공이 오래 날아가요.',{txt:'머리 위',src:'지도',pass:above});
   A('놓기 (릴리스)','손 속도',ok(N.speed)&&view!=='front'?N.speed.toFixed(1):null,'m/s','공을 놓을 때 손이 움직인 빠르기 (추정). 같은 각도면 빠를수록 멀리 가요.',null);
+  A('공 놓는 순간 (온몸)','다리: 무릎 펴기',N.kRel,'°','공이 손을 떠나는 순간의 무릎 각도. 다리를 끝까지 밀어 펴면서 놓아야 다리 힘이 공까지 가요.',{txt:'160° 이상',lo:160,hi:181,soft:12,src:'지도'});
+  A('공 놓는 순간 (온몸)','엉덩이: 몸 펴기',N.hRel,'°','공을 놓는 순간 상체와 허벅지 사이 각도. 180°면 몸이 일자로 쭉 펴진 거예요.',{txt:'165° 이상',lo:165,hi:181,soft:12,src:'지도'});
+  A('공 놓는 순간 (온몸)','등: 몸통 기울기',ok(N.lean)?`${N.lean>=0?'앞으로':'뒤로'} ${r0(Math.abs(N.lean))}°`:null,'','공을 놓는 순간 몸통이 똑바로 선 자세에서 얼마나 기울었는지. 앞으로 많이 숙이면 공이 낮게, 뒤로 많이 젖히면 공이 너무 높이 떠요. 사람마다 달라서 참고로 봐요.',null);
+  A('공 놓는 순간 (온몸)','머리',ok(N.headBend)?(N.headBend>35?`숙임 (${r0(N.headBend)}°)`:N.headBend<-5?'들고 있음':'곧게 세움'):null,'','공을 놓는 순간 고개가 몸통 선에서 얼마나 앞으로 숙여졌는지. 고개를 숙이면 몸이 따라 숙여져 공이 낮게 나가요.',{txt:'숙이지 않기',src:'지도',pass:ok(N.headBend)?!(N.headBend>35):undefined});
+  A('공 놓는 순간 (온몸)','발',ok(N.toeRel)?(N.toeRel>=5?`앞꿈치 ${r0(N.toeRel)}cm 뜸`:'앞꿈치 붙음')+(ok(N.heelUp)&&N.heelUp>=3?`, 뒤꿈치 ${r0(N.heelUp)}cm 들림`:''):null,'','공을 놓는 순간 발. 뒤꿈치는 들려도 괜찮고, 앞꿈치는 바닥에 붙어 있어야 해요.',{txt:'앞꿈치 붙음',src:'규정',pass:ok(N.toeRel)&&!tiny?!(N.toeRel>=5):undefined});
   A('발','발 떨어짐',!ok(N.lift)?'–':N.lift>=5?`앞꿈치 ${r0(N.lift)}cm 들림`:'앞꿈치 붙어 있음','',(ok(N.lift)?'':'선수가 화면에 작게 찍혀 발은 판정하지 않았어요. ')+'공이 손을 떠나기 전에 앞꿈치가 바닥에서 떨어졌는지. 뒤꿈치는 들려도 괜찮아요. 앞꿈치까지 떨어져 선을 밟거나 넘으면 파울이에요.',{txt:'앞꿈치 붙어 있음',src:'규정',pass:ok(N.lift)?!(N.lift>=5):undefined});
   A('발','발 밀림',!ok(N.step)?'–':N.step>=12?`${r0(N.step)}cm`:'없음','','공을 놓기 전까지 발이 바닥에서 미끄러지거나 옮겨진 거리. 선 가까이 서면 파울이 될 수 있어요.',{txt:'없음',src:'규정',pass:ok(N.step)?!(N.step>=12):undefined});
   for(const m of M){const id=m[4];if(!id)continue;
@@ -1581,10 +1681,18 @@ const span=()=>{const fr=data.fr,ki=Math.max(0,...(data.keys||[]).map(k=>k.i));c
 $('s3').addEventListener('input',()=>{if(!data)return;const [a,b]=span();t3=a+(b-a)*$('s3').value/1000;play3=false;$('p3').textContent='재생'});
 $('p3').addEventListener('click',()=>{if(!data)return;play3=!play3;$('p3').textContent=play3?'일시정지':'재생';if(play3){v.pause();const [a,b]=span();if(t3>=b-1e-3)t3=a}});
 v.addEventListener('play',()=>{play3=false;$('p3').textContent='재생'});
+// The one moment that decides the result: the ball leaving the hands, or the feet leaving the floor.
+function keyMoment(){
+  const d=data;if(!d)return null;
+  if(d.ev==='mb'&&d.num?.i)return {i:d.num.i.rel,n:'공 놓는 순간'};
+  const k=(d.keys||[]).find(k=>/도약/.test(k.n));return k?{i:k.i,n:'도약 순간'}:null;
+}
+$('km').addEventListener('click',()=>{const m=keyMoment();if(!m)return;v.pause();play3=false;$('p3').textContent='재생';t3=data.fr[m.i].t});
 function hud(i){
   const s=data.s,air=data.vis?.air&&i>=data.vis.air[0]&&i<data.vis.air[1];
+  const km=keyMoment(),atK=km&&Math.abs(i-km.i)<=0;
   const c=[['무릎',s.knee[i]],['엉덩이',s.hipA[i]],['팔꿈치',s.elbow[i]],['어깨',s.shA[i]]].filter(x=>Number.isFinite(x[1]));
-  $('hud').innerHTML=(air?'<span class="air">공중</span>':'')+c.map(([k,val])=>`<span>${k}<b>${Math.round(val)}°</b></span>`).join('');
+  $('hud').innerHTML=(atK?`<span class="air">${km.n}</span>`:'')+(air?'<span class="air">공중</span>':'')+c.map(([k,val])=>`<span>${k}<b>${Math.round(val)}°</b></span>`).join('');
 }
 let vis3=false;
 const io3=new IntersectionObserver(es=>{vis3=es.some(e=>e.isIntersecting);if(vis3&&!anim)anim=requestAnimationFrame(loop3)});io3.observe(c3);
@@ -1593,7 +1701,9 @@ function loop3(ts){
   if(!vis3||!T||!data?.p3)return;
   const dt=lastTs?Math.min(.1,(ts-lastTs)/1000):0;lastTs=ts;
   const [a,b]=span();
-  if(play3){t3+=dt*spd3;if(t3>b){t3=a}}
+  // around the key moment the 3D slows to a third, so the release or takeoff can be followed
+  const km=keyMoment(),near=km&&Math.abs(t3-data.fr[km.i].t)<.25;
+  if(play3){t3+=dt*spd3*(near?.33:1);if(t3>b){t3=a}}
   else if(!v.paused)t3=v.currentTime;
   t3=Math.max(a,Math.min(b,t3));
   const {J,i}=posAt(t3);
@@ -1654,6 +1764,7 @@ async function show3(){
   setProps();
   t3=data.fr[data.keys[0]?.i||0].t;play3=false;$('p3').textContent='재생';
   view('side');lastTs=0;
+  {const m=keyMoment();$('km').hidden=!m;if(m)$('km').textContent=m.n}
   if(vis3&&!anim)anim=requestAnimationFrame(loop3);
 }
 
@@ -1926,9 +2037,13 @@ function rules(){
     F(ok(n.relAng)&&n.relAng>55,{pri:50,i:I.rel,msg:`공을 너무 높게 던져요 (${r0(n.relAng)}°, 목표 30~45°)`,why:'높이로 힘이 빠져서 앞으로 덜 가요.',cue:'"골대 위 그물을 맞혀!"',dr:'rel',src:SRC.mbAng});
     F(ok(n.knee)&&n.knee>160,{pri:35,i:I.kn,msg:`하체 반동이 거의 없어요 (가장 굽힌 무릎 ${r0(n.knee)}°)`,why:'다리 힘이 공에 전달되지 않아요. 힘은 다리에서 시작해요.',cue:'"바닥을 밀면서 던진다!"',dr:'legs',src:SRC.mbSeq});
     F(ok(n.elbow)&&n.elbow<145,{pri:30,i:I.rel,msg:`놓는 순간 팔이 덜 펴져요 (팔꿈치 ${r0(n.elbow)}°, 목표 160° 이상)`,why:'공을 미는 거리가 짧아져요.',cue:'"손끝으로 하늘을 찌른다!"',dr:'elbow',src:SRC.rule});
+    F(!n.tiny&&ok(n.kRel)&&n.kRel<150,{pri:45,i:I.rel,msg:`공을 놓는 순간 무릎이 아직 굽어 있어요 (${r0(n.kRel)}°, 목표 160° 이상)`,why:'다리를 다 펴기 전에 공이 손을 떠나면, 바닥을 미는 힘이 공에 다 실리기 전에 끝나요. 0.1초 차이라 눈으로는 안 보여요.',cue:'"다리 쭉 → 그다음 손에서 놓기!"',dr:'legs',src:SRC.mbSeq});
+    F(!n.tiny&&ok(n.hRel)&&n.hRel<155,{pri:40,i:I.rel,msg:`공을 놓는 순간 엉덩이가 덜 펴져요 (${r0(n.hRel)}°, 목표 165° 이상)`,why:'몸이 접힌 채로 놓으면 몸통이 펴지는 힘을 못 써요. 엉덩이를 앞으로 밀어 몸을 일자로 펴면서 놓아요.',cue:'"엉덩이 앞으로, 몸은 활처럼!"',dr:'rel',src:SRC.mbSeq});
+    F(!n.tiny&&ok(n.headBend)&&n.headBend>35,{pri:32,i:I.rel,msg:`공을 놓는 순간 고개를 숙여요 (${r0(n.headBend)}°)`,why:'고개가 숙여지면 상체가 따라 숙여져서 공이 낮게 나가요.',cue:'"턱 들고, 눈은 공이 갈 하늘!"',dr:'rel',src:SRC.rule});
     F(n.above===false,{pri:28,i:I.rel,msg:'공을 머리보다 낮은 데서 놓아요',why:'낮은 데서 놓으면 공이 날아가는 시간이 짧아져요.',cue:'"머리 위에서 놓기!"',dr:'rel',src:SRC.rule});
     G(ok(n.relAng)&&n.relAng>=30&&n.relAng<=45,`공을 놓는 각도가 좋은 범위예요 (${r0(n.relAng)}°)`);
     G(n.seqOk,'다리 → 몸통 → 팔 순서로 힘을 잘 넘겨줘요');
+    G(!n.tiny&&ok(n.kRel)&&n.kRel>=160&&ok(n.hRel)&&n.hRel>=165,'공을 놓는 순간 무릎과 엉덩이가 쭉 펴져서 온몸으로 던져요');
     G(ok(n.elbowMin)&&n.elbowMin<=120,'팔꿈치를 굽혔다 펴서 규정대로 던져요');
     G(Number.isFinite(n.lift)&&!(n.lift>=5)&&!(n.step>=12),'공을 놓을 때까지 앞꿈치가 바닥에 붙어 있어요');
   }
