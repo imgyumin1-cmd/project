@@ -1420,6 +1420,33 @@ function prep3(){
     }
     if(ch)P[i]=J;
   }
+  // Balance. Standing on the floor, the body's centre of mass has to sit over the feet, or the
+  // person falls. The model's sense of 'up' drifts from frame to frame (it is the camera's), which
+  // shows as the whole body leaning far over like a plank. Such frames are tipped back about the
+  // feet until the centre of mass is over them again. Jumps may lean well ahead before takeoff.
+  if(d.ev!=='su'){
+    const R=d.ev==='lj'?.3:d.ev==='sj'?.15:.1;
+    const WT={root:.16,neck:.3,head:.08,Lkn:.1,Rkn:.1,Lan:.045,Ran:.045,Lel:.025,Rel:.025,Lwr:.02,Rwr:.02};
+    const rv=P.map((J,i)=>{
+      if(inAir(i))return null;
+      let cx=0,cy=0,cz=0,ws=0;for(const key in WT){const q=J[key];cx+=q[0]*WT[key];cy+=q[1]*WT[key];cz+=q[2]*WT[key];ws+=WT[key]}
+      cx/=ws;cy/=ws;cz/=ws;
+      const fx=(J.Lto[0]+J.Rto[0]+J.Lhe[0]+J.Rhe[0])/4,fz=(J.Lto[2]+J.Rto[2]+J.Lhe[2]+J.Rhe[2])/4;
+      const fy=Math.min(J.Lto[1],J.Rto[1],J.Lhe[1],J.Rhe[1]);
+      const dx=cx-fx,dz=cz-fz,dd=Math.hypot(dx,dz),h=cy-fy,L=Math.hypot(dd,h);
+      if(dd<=R||L<.2)return [0,0,fx,fy,fz];
+      const th=Math.atan2(dd,h)-Math.asin(Math.min(1,R/L));
+      return [-dz/dd*th,dx/dd*th,fx,fy,fz];               // rotation axis times angle, pivot
+    });
+    // smooth the correction in time (1-2-1 over neighbouring floor frames) so it never jumps
+    const sm=rv.map((r,i)=>{if(!r)return null;let a=0,b=0,w=0;for(const [j,q] of [[i-1,1],[i,2],[i+1,1]]){const x=rv[j];if(x){a+=x[0]*q;b+=x[1]*q;w+=q}}return [a/w,b/w,r[2],r[3],r[4]]});
+    for(let i=0;i<n;i++){
+      const r=sm[i];if(!r)continue;const th=Math.hypot(r[0],r[1]);if(th<1e-3)continue;
+      const k0=[r[0]/th,0,r[1]/th],cs=Math.cos(th),sn=Math.sin(th),piv=[r[2],r[3],r[4]];
+      const rot=v0=>{const v=sub(v0,piv),kv=k0[0]*v[0]+k0[2]*v[2],cr=[k0[1]*v[2]-k0[2]*v[1],k0[2]*v[0]-k0[0]*v[2],k0[0]*v[1]-k0[1]*v[0]];return [0,1,2].map(c=>v[c]*cs+cr[c]*sn+k0[c]*kv*(1-cs)+piv[c])};
+      const o={};for(const key in P[i])o[key]=rot(P[i][key]);P[i]=o;
+    }
+  }
   const low=J=>Math.min(...Object.values(J).map(v=>v[1]));
   const FEET=['Lto','Rto','Lhe','Rhe'];
   const anc=J=>{let x=0,z=0;for(const f of FEET){x+=J[f][0];z+=J[f][2]}return [x/4,z/4]};
@@ -1444,7 +1471,7 @@ function prep3(){
   }
   // on the floor: steady height and position (median of 5 within each stretch on the ground)
   const steady=a=>{const o=a.slice();for(let i=0;i<n;i++){if(!gnd[i])continue;const w=[];for(let j=i-2;j<=i+2;j++)if(j>=0&&j<n&&gnd[j])w.push(a[j]);o[i]=med(w)}return o};
-  const RY2=steady(RY),RX2=lock?steady(RX):RX,RZ2=lock?steady(RZ):RZ;
+  const RY2=RY,RX2=lock?steady(RX):RX,RZ2=lock?steady(RZ):RZ;
   // medicine ball: when the front of a foot really comes up, the mannequin rises with it
   const up=d.ev==='mb'&&d.num?.lift>=5&&d.toeUp?d.toeUp:null;
   d.p3=P.map((J,i)=>{
