@@ -130,6 +130,14 @@ input::placeholder,textarea::placeholder{color:var(--mut)}
 textarea{min-height:76px;resize:vertical}
 .chk{display:flex!important;gap:10px;align-items:center;font-weight:400!important;font-size:14px!important;color:var(--mut)}
 .chk input{width:18px;min-height:18px;height:18px;accent-color:var(--acc)}
+.myai{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.myai h3{margin:0 0 4px;font-size:17px}
+.myaiB{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.myaiB .btn2{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;font-size:15px;color:var(--ink);margin:0}
+.myaiB svg{width:18px;height:18px;flex:none}
+.ai-c svg{color:#d97757}.ai-g svg{color:#10a37f}
+.myaiS{width:100%;margin-top:8px;color:var(--ink)}
+@media(max-width:420px){.myaiB{grid-template-columns:1fr}}
 .resetRow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px}.resetRow .btn2{margin:0;color:var(--ink)}
 .btn2.danger{color:#ff9b9b!important;border-color:#5a2b2b}
 .go{width:100%;margin-top:10px;background:var(--acc);color:var(--acc-ink);border:0;border-radius:10px;min-height:52px;font-weight:700;font-size:17px}
@@ -225,6 +233,14 @@ section{margin-top:56px}
 .hidden{display:none!important}
 footer{margin:72px 0 0;padding:24px 0 40px;border-top:1px solid var(--line);font-size:13px;color:var(--mut)}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+/* motion: results arrive in order, numbers count up, buttons answer a press */
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.reveal>*{animation:rise .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*45ms)}
+button{transition:transform .12s ease,background-color .2s,border-color .2s,opacity .2s}
+button:active:not(:disabled){transform:scale(.97)}
+.keys figure img{transition:transform .25s ease,filter .25s}
+@media(hover:hover){.keys figure:hover img{transform:translateY(-2px);filter:brightness(1.08)}}
+@media(prefers-reduced-motion:reduce){.reveal>*{animation:none}button,.keys figure img{transition:none}button:active:not(:disabled){transform:none}}
 </style>
 </head>
 <body>
@@ -290,7 +306,12 @@ footer{margin:72px 0 0;padding:24px 0 40px;border-top:1px solid var(--line);font
       <option value="max">최고 · 동작 구간의 모든 장면, 시간이 더 걸려요</option>
       <option value="fast">빠르게 · 초당 12~30장, 1분 안쪽</option>
     </select>
-    <label class="chk"><input type="checkbox" id="fast"> 가벼운 모델 쓰기 (조금 더 빠르지만 정확도가 낮아요)</label>
+    <label for="model">자세 인식 모델</label>
+    <select id="model">
+      <option value="full">기본 · 빠르고 정확해요 (9MB)</option>
+      <option value="heavy">정밀 (실험) · 큰 모델, 1.5배 느려요 (31MB)</option>
+      <option value="lite">가벼움 · 오래된 폰용, 정확도가 낮아요 (6MB)</option>
+    </select>
     <div class="resetRow"><button type="button" class="btn2" id="newBtn2">새로 만들기</button><button type="button" class="btn2 danger" id="wipeBtn">완전 초기화</button></div>
     <button class="go" id="go" disabled>영상 분석하기</button>
     <div class="bar"><i id="pb"></i></div>
@@ -321,6 +342,7 @@ footer{margin:72px 0 0;padding:24px 0 40px;border-top:1px solid var(--line);font
       <div class="v3s"><canvas id="c3" aria-label="3D 마네킹 애니메이션. 끌어서 돌려 볼 수 있어요"></canvas><div class="hud" id="hud"></div></div>
       <div class="v3c">
         <div class="v3b" id="v3b"><button type="button" data-v="side" aria-pressed="true">측면</button><button type="button" data-v="front">정면</button><button type="button" data-v="back">뒤</button><button type="button" data-v="top">위</button></div>
+        <div class="v3b"><button type="button" id="gh3" aria-pressed="true" title="핵심 장면을 반투명하게 겹쳐 보여요">잔상</button><button type="button" id="tr3" aria-pressed="true" title="엉덩이가 지나간 길">궤적</button></div>
         <div class="v3b" id="spd"><button type="button" data-s="0.25">0.25배</button><button type="button" data-s="0.5" aria-pressed="true">0.5배</button><button type="button" data-s="1">1배</button></div>
         <div class="v3p"><button type="button" id="p3">재생</button><button type="button" id="km" hidden>공 놓는 순간</button><input type="range" id="s3" min="0" max="1000" value="0" aria-label="3D 재생 위치"><span id="t3">0.00초</span></div>
       </div>
@@ -359,6 +381,16 @@ footer{margin:72px 0 0;padding:24px 0 40px;border-top:1px solid var(--line);font
       </details>
       <div class="out hidden" id="out"></div>
       <form class="ask hidden" id="ask"><input id="q" placeholder="코치에게 더 물어보기 (예: 집에서 할 수 있는 드릴은?)" aria-label="추가 질문"><button>질문</button></form>
+      <div class="myai">
+        <h3>내 Claude · ChatGPT로 바로 물어보기</h3>
+        <p class="note">분석 결과를 선생님용 질문으로 정리해서 열어 드려요. API 키가 없어도 돼요. 내용은 복사도 돼 있어서, 자동으로 안 채워지면 입력칸에 붙여 넣기만 하면 돼요.</p>
+        <div class="myaiB">
+          <button type="button" class="btn2 ai-c" id="toClaude"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z"/></svg>Claude로 피드백 받기</button>
+          <button type="button" class="btn2 ai-g" id="toGpt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>ChatGPT로 피드백 받기</button>
+        </div>
+        <button type="button" class="btn2 myaiS hidden" id="shareAi">핵심 장면 사진까지 같이 보내기 (공유하기)</button>
+        <p class="st" id="myaiSt" role="status"></p>
+      </div>
     </div>
   </section>
 </div>
@@ -418,17 +450,17 @@ function newSession(msg){
 for(const k of ['h','sex','gr','best'])$(k).addEventListener('change',saveProf);
 
 /* ---------- model ---------- */
-{const f=store.get('pec.fast',null);$('fast').checked=!!f}
+{const m=store.get('pec.model',store.get('pec.fast',false)?'lite':'full');if(['full','heavy','lite'].includes(m))$('model').value=m}
 {const q=store.get('pec.prec','fine');if(['fine','max','fast'].includes(q))$('prec').value=q}
 $('prec').addEventListener('change',()=>store.set('pec.prec',$('prec').value));
-$('fast').addEventListener('change',()=>{if(busyRun)return;store.set('pec.fast',$('fast').checked);modelReady=false;upd();loadModel()});
+$('model').addEventListener('change',()=>{if(busyRun)return;store.set('pec.model',$('model').value);modelReady=false;upd();loadModel()});
 let pose=null,modelReady=false;
 async function loadModel(){
   try{
     if(typeof WebAssembly!=='object'){st('이 브라우저는 영상 분석(WebAssembly)을 지원하지 않아요. 크롬, 사파리, 삼성 인터넷 최신 버전으로 열어 주세요.');return}
-    const lite=$('fast').checked;
-    const r=await fetch(lite?'pose_lite.task':'pose.task');if(!r.ok)throw new Error('모델 파일 '+r.status);
-    const total=+r.headers.get('content-length')||(lite?5800000:9400000);
+    const M=$('model').value||'full',FILE={full:'pose.task',heavy:'pose_heavy.task',lite:'pose_lite.task'}[M]||'pose.task';
+    const r=await fetch(FILE);if(!r.ok)throw new Error('모델 파일 '+r.status);
+    const total=+r.headers.get('content-length')||({full:9400000,heavy:30700000,lite:5800000}[M]);
     const rd=r.body.getReader();const parts=[];let got=0;
     for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;st(`자세 인식 모델을 불러오는 중… ${Math.min(100,Math.floor(got/total*100))}% (${(got/1e6).toFixed(1)} / ${(total/1e6).toFixed(1)}MB)`);pb(Math.min(got/total,1)*.9)}
     const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
@@ -1037,8 +1069,9 @@ function flight(s,sc){
   // Take-off = the toes start travelling forward with the hips; landing = the heels stop again after
   // the hips' fastest moment. Kept only if the whole picture makes physical sense (see ljPhases).
   let still=null;
-  if(ev==='lj'){still=ljPhases(s,sc);if(still){to=still.to;la=still.la;est=false}}
-  if(location.hash==='#debug')console.log('PHASES',JSON.stringify(still?{to:s.t[still.to],la:s.t[still.la],why:still.why}:{fail:ljPhases.why}));
+  // (only the foot speeds are used: feet skid forward on the mat after touching down, so "heels
+  // stopped" calls the landing too late; the landing comes from the feet being down after the peak)
+  if(ev==='lj')ljPhases(s,sc);
   if(to<0){
     // fallback: feet not trackable (shoes blend into the wall/floor) -> use the hip arc
     const pk=argmin(s.hipY,0,n);
@@ -1053,6 +1086,7 @@ function flight(s,sc){
   // found before the hips' peak is moved to the first frame after the peak where the feet are down.
   if(ev==='lj'&&!still&&to>0&&la>to){
     const cap=Math.min(n-1,to+Math.round(.85*fps)),apex=argmin(s.hipY,to,cap+1);
+    if(location.hash==='#debug')console.log('LAND',s.t[la].toFixed(2),'apex',s.t[apex].toFixed(2),[...Array(cap-to+1).keys()].map(k=>to+k).map(i=>s.t[i].toFixed(2)+':'+Math.round(ground[i]-s.footLow[i])+'/'+Math.round(thrF)+(ljPhases.v?' h'+[ljPhases.v.vel[i],ljPhases.v.ver[i]].map(x=>Number.isFinite(x)?x.toFixed(1):'-').join('/'):'')).join(' '));
     if(apex>=la){let j=apex+1;while(j<cap&&!(s.footLow[j]>=ground[j]-thrF))j++;la=Math.min(j,cap);heelStop=true}
   }
   // Take-off, checked against the frames right after it: nobody leaves the ground with the knee
@@ -1742,15 +1776,27 @@ async function init3(){
     const {OrbitControls}=await import('three/addons/controls/OrbitControls.js');
     const r=new THREE.WebGLRenderer({canvas:c3,antialias:true});
     r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));r.setClearColor(0x0b0d10);
-    r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;
+    // filmic tone mapping keeps the bright key light from flattening the body into one grey
+    r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.05;
+    r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;
     const scene=new THREE.Scene();scene.fog=new THREE.Fog(0x0b0d10,8,20);
     const cam=new THREE.PerspectiveCamera(35,1,.05,60);
     const ctl=new OrbitControls(cam,c3);ctl.enableDamping=true;ctl.dampingFactor=.12;ctl.minDistance=1.2;ctl.maxDistance=12;ctl.maxPolarAngle=Math.PI*.495;ctl.enablePan=false;
-    scene.add(new THREE.HemisphereLight(0xdfe6ff,0x1a1d22,1.25));
-    const sun=new THREE.DirectionalLight(0xffffff,1.9);sun.position.set(2.5,5,3.5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
-    Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:.5,far:15});scene.add(sun);scene.add(sun.target);
+    // three-point studio light: soft sky fill, a warm key that casts the shadow, a cool rim that
+    // separates the body's outline from the dark background
+    scene.add(new THREE.HemisphereLight(0xdfe6ff,0x1a1d22,1.0));
+    const sun=new THREE.DirectionalLight(0xfff4e8,2.2);sun.position.set(2.5,5,3.5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+    sun.shadow.radius=4;sun.shadow.bias=-.0004;sun.shadow.normalBias=.02;
+    Object.assign(sun.shadow.camera,{left:-3,right:3,top:3,bottom:-3,near:.5,far:14});scene.add(sun);scene.add(sun.target);
+    const rim=new THREE.DirectionalLight(0x8fb4ff,1.4);rim.position.set(-3,2.5,-4);scene.add(rim);scene.add(rim.target);
     const floor=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshStandardMaterial({color:0x14181d,roughness:1}));
     floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+    // a soft pool of light on the floor under the athlete (a studio spot, drawn once on a canvas)
+    const spotTex=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),gr=g.createRadialGradient(128,128,0,128,128,128);
+      gr.addColorStop(0,'rgba(143,180,255,.20)');gr.addColorStop(.55,'rgba(143,180,255,.06)');gr.addColorStop(1,'rgba(143,180,255,0)');g.fillStyle=gr;g.fillRect(0,0,256,256);
+      const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
+    const pool=new THREE.Mesh(new THREE.PlaneGeometry(5,5),new THREE.MeshBasicMaterial({map:spotTex,transparent:true,depthWrite:false}));
+    pool.rotation.x=-Math.PI/2;pool.position.y=.002;scene.add(pool);
     const grid=new THREE.GridHelper(40,80,0x2b313a,0x1d2229);grid.position.y=.001;scene.add(grid);
     const skin=new THREE.MeshStandardMaterial({color:0xc9ced6,roughness:.5,metalness:.05});
     const jointM=new THREE.MeshStandardMaterial({color:0x8fb4ff,roughness:.4});
@@ -1766,6 +1812,18 @@ async function init3(){
     const hands=['Lwr','Rwr'].map(k=>({k,m:mk(new THREE.SphereGeometry(.045,14,10))}));
     const joints=['Lkn','Rkn','Lel','Rel','Lhip','Rhip'].map(k=>({k,m:mk(new THREE.SphereGeometry(.03,12,8),jointM)}));
     const va=new THREE.Vector3(),vb=new THREE.Vector3(),vd=new THREE.Vector3();
+    // see-through copies of the body for the key scenes ("잔상"): the whole movement in one picture
+    function ghostBody(color){
+      const m=new THREE.MeshStandardMaterial({color,roughness:.6,transparent:true,opacity:.14,depthWrite:false});
+      const g=new THREE.Group();scene.add(g);
+      const ss=segs.map(x=>{const o=new THREE.Mesh(x.m.geometry,m);g.add(o);return {a:x.a,b:x.b,m:o}});
+      const hd=new THREE.Mesh(head.geometry,m);g.add(hd);
+      return {g,set(J){for(const x of ss){va.fromArray(J[x.a]);vb.fromArray(J[x.b]);x.m.position.copy(va).add(vb).multiplyScalar(.5);vd.copy(vb).sub(va).normalize();x.m.quaternion.setFromUnitVectors(UP,vd)}hd.position.fromArray(J.head)}};
+    }
+    const ghosts=[0x8fb4ff,0x8fb4ff,0xffd27a,0x8fb4ff,0x8fb4ff,0x8fb4ff].map(ghostBody);
+    // the hips' path through the clip, with dots at the key scenes
+    const pathLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineDashedMaterial({color:0x8fb4ff,dashSize:.05,gapSize:.04,transparent:true,opacity:.7}));scene.add(pathLine);
+    const dotM=new THREE.MeshBasicMaterial({color:0xffd27a}),dots=[0,1,2,3,4,5].map(()=>{const o=new THREE.Mesh(new THREE.SphereGeometry(.025,10,8),dotM);scene.add(o);return o});
     function pose(J){
       for(const g of segs){va.fromArray(J[g.a]);vb.fromArray(J[g.b]);g.m.position.copy(va).add(vb).multiplyScalar(.5);vd.copy(vb).sub(va).normalize();g.m.quaternion.setFromUnitVectors(UP,vd)}
       head.position.fromArray(J.head);
@@ -1779,7 +1837,7 @@ async function init3(){
     const mark=mk(new THREE.BoxGeometry(.5,.025,.01),new THREE.MeshBasicMaterial({color:0xff6b6b}));mark.castShadow=false;
     const mat=mk(new THREE.BoxGeometry(1.9,.04,.9),new THREE.MeshStandardMaterial({color:0x2f5d8a,roughness:.9}));mat.castShadow=false;mat.receiveShadow=true;
     for(const o of [ball,wall,mark,mat])o.visible=false;
-    T={THREE,r,scene,cam,ctl,pose,sun,tgt:new THREE.Vector3(0,.9,0),props:{ball,wall,mark,mat}};
+    T={THREE,r,scene,cam,ctl,pose,sun,rim,pool,ghosts,pathLine,dots,tgt:new THREE.Vector3(0,.9,0),props:{ball,wall,mark,mat}};
     return T;
   }catch(e){
     console.warn(e);
@@ -1794,9 +1852,16 @@ function frameAt(t){
   const f=fr[j].t>fr[i].t?Math.max(0,Math.min(1,(t-fr[i].t)/(fr[j].t-fr[i].t))):0;
   return {i,j,f};
 }
+// Between two analysed frames the body follows a smooth curve through the neighbouring frames too
+// (Catmull-Rom), not a straight line, so slow motion flows instead of moving in little jerks.
 function posAt(t){
-  const {i,j,f}=frameAt(t),A=data.p3[i],B=data.p3[j],o={};
-  for(const k in A)o[k]=[A[k][0]+(B[k][0]-A[k][0])*f,A[k][1]+(B[k][1]-A[k][1])*f,A[k][2]+(B[k][2]-A[k][2])*f];
+  const {i,j,f}=frameAt(t),P=data.p3,A=P[i],B=P[j],Z=P[Math.max(0,i-1)],C=P[Math.min(P.length-1,j+1)],o={};
+  const f2=f*f,f3=f2*f;
+  for(const k in A){const q=[0,0,0];for(let c=0;c<3;c++){const p0=Z[k][c],p1=A[k][c],p2=B[k][c],p3=C[k][c];
+    q[c]=.5*(2*p1+(-p0+p2)*f+(2*p0-5*p1+4*p2-p3)*f2+(-p0+3*p1-3*p2+p3)*f3)}o[k]=q}
+  // never through the floor
+  let lo=Infinity;for(const k of ['Lto','Rto','Lhe','Rhe','Lan','Ran'])if(o[k])lo=Math.min(lo,o[k][1]);
+  if(lo<0)for(const k in o)o[k][1]-=lo;
   return {J:o,i:f<.5?i:j};
 }
 function camFor(key,tg){
@@ -1809,11 +1874,26 @@ function view(k){
   for(const b of $('v3b').children)b.setAttribute('aria-pressed',b.dataset.v===k);
   if(!T||!data?.p3)return;
   const {J}=posAt(t3);T.tgt.set(J.root[0],data.ev==='su'?.35:.9,J.root[2]);
-  T.ctl.target.copy(T.tgt);T.cam.position.fromArray(camFor(k,T.tgt));T.ctl.update();
+  // glide to the new view instead of jumping (instant when motion is reduced)
+  const to=new T.THREE.Vector3().fromArray(camFor(k,T.tgt));
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!T.cam.position.lengthSq()){T.ctl.target.copy(T.tgt);T.cam.position.copy(to);T.ctl.update();camGlide=null}
+  else camGlide={from:T.cam.position.clone(),to,t:0};
+}
+let camGlide=null,ghostOn=true,trailOn=true;
+$('gh3').addEventListener('click',()=>{ghostOn=!ghostOn;$('gh3').setAttribute('aria-pressed',ghostOn);setGhosts()});
+$('tr3').addEventListener('click',()=>{trailOn=!trailOn;$('tr3').setAttribute('aria-pressed',trailOn);setGhosts()});
+// key scenes as see-through bodies, and the hips' path
+function setGhosts(){
+  if(!T||!data?.p3)return;const ks=(data.keys||[]).filter(k=>k.i>=0&&k.i<data.p3.length).slice(0,T.ghosts.length);
+  const kmI=keyMoment()?.i;
+  T.ghosts.forEach((g,j)=>{const k=ks[j];g.g.visible=ghostOn&&!!k;g.g.userData.i=k?k.i:undefined;if(k){g.set(data.p3[k.i]);g.g.children.forEach(m=>m.material.color.set(k.i===kmI?0xffd27a:0x8fb4ff))}});
+  const [a,b]=span(),pts=[];for(let i=0;i<data.p3.length;i++){const t=data.fr[i].t;if(t<a-1e-6||t>b+1e-6)continue;const R=data.p3[i].root;pts.push(new T.THREE.Vector3(R[0],R[1],R[2]))}
+  T.pathLine.geometry.dispose();T.pathLine.geometry=new T.THREE.BufferGeometry().setFromPoints(pts);T.pathLine.computeLineDistances();T.pathLine.visible=trailOn&&pts.length>1;
+  T.dots.forEach((d,j)=>{const k=ks[j];d.visible=trailOn&&!!k;if(k)d.position.fromArray(data.p3[k.i].root)});
 }
 $('v3b').addEventListener('click',e=>{const b=e.target.closest('button');if(b)view(b.dataset.v)});
 $('spd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;spd3=+b.dataset.s;for(const x of $('spd').children)x.setAttribute('aria-pressed',x===b)});
-c3.addEventListener('pointerdown',()=>{for(const b of $('v3b').children)b.setAttribute('aria-pressed','false')});
+c3.addEventListener('pointerdown',()=>{camGlide=null;for(const b of $('v3b').children)b.setAttribute('aria-pressed','false')});
 // play up to a moment after the last key scene: what follows (walking off, leaving the picture) is not analysed
 const span=()=>{const fr=data.fr,ki=Math.max(0,...(data.keys||[]).map(k=>k.i));const e=Math.min(fr.length-1,ki+Math.round(.25*fps));return [fr[0].t,fr[Math.max(e,Math.min(fr.length-1,1))].t]};
 $('s3').addEventListener('input',()=>{if(!data)return;const [a,b]=span();t3=a+(b-a)*$('s3').value/1000;play3=false;$('p3').textContent='재생'});
@@ -1846,11 +1926,17 @@ function loop3(ts){
   t3=Math.max(a,Math.min(b,t3));
   const {J,i}=posAt(t3);
   T.pose(J);
+  // a ghost sitting where the body is now only doubles it: hide that one
+  if(ghostOn&&T.ghosts)T.ghosts.forEach((g,j)=>{const k=(data.keys||[])[j];if(k&&g.g.userData.i!==undefined)g.g.visible=Math.abs(data.fr[g.g.userData.i].t-t3)>.08});
   if(data.ev==='mb'){const bp=ballAt(J,t3);T.props.ball.visible=true;T.props.ball.position.fromArray(bp)}
   // follow the athlete smoothly
   const nt=new T.THREE.Vector3(J.root[0],data.ev==='su'?.35:Math.max(.9,J.root[1]),J.root[2]);
   const shift=nt.clone().sub(T.ctl.target).multiplyScalar(.12);
   T.ctl.target.add(shift);T.cam.position.add(shift);
+  if(camGlide){camGlide.t=Math.min(1,camGlide.t+dt/.6);const e=1-Math.pow(1-camGlide.t,3);camGlide.from.add(shift);camGlide.to.add(shift);
+    T.cam.position.lerpVectors(camGlide.from,camGlide.to,e);if(camGlide.t>=1)camGlide=null}
+  T.pool.position.set(J.root[0],.002,J.root[2]);
+  T.rim.position.set(T.ctl.target.x-3,2.5,T.ctl.target.z-4);T.rim.target.position.copy(T.ctl.target);
   T.sun.position.set(T.ctl.target.x+2.5,5,T.ctl.target.z+3.5);T.sun.target.position.copy(T.ctl.target);
   T.ctl.update();T.r.render(T.scene,T.cam);
   $('t3').textContent=t3.toFixed(2)+'초';
@@ -1899,7 +1985,7 @@ async function show3(){
   prep3();
   if(!data.p3){$('hud').innerHTML='<span>3D 자세를 만들 수 없었어요</span>';return}
   const t=await init3();if(!t)return;
-  setProps();
+  setProps();setGhosts();
   t3=data.fr[data.keys[0]?.i||0].t;play3=false;$('p3').textContent='재생';
   view('side');lastTs=0;
   {const m=keyMoment();$('km').hidden=!m;if(m)$('km').textContent=m.n}
@@ -1924,12 +2010,21 @@ async function grabKeys(){
     keyBlobs.push({n:k.n,i:k.i,b,u:URL.createObjectURL(b)});
   }
 }
+// the main number counts up from zero (skipped when motion is reduced)
+function countUp(el,val,unit){
+  const m=/^(-?\d+(?:\.(\d+))?)(.*)$/.exec(String(val));if(!m||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const end=+m[1],dp=(m[2]||'').length,rest=m[3],t0=performance.now(),D=700;
+  const put=x=>{el.innerHTML=`${x.toFixed(dp)}${esc(rest)}<small>${esc(unit)}</small>`};
+  const step=now=>{const p=Math.min(1,(now-t0)/D),e=1-Math.pow(1-p,3);put(end*e);if(p<1)requestAnimationFrame(step)};
+  put(0);requestAnimationFrame(step);
+}
 function showResults(again){
   const d=data;
   $('res').classList.remove('hidden');
   $('mainLab').textContent=d.main.lab;
   const nov=d.main.val==='–';$('mainVal').style.fontSize=nov?'28px':'';
   $('mainVal').innerHTML=nov?'계산하지 못했어요':`${esc(d.main.val)}<small>${esc(d.main.unit)}</small>`;
+  if(!nov&&!again)countUp($('mainVal'),d.main.val,d.main.unit);
   $('mainCav').textContent=d.main.cav;
   const STL={good:'좋아요',mid:'조금 아쉬워요',bad:'고쳐요'},SRCL={연구:'논문 기준',학원:'학원 모범 동작',지도:'코치 기준',규정:'실기 규정'};
   let lastPh=null;
@@ -1938,6 +2033,7 @@ function showResults(again){
     const goal=id?`<div class="goal"><span>목표 ${esc(id.txt)}</span>${id.st?`<b class="st ${id.st}">${STL[id.st]}</b>`:''}<em>${esc(SRCL[id.src]||'')}</em></div>`:(ph?'<div class="goal"><em>참고용</em></div>':'');
     return head+`<div class="met${id?.st?' '+id.st:''}"><div class="k">${esc(k)}</div><div class="v">${esc(val)}<small>${esc(u)}</small></div>${goal}${nt?`<div class="n">${esc(nt)}</div>`:''}</div>`}).join('');
   $('keys').innerHTML=keyBlobs.map((k,j)=>`<figure data-j="${j}"><img src="${k.u}" alt="${esc(k.n)} 장면"><figcaption>${esc(k.n)}<span>${d.fr[k.i].t.toFixed(2)}초</span></figcaption></figure>`).join('');
+  if(!again)for(const id of ['mets','keys']){const el=$(id);[...el.children].forEach((c,j)=>c.style.setProperty('--i',Math.min(j,12)));el.classList.remove('reveal');void el.offsetWidth;el.classList.add('reveal')}
   $('chTitle').textContent=d.chart.title;
   $('leg').innerHTML=d.chart.lines.map(l=>`<span style="--c:${l.c}">${esc(l.n)}</span>`).join('');
   drawChart();
@@ -2305,6 +2401,33 @@ ${d.mets.map(([k,v,u,n,id])=>`- ${k}: ${v}${u}${id?` [목표 ${id.txt}${id.st?`,
 ${(()=>{const r=rules(),f=[...r.fix,...r.tune.map(x=>({...x,msg:'(작은 차이) '+x.msg}))];return f.length?f.map((x,k)=>`${k+1}. ${x.msg} / 이유: ${x.why}${x.i>=0?` / 장면: ${data.fr[x.i].t.toFixed(2)}초`:''}${x.src?` / 근거: ${x.src}`:''}`).join('\n'):'없음'})()}
 첨부 이미지(순서대로, 파란 선이 분석한 쪽 몸, 숫자는 관절 각도): ${keyBlobs.map(k=>k.n).join(', ')}`;
 }
+// ---- hand the analysis to the visitor's own Claude or ChatGPT (no key needed) ----
+function myAiText(){
+  return `너는 한국 체대입시 실기 전문 선생님이야. 아래는 내 실기 영상을 자세 인식 웹사이트로 분석한 결과야.
+수치를 근거로, 눈으로는 놓치기 쉬운 고칠 점을 기록에 손해가 큰 순서로 3가지 알려 줘. 각각 왜 손해인지, 다음 연습에서 바로 할 수 있는 큐(짧은 한마디)와 드릴을 붙여 줘. 수치는 영상 추정치라 오차가 있을 수 있다는 점도 감안해 줘.
+
+${brief()}`}
+const aiUrl={claude:q=>'https://claude.ai/new?q='+encodeURIComponent(q),gpt:q=>'https://chatgpt.com/?q='+encodeURIComponent(q)};
+function openMyAi(which){
+  if(!data){$('myaiSt').textContent='먼저 영상을 분석해 주세요.';return}
+  const full=myAiText();
+  // a very long address can be cut by phones and apps: the full text is always on the clipboard too
+  const q=full.length>3800?full.slice(0,3800)+'\n…(이어지는 내용은 붙여 넣은 글에 있어요)':full;
+  const w=window.open(aiUrl[which](q),'_blank','noopener');
+  navigator.clipboard?.writeText(full).then(()=>{$('myaiSt').textContent=`${which==='claude'?'Claude':'ChatGPT'}를 열었어요. 질문이 안 채워져 있으면 입력칸에 붙여 넣기만 하세요 (내용이 복사돼 있어요).`},()=>{$('myaiSt').textContent='열었어요. 질문이 안 채워져 있으면 아래 공유하기를 써 주세요.'});
+  if(!w)location.href=aiUrl[which](q);
+}
+$('toClaude').addEventListener('click',()=>openMyAi('claude'));
+$('toGpt').addEventListener('click',()=>openMyAi('gpt'));
+// phones: share the key scene pictures and the text straight into the Claude / ChatGPT app
+{const can=!!(navigator.canShare&&navigator.canShare({files:[new File([''],'a.jpg',{type:'image/jpeg'})]}));$('shareAi').classList.toggle('hidden',!can)}
+$('shareAi').addEventListener('click',async()=>{
+  if(!data){$('myaiSt').textContent='먼저 영상을 분석해 주세요.';return}
+  const text=myAiText(),files=keyBlobs.filter(k=>k.b).map((k,j)=>new File([k.b],`장면${j+1}_${k.n.replace(/[^\w가-힣]+/g,'_')}.jpg`,{type:'image/jpeg'}));
+  try{await navigator.clipboard?.writeText(text)}catch{}
+  try{await navigator.share({title:'실기 분석 결과',text,files});$('myaiSt').textContent='공유 창에서 Claude나 ChatGPT 앱을 고르세요. 글이 안 붙으면 붙여 넣기 하세요 (복사돼 있어요).'}
+  catch(e){if(e?.name!=='AbortError')$('myaiSt').textContent='공유하지 못했어요. 위 버튼을 써 주세요.'}
+});
 const SYS=`당신은 한국 체대입시 실기 전문 선생님입니다. 학생이 보낸 실기 영상을 자세 인식으로 분석한 수치와 핵심 장면 이미지를 보고 코칭하세요.
 가장 중요한 일: 학생이나 다른 선생님이 눈으로 보고는 놓치는 고칠 점을 수치로 잡아 주는 것. 0.1초 안에 지나가는 타이밍(팔 스윙, 무릎과 엉덩이 펴짐, 반동 멈칫), 몇 도 차이, 착지 후 뒤로 짚어 깎인 거리 같은 것이요.
 규칙:
