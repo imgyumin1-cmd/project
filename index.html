@@ -1055,11 +1055,21 @@ function flight(s,sc){
     const cap=Math.min(n-1,to+Math.round(.85*fps)),apex=argmin(s.hipY,to,cap+1);
     if(apex>=la){let j=apex+1;while(j<cap&&!(s.footLow[j]>=ground[j]-thrF))j++;la=Math.min(j,cap);heelStop=true}
   }
+  // Take-off, checked against the frames right after it: nobody leaves the ground with the knee
+  // still bent. The push ends when the leg is (nearly) straight, so a take-off found while the knee
+  // is still well short of its straightest moment is moved to that moment. (Feet blur during the
+  // push and the heel lifts first, so the feet alone call the take-off too early.)
+  let kneeHold=false;
+  if((ev==='lj'||ev==='sj')&&to>0&&la>to+2){
+    const end=Math.min(la,to+Math.round(.3*fps));let K=-Infinity;for(let i=to;i<=end;i++)if(Number.isFinite(s.knee[i]))K=Math.max(K,s.knee[i]);
+    if(Number.isFinite(K)&&s.knee[to]<K-10){let j=to;while(j<end&&!(s.knee[j]>=K-10))j++;if(j>to&&j<la-1){to=j;kneeHold=true}}
+    if(location.hash==='#debug')console.log('TOE knee',K.toFixed(0),'take-off',s.t[to].toFixed(3),kneeHold);
+  }
   const t=s.t;
   // sub-sample timing: interpolate the threshold crossing between two samples
   const lim=i=>ground[i]-thrF;
   const crossAt=(i,j)=>{const d=s.footLow[j]-s.footLow[i],L=(lim(i)+lim(j))/2;const f=d?Math.max(0,Math.min(1,(L-s.footLow[i])/d)):.5;return t[i]+(t[j]-t[i])*f};
-  const tTo=still?(t[to-1]+t[to])/2:est?t[to]:crossAt(to-1,to);
+  const tTo=still||kneeHold?(t[to-1]+t[to])/2:est?t[to]:crossAt(to-1,to);
   const tLa=still?(t[la-1]+t[la])/2:est||heelStop?t[la]:crossAt(la-1,la);
   return {base:F.g,thr:thrF,to,la,e,tTo,tLa,est,ground};
 }
