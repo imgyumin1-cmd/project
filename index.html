@@ -376,13 +376,20 @@ function drawEvs(){$('evs').innerHTML=EVS.map(e=>`<button type="button" data-ev=
 drawEvs();
 $('evs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busyRun)return;const was=ev;ev=b.dataset.ev;drawEvs();saveProf();if(data&&was!==ev)newSession()});
 // after switching events the finished analysis stays in the library and the page starts fresh
-function newSession(){
+function newSession(msg){
   data=null;curFile=null;curLib=null;pendingLib=null;
   $('res').classList.add('hidden');v.pause();v.removeAttribute('src');v.load();
+  if(url){URL.revokeObjectURL(url);url=null}
   vidReady=false;vidLoaded=false;upd();clear();
   $('drop').style.display='';$('player').style.display='none';$('ctrl').style.display='none';
   $('file').value='';
-  st('앞에서 분석한 영상은 라이브러리에 저장돼 있어요. 새 영상을 올려 주세요.');
+  for(const k of ['best','memo','from','to'])$(k).value='';
+  saveProf();
+  for(const k of ['mainVal','mainLab','mainCav','mets','keys','out','calMsg'])$(k).textContent='';
+  $('out').classList.add('hidden');$('ask').classList.add('hidden');chat=[];
+  keyBlobs.forEach(k=>k.u&&URL.revokeObjectURL(k.u));keyBlobs=[];
+  $('pb').style.width='0%';
+  st(msg||'앞에서 분석한 영상은 라이브러리에 저장돼 있어요. 새 영상을 올려 주세요.');
 }
 for(const k of ['h','sex','gr','best'])$(k).addEventListener('change',saveProf);
 
@@ -1378,7 +1385,7 @@ $('menuBtn').addEventListener('click',e=>{e.stopPropagation();menuSet($('menu').
 document.addEventListener('click',e=>{if(!e.target.closest('.mw'))menuSet(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menuSet(false)});
 $('libBtn').addEventListener('click',async()=>{menuSet(false);await libDraw();$('libDlg').showModal()});
-$('newBtn').addEventListener('click',()=>{menuSet(false);if(busyRun)return;newSession();scrollTo({top:0,behavior:'smooth'})});
+$('newBtn').addEventListener('click',()=>{menuSet(false);if(busyRun){st('분석이 끝난 뒤에 눌러 주세요.');return}newSession(data||curFile?'초기화했어요. 방금 분석은 라이브러리에 저장돼 있어요. 새 영상을 올려 주세요.':'초기화했어요. 새 영상을 올려 주세요.');scrollTo({top:0,behavior:'smooth'})});
 $('libClose').addEventListener('click',()=>$('libDlg').close());
 $('libDlg').addEventListener('click',async e=>{
   if(e.target===$('libDlg')){$('libDlg').close();return}
