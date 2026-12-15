@@ -107,7 +107,8 @@ dialog#libDlg::backdrop{background:rgba(0,0,0,.6)}
 .lbar{height:4px;background:#2a3038;border-radius:2px;overflow:hidden;margin-top:6px}
 .lbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
 @media(prefers-reduced-motion:reduce){.lbar i{transition:none}}
-.player video{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;background:#000}
+.player video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+.stage.on{min-height:0;display:block;background:#000}
 .player canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .ctrl{display:none;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 0 0}
 .ctrl select{width:auto}
@@ -399,7 +400,7 @@ function newSession(msg){
   $('res').classList.add('hidden');v.pause();v.removeAttribute('src');v.load();
   if(url){URL.revokeObjectURL(url);url=null}
   vidReady=false;vidLoaded=false;upd();clear();
-  $('drop').style.display='';$('player').style.display='none';$('ctrl').style.display='none';
+  $('drop').style.display='';$('player').style.display='none';$('stage').classList.remove('on');$('ctrl').style.display='none';
   $('file').value='';
   for(const k of ['best','memo','from','to'])$(k).value='';
   saveProf();
@@ -472,9 +473,14 @@ for(const n of ['progress','loadedmetadata','durationchange'])v.addEventListener
 // show the clip as soon as the first frame can be drawn; no need to wait for the whole file
 v.addEventListener('loadeddata',vidDone);v.addEventListener('canplay',vidDone);
 let ldTimer=0;
+// the player box takes exactly the video's shape, so the picture fills it with no black band
+// (and the pose drawing lies right on top of the body)
+function fitPlayer(){const w=v.videoWidth,h=v.videoHeight;if(!w||!h)return;const P=$('player').style;
+  P.aspectRatio=w+' / '+h;P.width=`min(100%, calc(70vh * ${(w/h).toFixed(4)}))`;P.margin='0 auto'}
+v.addEventListener('resize',fitPlayer);
 v.addEventListener('loadedmetadata',()=>{
-  ov.width=v.videoWidth;ov.height=v.videoHeight;
-  $('drop').style.display='none';$('player').style.display='block';$('ctrl').style.display='flex';
+  ov.width=v.videoWidth;ov.height=v.videoHeight;fitPlayer();
+  $('drop').style.display='none';$('player').style.display='block';$('stage').classList.add('on');$('ctrl').style.display='flex';
   vidReady=true;upd();v.playbackRate=+$('rate').value;
   if(modelReady)st(`영상 ${v.duration.toFixed(1)}초. 종목을 확인하고 분석을 눌러 주세요.`);
   if(v.duration>40)st('영상이 40초보다 길어요. 분석 구간을 동작 부분으로 좁히면 더 빠르고 정확해요.');
@@ -570,11 +576,13 @@ const torsoPx=f=>{const W=v.videoWidth,H=v.videoHeight,p=f.p;return Math.hypot((
 // With examiners, other students or spectators in the frame the detector may return several people
 // and in any order. Link each person across frames by where their hips are, then keep the one who
 // moves the most: that is the athlete doing the test, not someone standing and watching.
-function pickAthlete(fr){
+// a copy of the collected frames with every detected person, so the athlete can be picked again
+const snapFr=f=>f.map(x=>({...x,c:x.c?x.c.slice():x.c}));
+function pickAthlete(fr,k=0){
   // standing events: a pose with the hips above the shoulders is the detector flipping a small, far-away body
   const flip=p=>(ev==='mb'||ev==='sj')&&(p[23].y+p[24].y)/2<(p[11].y+p[12].y)/2&&(p[27].y+p[28].y)/2<(p[23].y+p[24].y)/2;
   for(const f of fr){if(f.c)f.c=f.c.filter(c=>!flip(c.p));if(f.p&&flip(f.p)){f.p=null;f.w=null}}
-  if(!fr.some(f=>f.c)){for(const f of fr)delete f.c;return fr}
+  if(!fr.some(f=>f.c)){if(k>0)return null;for(const f of fr)delete f.c;return fr}
   const W=v.videoWidth||1,H=v.videoHeight||1;
   const hc=p=>[(p[23].x+p[24].x)/2*W,(p[23].y+p[24].y)/2*H];
   const sz=p=>Math.max(20,Math.hypot((p[11].x-p[23].x)*W,(p[11].y-p[23].y)*H)+Math.hypot((p[23].x-p[27].x)*W,(p[23].y-p[27].y)*H));
@@ -592,8 +600,16 @@ function pickAthlete(fr){
   });
   const J=[15,16,27,28,23,24,13,14];
   const score=tr=>{let m=0,prev=null;for(let i=0;i<fr.length;i++){const c=tr.items.get(i);if(!c)continue;if(prev){const z=sz(c.p);for(const j of J)m+=Math.hypot((c.p[j].x-prev.p[j].x)*W,(c.p[j].y-prev.p[j].y)*H)/z}prev=c}return m};
+  // jumps: the athlete is the one whose hips shoot forward (long jump) or up (vertical jump) the most
+  // within 0.7 s, in body sizes. A coach or a classmate walking around moves a lot but never that fast.
+  const burst=tr=>{const it=[...tr.items].map(([i,c])=>({t:fr[i].t,h:hc(c.p),z:sz(c.p)}));let m=0;
+    for(let a=0;a<it.length;a++)for(let b=a+1;b<it.length&&it[b].t<=it[a].t+.7;b++){
+      const d=ev==='lj'?Math.abs(it[b].h[0]-it[a].h[0]):it[a].h[1]-it[b].h[1];m=Math.max(m,d/Math.max(it[a].z,it[b].z))}return m};
   const enough=tracks.filter(tr=>tr.items.size>=fr.length*.3);
-  const best=(enough.length?enough:tracks).reduce((b,tr)=>!b||score(tr)>score(b)?tr:b,null);
+  const key=tr=>ev==='lj'||ev==='sj'?burst(tr)*100+score(tr)*.01:score(tr);
+  const rank=(enough.length?enough:tracks).map(tr=>[key(tr),tr]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
+  if(k>=rank.length)return null;
+  const best=rank[k];
   if(location.hash==='#debug')console.log('TRACKS '+tracks.map(tr=>{const k=[...tr.items.keys()];return `n${tr.items.size} [${fr[k[0]].t.toFixed(2)}-${fr[k[k.length-1]].t.toFixed(2)}] z${Math.round(tr.z)} x${Math.round(tr.h[0])} m${Math.round(score(tr))}${tr===best?' *':''}`}).join(' | '));
   for(let i=0;i<fr.length;i++){const c=best?.items.get(i);fr[i].p=c?.p||null;fr[i].w=c?.w||null;delete fr[i].c}
   return fr;
@@ -724,43 +740,52 @@ async function run0(){
   const N=SEC/per/1.15;            // detections we can afford (15% overhead for decoding)
   const dur=t1-t0,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   const LIM={fast:{su:[6,15],sk:[2.5,8],d:[12,30],sj:60},fine:{su:[12,30],sk:[6,15],d:[30,60],sj:60},max:{su:[30,240],sk:[15,15],d:[240,240],sj:240}}[Q]||{};
-  let frames;
+  let frames,wins=[];
   if(ev==='su'){
     PH.a=0;PH.b=1;PH.lab='분석 중';
     frames=await collect(t0,t1,clamp(N/dur,...LIM.su));
   }else{
     const dense=ev==='sj'?LIM.sj:LIM.d[1];
-    let w=null;
-    // pass 1: skim the whole clip to find the jump/throw
+    // pass 1: skim the whole clip to find the jump/throw (for the likeliest athlete first, then the others)
     if(dur>4.5){
       PH.a=0;PH.b=.45;PH.lab='1단계: 동작 찾는 중';
-      const coarse=pickAthlete(await collect(t0,t1,clamp(N*.4/dur,...LIM.sk)));
-      w=actionWindow(coarse,t0,t1);
+      const coarse=await collect(t0,t1,clamp(N*.4/dur,...LIM.sk));
+      for(let k=0;k<3;k++){const ck=pickAthlete(snapFr(coarse),k);if(!ck)break;const ww=actionWindow(ck,t0,t1);
+        if(ww&&!wins.some(x=>Math.abs(x[0]-ww[0])<.5))wins.push(ww)}
     }
-    // pass 2: dense sampling around the action only
-    const [a,b]=w||[t0,t1];
-    PH.a=w?.45:0;PH.b=1;PH.lab=w?'2단계: 동작 구간 정밀 분석':'분석 중';
-    frames=await collect(a,b,clamp(N*(w?.6:1)/(b-a),LIM.d[0],dense));
   }
-  // de-duplicate identical media times (low-fps sources)
-  pickAthlete(frames);
-  const fr=frames.filter((f,i)=>i===0||Math.abs(f.t-frames[i-1].t)>1e-4);
-  const dts=fr.slice(1).map((f,i)=>f.t-fr[i].t);fps=Math.round(1/med(dts))||30;
-  const found=fr.filter(f=>f.p).length;
-  if(found<fr.length*.4){st('사람을 잘 찾지 못했어요. 다른 사람이 같이 찍혔다면 "선수 지정"을 누르고 영상에서 선수를 눌러 다시 분석해 보세요. 아니면 전신이 크게 나오는 영상으로 다시 시도해 주세요.');pb(0);upd();return}
-  try{
-    let fr2=ev==='lj'||ev==='sj'?fr.slice(0,stableEnd(fr)+1):fr;if(location.hash==="#debug")window.__fr=fr;
-    data=analyze(fr2);
-    // nothing after the landing matters: cut 0.5 s after touchdown and analyze again
-    if(data.vis?.air){const end=fr2[data.vis.air[1]].t+.5;if(fr2[fr2.length-1].t>end+.05){fr2=fr2.filter(f=>f.t<=end);data=analyze(fr2)}}
-    if(ev==='mb'&&!data.num?.tiny){
-      if(loadOn)setLoad(.97,'공 따라가는 중');
-      let bt=null;try{bt=await ballTrack(data)}catch(e){console.warn(e)}
-      if(location.hash==='#debug')console.log('BALL',JSON.stringify(bt));
-      if(bt&&bt.rel!=null&&Math.abs(bt.shift)<=Math.round(.25*fps)){RELFIX={i:bt.rel,ang:bt.ang};try{data=analyze(fr2)}finally{RELFIX=null}data.ball={rel:bt.rel,ang:bt.ang,n:bt.n}}
+  if(!wins.length)wins.push(null);
+  // pass 2: dense sampling around the action only; if no jump/throw is found there, try the next
+  // person in the picture (a coach standing right behind the athlete), then the next window
+  let fr=null,err=null;
+  for(let wi=0;wi<Math.min(2,wins.length);wi++){
+    if(ev!=='su'){const w=wins[wi],[a,b]=w||[t0,t1],dense=ev==='sj'?LIM.sj:LIM.d[1];
+      PH.a=w?.45:0;PH.b=1;PH.lab=wi?'다른 구간 다시 보는 중':w?'2단계: 동작 구간 정밀 분석':'분석 중';
+      frames=await collect(a,b,clamp(N*(w?.6:1)/(b-a),LIM.d[0],dense))}
+    for(let k=0;k<3;k++){
+      const fk=pickAthlete(snapFr(frames),k);if(!fk)break;
+      // de-duplicate identical media times (low-fps sources)
+      const f1=fk.filter((f,i)=>i===0||Math.abs(f.t-fk[i-1].t)>1e-4);
+      if(f1.filter(f=>f.p).length<f1.length*.4){err=err||new Error('사람을 잘 찾지 못했어요. 다른 사람이 같이 찍혔다면 "선수 지정"을 누르고 영상에서 선수를 눌러 다시 분석해 보세요. 아니면 전신이 크게 나오는 영상으로 다시 시도해 주세요.');continue}
+      const dts=f1.slice(1).map((f,i)=>f.t-f1[i].t);fps=Math.round(1/med(dts))||30;
+      try{
+        let fr2=ev==='lj'||ev==='sj'?f1.slice(0,stableEnd(f1)+1):f1;if(location.hash==="#debug")window.__fr=f1;
+        data=analyze(fr2);
+        // nothing after the landing matters: cut 0.5 s after touchdown and analyze again
+        if(data.vis?.air){const end=fr2[data.vis.air[1]].t+.5;if(fr2[fr2.length-1].t>end+.05){fr2=fr2.filter(f=>f.t<=end);data=analyze(fr2)}}
+        if(ev==='mb'&&!data.num?.tiny){
+          if(loadOn)setLoad(.97,'공 따라가는 중');
+          let bt=null;try{bt=await ballTrack(data)}catch(e){console.warn(e)}
+          if(location.hash==='#debug')console.log('BALL',JSON.stringify(bt));
+          if(bt&&bt.rel!=null&&Math.abs(bt.shift)<=Math.round(.25*fps)){RELFIX={i:bt.rel,ang:bt.ang};try{data=analyze(fr2)}finally{RELFIX=null}data.ball={rel:bt.rel,ang:bt.ang,n:bt.n}}
+        }
+        if(location.hash==='#debug'){window.__pec=data;console.log('PICK window',wi,'person',k)}
+        fr=f1;err=null;break;
+      }catch(e){console.warn(e);data=null;err=err||e}
     }
-    if(location.hash==='#debug')window.__pec=data;
-  }catch(e){console.error(e);st(e.message||'분석 중 문제가 생겼어요.');pb(0);upd();return}
+    if(fr||ev==='su')break;
+  }
+  if(!fr){st((err&&err.message)||'분석 중 문제가 생겼어요.');pb(0);upd();return}
   if(loadOn)setLoad(1,'결과 정리 중');
   st('핵심 장면 정리 중…');
   await grabKeys();
@@ -883,7 +908,8 @@ async function ballTrack(r){
   // something that was already at that spot the frame before is part of the background, not the flying ball
   function fresh(j,o){return !(tr[j-1]?.bl||[]).some(q=>Math.hypot(q.c[0]-o.c[0],q.c[1]-o.c[1])<.4*tr[j].hh.L)}
   for(let j=1;j+2<tr.length&&ri<0;j++)for(const a of tr[j].bl){
-    if(a.d<.9||!fresh(j,a))continue;const b=nxt(j+1,a);if(!b)continue;
+    // the ball leaves the hands upward, so a free ball shows up above them (legs and arms swinging below do not count)
+    if(a.d<.9||!fresh(j,a)||a.c[1]>tr[j].hh.m[1])continue;const b=nxt(j+1,a);if(!b)continue;
     const c=nxt(j+2,b,[b.c[0]-a.c[0],b.c[1]-a.c[1]]);if(!c)continue;
     ri=j-1;path=[a.c,b.c,c.c];break}
   if(ri<0)return {fail:'norel',dbg:dbg()};
@@ -945,7 +971,7 @@ function flight(s,sc){
     // fallback: feet not trackable (shoes blend into the wall/floor) -> use the hip arc
     const pk=argmin(s.hipY,0,n);
     to=argmax(s.knee,Math.max(1,pk-Math.round(.6*fps)),pk+1);
-    if(to<1)throw new Error('도약 순간을 찾지 못했어요. 분석 구간에 점프가 들어 있는지 확인해 주세요.');
+    if(to<1)throw new Error('도약 순간을 찾지 못했어요. 다른 사람이 같이 찍혔다면 "선수 지정"을 누르고 영상에서 선수를 눌러 다시 분석해 보세요. 출발부터 착지까지 영상에 들어 있는지도 확인해 주세요.');
     for(let j=pk+1;j<n;j++)if(s.hipY[j]>=s.hipY[to]){la=j;break}
     if(la<0)throw new Error('착지 순간을 찾지 못했어요. 착지까지 영상에 담겨 있는지 확인해 주세요.');
     est=true;
