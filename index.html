@@ -1682,13 +1682,23 @@ function prep3(){
   // seemed to swivel. Every frame is turned about the vertical to the clip's average facing;
   // twisting of the shoulders against the hips is kept.
   if(d.ev!=='su'){
-    let ax=0,az=0;const yaw=P.map(J=>{const h=[J.Lhip[0]-J.Rhip[0],J.Lhip[2]-J.Rhip[2]],L=Math.hypot(h[0],h[1]);if(L<1e-3)return null;ax+=h[0]/L;az+=h[1]/L;return Math.atan2(h[1],h[0])});
-    const tgt=Math.atan2(az,ax);
+    // The hip line is read as an axis first (angles doubled), so frames whose left and right came out
+    // the other way round do not drag the average; then the direction most frames agree on is kept.
+    const yaw=P.map(J=>{const h=[J.Lhip[0]-J.Rhip[0],J.Lhip[2]-J.Rhip[2]];return Math.hypot(h[0],h[1])<1e-3?null:Math.atan2(h[1],h[0])});
+    let c2=0,s2=0;for(const y of yaw)if(y!=null){c2+=Math.cos(2*y);s2+=Math.sin(2*y)}
+    let tgt=Math.atan2(s2,c2)/2,vote=0;for(const y of yaw)if(y!=null)vote+=Math.sign(Math.cos(y-tgt));if(vote<0)tgt+=Math.PI;
+    const hx=Math.cos(tgt),hz=Math.sin(tgt);
     for(let i=0;i<n;i++){
       if(yaw[i]==null)continue;let da=yaw[i]-tgt;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
-      const cs=Math.cos(da),sn=Math.sin(da),o={};
+      // A hip line pointing the other way is the model mixing up left and right (in a side view the
+      // hip line points into the screen, where it guesses worst), not the athlete turning round:
+      // turning such a frame half a circle made the body face backwards for a few frames, mostly
+      // around the landing. It is mirrored left-to-right instead, so it still faces the way it moves.
+      const mir=Math.abs(da)>Math.PI/2;if(mir)da-=Math.sign(da)*Math.PI;
+      const cs=Math.cos(da),sn=Math.sin(da),o={},R=P[i].root;
       // rotate by -da about y: x' = x cos + z sin, z' = -x sin + z cos
       for(const key in P[i]){const q=P[i][key];o[key]=[q[0]*cs+q[2]*sn,q[1],-q[0]*sn+q[2]*cs]}
+      if(mir)for(const key in o){const q=o[key],dd=2*((q[0]-R[0])*hx+(q[2]-R[2])*hz);o[key]=[q[0]-dd*hx,q[1],q[2]-dd*hz]}
       P[i]=o;
     }
   }
