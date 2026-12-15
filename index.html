@@ -107,7 +107,9 @@ dialog#libDlg::backdrop{background:rgba(0,0,0,.6)}
 .lbar{height:4px;background:#2a3038;border-radius:2px;overflow:hidden;margin-top:6px}
 .lbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
 @media(prefers-reduced-motion:reduce){.lbar i{transition:none}}
-.player video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+.player{overflow:hidden}
+.pin{position:relative;aspect-ratio:var(--var,16/9)}
+.player video{display:block;width:100%;height:100%;object-fit:fill;background:#000}
 .stage.on{min-height:0;display:block;background:#000}
 .player canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .ctrl{display:none;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 0 0}
@@ -128,7 +130,9 @@ input::placeholder,textarea::placeholder{color:var(--mut)}
 textarea{min-height:76px;resize:vertical}
 .chk{display:flex!important;gap:10px;align-items:center;font-weight:400!important;font-size:14px!important;color:var(--mut)}
 .chk input{width:18px;min-height:18px;height:18px;accent-color:var(--acc)}
-.go{width:100%;margin-top:20px;background:var(--acc);color:var(--acc-ink);border:0;border-radius:10px;min-height:52px;font-weight:700;font-size:17px}
+.resetRow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px}.resetRow .btn2{margin:0;color:var(--ink)}
+.btn2.danger{color:#ff9b9b!important;border-color:#5a2b2b}
+.go{width:100%;margin-top:10px;background:var(--acc);color:var(--acc-ink);border:0;border-radius:10px;min-height:52px;font-weight:700;font-size:17px}
 .go:disabled{opacity:.4;cursor:default}
 .btn2{border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px;background:var(--bg);font-weight:600;font-size:14px}
 .bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:14px}
@@ -249,7 +253,7 @@ footer{margin:72px 0 0;padding:24px 0 40px;border-top:1px solid var(--line);font
         </div>
       </div>
       <div class="load hidden" id="load" role="status" aria-live="polite"><div><b id="ldP">0%</b><span id="ldT">영상 불러오는 중</span><div class="lbar"><i id="ldB"></i></div><small id="ldS"></small></div></div>
-      <div class="player" id="player"><video id="vid" playsinline muted preload="metadata"></video><canvas id="ov"></canvas></div>
+      <div class="player" id="player"><div class="pin" id="pin"><video id="vid" playsinline muted preload="metadata"></video><canvas id="ov"></canvas></div></div>
     </div>
     <div class="ctrl" id="ctrl">
       <button id="play">재생</button>
@@ -287,6 +291,7 @@ footer{margin:72px 0 0;padding:24px 0 40px;border-top:1px solid var(--line);font
       <option value="fast">빠르게 · 초당 12~30장, 1분 안쪽</option>
     </select>
     <label class="chk"><input type="checkbox" id="fast"> 가벼운 모델 쓰기 (조금 더 빠르지만 정확도가 낮아요)</label>
+    <div class="resetRow"><button type="button" class="btn2" id="newBtn2">새로 만들기</button><button type="button" class="btn2 danger" id="wipeBtn">완전 초기화</button></div>
     <button class="go" id="go" disabled>영상 분석하기</button>
     <div class="bar"><i id="pb"></i></div>
     <p class="st" id="st" aria-live="polite">자세 인식 모델을 불러오는 중…</p>
@@ -442,7 +447,7 @@ loadModel();
 const v=$('vid'),ov=$('ov'),oc=ov.getContext('2d');
 let vidReady=false,url=null,fps=30;
 function upd(){$('go').disabled=!(modelReady&&vidReady)}
-function openFile(f,keep){
+function openFile(f,keep){CROP=null;barsTried=0;
   roi=null;pickMode=false;VFPS=0;try{setRoi(null)}catch{}
   if(!f||!(f.type.startsWith('video')||/\.(mp4|mov|m4v|webm|avi|3gp)$/i.test(f.name)))return st('영상 파일을 골라 주세요.');
   if(!keep){curFile=f;curLib=null;pendingLib=null}
@@ -475,8 +480,35 @@ v.addEventListener('loadeddata',vidDone);v.addEventListener('canplay',vidDone);
 let ldTimer=0;
 // the player box takes exactly the video's shape, so the picture fills it with no black band
 // (and the pose drawing lies right on top of the body)
-function fitPlayer(){const w=v.videoWidth,h=v.videoHeight;if(!w||!h)return;const P=$('player').style;
-  P.aspectRatio=w+' / '+h;P.width=`min(100%, calc(70vh * ${(w/h).toFixed(4)}))`;P.margin='0 auto'}
+// Many clips carry black bars baked into the picture (a messenger app pads the video to its own
+// shape). Find them on a frame and show only the real picture; the pose layer moves with it.
+let CROP=null;
+function findBars(){
+  const w=v.videoWidth,h=v.videoHeight;if(!w||!h||v.readyState<2)return null;
+  const k=Math.min(1,240/Math.max(w,h)),W=Math.round(w*k),H=Math.round(h*k);
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});
+  try{x.drawImage(v,0,0,W,H)}catch{return null}const D=x.getImageData(0,0,W,H).data;
+  const dark=(x0,y0,dx,dy,len)=>{for(let q=0;q<len;q++){const o=((y0+dy*q)*W+(x0+dx*q))*4;if(Math.max(D[o],D[o+1],D[o+2])>24)return false}return true};
+  let t=0,b=0,l=0,r=0;
+  while(t<H*.4&&dark(0,t,1,0,W))t++;while(b<H*.4&&dark(0,H-1-b,1,0,W))b++;
+  while(l<W*.4&&dark(l,0,0,1,H))l++;while(r<W*.4&&dark(W-1-r,0,0,1,H))r++;
+  // a bar is only a bar if it is a real strip (a dark scene would be dark all over)
+  const ok=a=>a>=Math.max(2,.025*(a===t||a===b?H:W));
+  const cr={x:ok(l)?l/k:0,y:ok(t)?t/k:0,w:w-(ok(l)?l/k:0)-(ok(r)?r/k:0),h:h-(ok(t)?t/k:0)-(ok(b)?b/k:0)};
+  if(cr.w<w*.5||cr.h<h*.5)return null;
+  return cr.w<w-1||cr.h<h-1?cr:null;
+}
+function fitPlayer(){const w=v.videoWidth,h=v.videoHeight;if(!w||!h)return;const P=$('player').style,I=$('pin').style;
+  const c=CROP||{x:0,y:0,w,h};
+  P.aspectRatio=c.w+' / '+c.h;P.width=`min(100%, calc(70vh * ${(c.w/c.h).toFixed(4)}))`;P.margin='0 auto';
+  // the full picture, scaled so the cropped part fills the box (margins in % follow the box width)
+  I.width=(w/c.w*100)+'%';I.setProperty('--var',w+' / '+h);I.marginLeft=(-c.x/c.w*100)+'%';I.marginTop=(-c.y/c.w*100)+'%'}
+let barsTried=0;
+// a first frame can be dark or still loading: look again on the next few frames shown
+const tryBars=()=>{if(!CROP&&barsTried<6&&v.videoWidth&&v.readyState>=2){barsTried++;const c=findBars();if(c){CROP=c;fitPlayer()}}};
+for(const n of ['seeked','timeupdate','canplay'])v.addEventListener(n,tryBars);
+v.addEventListener('loadeddata',()=>{barsTried=0;CROP=null;tryBars();fitPlayer()});
+if(location.hash==='#debug')window.__bars=()=>[findBars(),CROP,v.readyState];
 v.addEventListener('resize',fitPlayer);
 v.addEventListener('loadedmetadata',()=>{
   ov.width=v.videoWidth;ov.height=v.videoHeight;fitPlayer();
@@ -669,8 +701,11 @@ async function nativeFps(){
   const f=d.length?1/d[d.length>>1]:30;
   return [24,25,30,48,50,60,90,120,240].reduce((b,x)=>Math.abs(x-f)<Math.abs(b-f)?x:b,30);
 }
-async function collect(t0,t1,target){
+async function collect(t0,t1,target,exact){
   if(VFPS)target=Math.min(target,VFPS);
+  // the action itself: step through it frame by frame, so no frame is skipped and every run sees
+  // exactly the same pictures (playing it back lets a busy device drop frames at random)
+  if(exact)return seekCollect(t0,t1,target,0);
   const fr=await collect1(t0,t1,target);
   // the browser skipped frames while playing (busy device): step through them one by one instead
   if(fr.length<(t1-t0)*target*.75&&t1-t0>.5){
@@ -761,7 +796,7 @@ async function run0(){
   for(let wi=0;wi<Math.min(2,wins.length);wi++){
     if(ev!=='su'){const w=wins[wi],[a,b]=w||[t0,t1],dense=ev==='sj'?LIM.sj:LIM.d[1];
       PH.a=w?.45:0;PH.b=1;PH.lab=wi?'다른 구간 다시 보는 중':w?'2단계: 동작 구간 정밀 분석':'분석 중';
-      frames=await collect(a,b,clamp(N*(w?.6:1)/(b-a),LIM.d[0],dense))}
+      frames=await collect(a,b,clamp(N*(w?.6:1)/(b-a),LIM.d[0],dense),Q!=='fast'&&b-a<=4)}
     for(let k=0;k<3;k++){
       const fk=pickAthlete(snapFr(frames),k);if(!fk)break;
       // de-duplicate identical media times (low-fps sources)
@@ -926,6 +961,37 @@ function analyze(fr){
   ({lj:anJump,sj:anJump,mb:anBall,su:anSit})[ev](r);
   return r;
 }
+// Standing long jump phases from horizontal foot motion. Heights on the picture fool a height test
+// (the floor is not level on a phone lens, a foot in front of a dark shelf gets lost), but a foot
+// standing on the mat simply does not slide forward, and a flying one does, fast.
+function ljPhases(s,sc){
+  const n=s.n,t=s.t,B=sc.bodyPx;ljPhases.why='';ljPhases.v=null;
+  if(!(B>0)||n<12){ljPhases.why='short';return null}
+  const sm=a=>{const m=a.map((_,i)=>med(a.slice(Math.max(0,i-1),i+2).filter(Number.isFinite)));return m.map((x,i)=>i&&i<n-1&&Number.isFinite(m[i-1])&&Number.isFinite(m[i+1])?(m[i-1]+2*x+m[i+1])/4:x)};
+  const hx=sm(s.hipX),hy=sm(s.hipY),tl=sm(s.toL),tr=sm(s.toR),el=sm(s.heL),er=sm(s.heR);
+  const m=Math.max(3,Math.floor(n*.12)),dir=Math.sign(med(hx.slice(n-m))-med(hx.slice(0,m)))||1;
+  // forward speed in body heights per second (central difference)
+  const sp=a=>a.map((_,i)=>{const i0=Math.max(0,i-1),i1=Math.min(n-1,i+1);const v=(a[i1]-a[i0])*dir/((t[i1]-t[i0])||1)/B;return Number.isFinite(v)?v:NaN});
+  const vh=sp(hx),vtl=sp(tl),vtr=sp(tr),vel=sp(el),ver=sp(er);ljPhases.v={vh,vtl,vtr,vel,ver};
+  // the jump: the hips' fastest forward moment
+  let J=-1;for(let i=1;i<n-1;i++)if(Number.isFinite(vh[i])&&(J<0||vh[i]>vh[J]))J=i;
+  if(J<0||vh[J]<.9){ljPhases.why='nojump '+(J<0?'':vh[J].toFixed(2));return null}
+  // "standing": a planted foot only creeps (the toe rolls as the heel comes up), well under a body
+  // height per second; a flying one moves several body heights per second
+  const SL=.8;
+  const toesStill=i=>Math.max(Math.abs(vtl[i]),Math.abs(vtr[i]))<SL;
+  const heelsStill=i=>{const a=[vel[i],ver[i]].filter(Number.isFinite);return a.length&&Math.max(...a.map(Math.abs))<SL};
+  let to=-1;for(let i=J;i>=1;i--)if(toesStill(i)){to=i+1;break}
+  let la=-1;for(let i=J;i+1<n;i++)if(heelsStill(i)&&heelsStill(i+1)){la=i;break}
+  if(to<1||la<0){ljPhases.why='edges '+to+' '+la+' J'+t[J].toFixed(2)+' '+[...Array(Math.min(n,J+18)-Math.max(0,J-10)).keys()].map(k=>{const i=k+Math.max(0,J-10);return t[i].toFixed(2)+':'+[vh[i],vtl[i],vtr[i],vel[i],ver[i]].map(x=>Number.isFinite(x)?x.toFixed(1):'-').join('/')}).join(' ');return null}
+  // sanity: a standing long jump is in the air for roughly 0.25-0.85 s, the hips climb after the
+  // take-off and come down before the landing, and they travel a good way forward in between
+  const fl=t[la]-t[to],pk=argmin(hy,to,la+1);
+  const climb=(hy[to]-hy[pk])/B,drop=(hy[la]-hy[pk])/B,go=(hx[la]-hx[to])*dir/B;
+  const ok=fl>.22&&fl<.9&&pk>to&&pk<la&&climb>.02&&drop>-.03&&go>.35;
+  if(!ok){ljPhases.why=`bad fl${fl.toFixed(2)} climb${climb.toFixed(2)} drop${drop.toFixed(2)} go${go.toFixed(2)}`;return null}
+  return {to,la,pk,why:`fl${fl.toFixed(2)} climb${climb.toFixed(2)} go${go.toFixed(2)}`};
+}
 function flight(s,sc){
   const n=s.n,e=Math.max(5,Math.floor(n*.15));
   // Ground line: feet before the jump and after landing. With a wide phone lens the floor is not
@@ -967,6 +1033,12 @@ function flight(s,sc){
     // stopped on two steps in a row and the feet down near the floor (a trailing heel can pause mid-air)
     for(let i=Math.max(pk,to+1);i+2<=la;i++){if(v(i)<slow&&v(i+1)<slow&&s.footLow[i+1]>ground[i+1]-3*thrF){if(i+1<la){la=i+1;heelStop=true}break}}
   }
+  // Long jump, checked against the motion before and after: planted feet do not move along the floor.
+  // Take-off = the toes start travelling forward with the hips; landing = the heels stop again after
+  // the hips' fastest moment. Kept only if the whole picture makes physical sense (see ljPhases).
+  let still=null;
+  if(ev==='lj'){still=ljPhases(s,sc);if(still){to=still.to;la=still.la;est=false}}
+  if(location.hash==='#debug')console.log('PHASES',JSON.stringify(still?{to:s.t[still.to],la:s.t[still.la],why:still.why}:{fail:ljPhases.why}));
   if(to<0){
     // fallback: feet not trackable (shoes blend into the wall/floor) -> use the hip arc
     const pk=argmin(s.hipY,0,n);
@@ -976,12 +1048,19 @@ function flight(s,sc){
     if(la<0)throw new Error('착지 순간을 찾지 못했어요. 착지까지 영상에 담겨 있는지 확인해 주세요.');
     est=true;
   }
+  // checked against the motion around it: nobody lands before the hips have reached the top of the
+  // jump. Feet trailing low behind a body still rising can look "down" on a picture, so a landing
+  // found before the hips' peak is moved to the first frame after the peak where the feet are down.
+  if(ev==='lj'&&!still&&to>0&&la>to){
+    const cap=Math.min(n-1,to+Math.round(.85*fps)),apex=argmin(s.hipY,to,cap+1);
+    if(apex>=la){let j=apex+1;while(j<cap&&!(s.footLow[j]>=ground[j]-thrF))j++;la=Math.min(j,cap);heelStop=true}
+  }
   const t=s.t;
   // sub-sample timing: interpolate the threshold crossing between two samples
   const lim=i=>ground[i]-thrF;
   const crossAt=(i,j)=>{const d=s.footLow[j]-s.footLow[i],L=(lim(i)+lim(j))/2;const f=d?Math.max(0,Math.min(1,(L-s.footLow[i])/d)):.5;return t[i]+(t[j]-t[i])*f};
-  const tTo=est?t[to]:crossAt(to-1,to);
-  const tLa=est||heelStop?t[la]:crossAt(la-1,la);
+  const tTo=still?(t[to-1]+t[to])/2:est?t[to]:crossAt(to-1,to);
+  const tLa=still?(t[la-1]+t[la])/2:est||heelStop?t[la]:crossAt(la-1,la);
   return {base:F.g,thr:thrF,to,la,e,tTo,tLa,est,ground};
 }
 function anJump(r){
@@ -991,7 +1070,11 @@ function anJump(r){
   const {to,la,e,base,tTo,tLa,est,ground}=flight(s,sc);r.gl=ground;
   const dt=tLa-tTo;
   const dir=Math.sign(s.hipX[la]-s.hipX[0])||1;
-  const cr=argmin(s.knee,Math.max(0,to-Math.round(1.5*fps)),to);
+  // lowest position = where the hips are lowest before take-off (the knee angle alone can read
+  // smallest at the start of the push, when the shins tip forward); a knee within 8 deg of its
+  // smallest keeps it honest
+  const cr=(()=>{const a0=Math.max(0,to-Math.round(1.5*fps)),k0=argmin(s.knee,a0,to);if(k0<0)return k0;let b=-1;
+    for(let i=a0;i<to;i++)if(Number.isFinite(s.hipY[i])&&s.knee[i]<=s.knee[k0]+8&&(b<0||s.hipY[i]>s.hipY[b]))b=i;return b<0?k0:b})();
   const pk=argmin(s.hipY,to,la+1);
   const lm=argmin(s.knee,la,Math.min(n,la+Math.round(.8*fps)));
   const arm=argmin(s.wrTop,cr,Math.min(la+1,to+Math.round(.4*fps)));
@@ -1094,7 +1177,9 @@ function anJump(r){
   r.num.toHip=pkAround(s.hip2d,to);
   r.num.tuck=Math.min(...s.hipA.slice(to,la+1));r.num.tuckI=to+argmin(s.hipA.slice(to,la+1),0,la+1-to);
   Object.assign(r.num,{i:{cr,to,pk,la,lm,arm}});
-  r.keys=[{n:'준비(가장 낮은 자세)',i:cr},{n:'도약 순간',i:to},{n:lj?'최고점':'최고점 (벽 찍기)',i:pk},{n:'착지',i:la},{n:'착지 후 버티기',i:lm}];
+  r.keys=[{n:'가장 낮은 자세 (밀기 직전)',i:cr},{n:'도약 순간',i:to},{n:lj?'최고점':'최고점 (벽 찍기)',i:pk},{n:'착지',i:la},{n:'착지 후 버티기',i:argmin(s.knee,la+2,Math.min(n,la+Math.round(.8*fps)))}]
+    // a scene the clip does not reach (it ends at the landing) is left out rather than shown twice
+    .filter((k,j,a)=>k.i>=0&&!a.slice(0,j).some(x=>x.i===k.i));
   r.chart={title:'무릎 각도와 엉덩이 높이',lines:[{n:'무릎 각도(°)',a:s.knee,c:'var(--red)'},{n:'엉덩이 높이',a:s.hipY.map(y=>-y),c:'var(--blue)',norm:true}]};
   r.marks=[{i:to,n:'도약'},{i:la,n:'착지'}];
   r.vis={traj:true,base,air:[to,la]};
@@ -1819,9 +1904,12 @@ async function grabKeys(){
     if(k.i<0)continue;
     await seek(data.fr[k.i].t);
     const sc=Math.min(1,768/Math.max(v.videoWidth,v.videoHeight));
-    const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);
-    const x=c.getContext('2d');x.drawImage(v,0,0,c.width,c.height);
-    drawPose(data.fr[k.i].p,k.i,x,c.width,c.height);
+    const f=document.createElement('canvas');f.width=Math.round(v.videoWidth*sc);f.height=Math.round(v.videoHeight*sc);
+    const fx=f.getContext('2d');fx.drawImage(v,0,0,f.width,f.height);
+    drawPose(data.fr[k.i].p,k.i,fx,f.width,f.height);
+    // without the black bars baked into the clip
+    const C=CROP||{x:0,y:0,w:v.videoWidth,h:v.videoHeight},c=document.createElement('canvas');
+    c.width=Math.round(C.w*sc);c.height=Math.round(C.h*sc);c.getContext('2d').drawImage(f,C.x*sc,C.y*sc,C.w*sc,C.h*sc,0,0,c.width,c.height);
     const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));
     keyBlobs.push({n:k.n,i:k.i,b,u:URL.createObjectURL(b)});
   }
@@ -1955,6 +2043,18 @@ $('menuBtn').addEventListener('click',e=>{e.stopPropagation();menuSet($('menu').
 document.addEventListener('click',e=>{if(!e.target.closest('.mw'))menuSet(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menuSet(false)});
 $('libBtn').addEventListener('click',async()=>{menuSet(false);await libDraw();$('libDlg').showModal()});
+$('newBtn2').addEventListener('click',()=>$('newBtn').click());
+// everything back to a first visit: saved analyses, records, settings, distance reference, cached files
+$('wipeBtn').addEventListener('click',async()=>{
+  if(busyRun){st('분석이 끝난 뒤에 눌러 주세요.');return}
+  if(!confirm('라이브러리의 저장된 분석, 기록, 설정을 모두 지우고 처음 상태로 돌려요. 되돌릴 수 없어요. 계속할까요?'))return;
+  try{(await libDB()).close()}catch{}libDBp=null;
+  try{localStorage.clear()}catch{}try{sessionStorage.clear()}catch{}
+  await new Promise(r=>{try{const q=indexedDB.deleteDatabase('pec-lib');q.onsuccess=q.onerror=q.onblocked=()=>r()}catch{r()}});
+  try{for(const k of await caches.keys())await caches.delete(k)}catch{}
+  try{for(const g of await navigator.serviceWorker.getRegistrations())await g.unregister()}catch{}
+  location.replace(location.pathname);
+});
 $('newBtn').addEventListener('click',()=>{menuSet(false);if(busyRun){st('분석이 끝난 뒤에 눌러 주세요.');return}newSession(data||curFile?'초기화했어요. 방금 분석은 라이브러리에 저장돼 있어요. 새 영상을 올려 주세요.':'초기화했어요. 새 영상을 올려 주세요.');scrollTo({top:0,behavior:'smooth'})});
 $('libClose').addEventListener('click',()=>$('libDlg').close());
 $('libDlg').addEventListener('click',async e=>{
