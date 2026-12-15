@@ -268,6 +268,12 @@ footer{margin:72px 0 0;padding:24px 0 40px;border-top:1px solid var(--line);font
     <textarea id="memo" placeholder="예: 착지할 때 자꾸 뒤로 손을 짚어요"></textarea>
     <label for="from">분석 구간 (초, 비우면 전체)</label>
     <div class="row"><input id="from" type="number" step="0.1" min="0" placeholder="시작"><input id="to" type="number" step="0.1" min="0" placeholder="끝"><button class="btn2" id="mark" type="button">지금 위치부터</button></div>
+    <label for="prec">분석 정밀도</label>
+    <select id="prec">
+      <option value="fine">정밀 (기본) · 동작 구간을 초당 30~60장으로, 1~2분</option>
+      <option value="max">최고 · 동작 구간의 모든 장면, 시간이 더 걸려요</option>
+      <option value="fast">빠르게 · 초당 12~30장, 1분 안쪽</option>
+    </select>
     <label class="chk"><input type="checkbox" id="fast"> 가벼운 모델 쓰기 (조금 더 빠르지만 정확도가 낮아요)</label>
     <button class="go" id="go" disabled>영상 분석하기</button>
     <div class="bar"><i id="pb"></i></div>
@@ -396,6 +402,8 @@ for(const k of ['h','sex','gr','best'])$(k).addEventListener('change',saveProf);
 
 /* ---------- model ---------- */
 {const f=store.get('pec.fast',null);$('fast').checked=!!f}
+{const q=store.get('pec.prec','fine');if(['fine','max','fast'].includes(q))$('prec').value=q}
+$('prec').addEventListener('change',()=>store.set('pec.prec',$('prec').value));
 $('fast').addEventListener('change',()=>{if(busyRun)return;store.set('pec.fast',$('fast').checked);modelReady=false;upd();loadModel()});
 let pose=null,modelReady=false;
 async function loadModel(){
@@ -423,7 +431,7 @@ const v=$('vid'),ov=$('ov'),oc=ov.getContext('2d');
 let vidReady=false,url=null,fps=30;
 function upd(){$('go').disabled=!(modelReady&&vidReady)}
 function openFile(f,keep){
-  roi=null;pickMode=false;try{setRoi(null)}catch{}
+  roi=null;pickMode=false;VFPS=0;try{setRoi(null)}catch{}
   if(!f||!(f.type.startsWith('video')||/\.(mp4|mov|m4v|webm|avi|3gp)$/i.test(f.name)))return st('영상 파일을 골라 주세요.');
   if(!keep){curFile=f;curLib=null;pendingLib=null}
   if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);
@@ -623,10 +631,35 @@ function actionWindow(fr,t0,t1){
   }
   return null;
 }
+let PER=0,VFPS=0;
+// The clip's own frame rate: asking for more frames than it has only repeats pictures.
+async function nativeFps(){
+  if(!('requestVideoFrameCallback' in HTMLVideoElement.prototype))return 30;
+  const ts=[];const was=v.muted;v.muted=true;v.playbackRate=1;
+  await new Promise(res=>{let n=0;const cb=(_,md)=>{ts.push(md.mediaTime);if(++n<12)v.requestVideoFrameCallback(cb);else res()};v.requestVideoFrameCallback(cb);v.play().catch(res);setTimeout(res,1500)});
+  v.pause();v.muted=was;
+  const d=ts.slice(1).map((t,i)=>t-ts[i]).filter(x=>x>1e-4).sort((a,b)=>a-b);
+  const f=d.length?1/d[d.length>>1]:30;
+  return [24,25,30,48,50,60,90,120,240].reduce((b,x)=>Math.abs(x-f)<Math.abs(b-f)?x:b,30);
+}
 async function collect(t0,t1,target){
+  if(VFPS)target=Math.min(target,VFPS);
+  const fr=await collect1(t0,t1,target);
+  // the browser skipped frames while playing (busy device): step through them one by one instead
+  if(fr.length<(t1-t0)*target*.75&&t1-t0>.5){
+    // keep the pass's own frames' detections out: the model tracks frame to frame, in order
+    return seekCollect(t0,t1,target,0);
+  }
+  return fr;
+}
+async function collect1(t0,t1,target){
   const tStart=0;
   await seek(t0);
-  if(location.search.includes('seek')||!('requestVideoFrameCallback' in HTMLVideoElement.prototype))return seekCollect(t0,t1,target,tStart);
+  // Playing the video slowly and grabbing frames as they show is fastest, but the browser will not
+  // play slower than about 1/16 speed: on a slow device frames then slip by unanalysed. Stepping
+  // through them one by one is slower but misses none.
+  const slow=PER*target>.8/.07;
+  if(slow||location.search.includes('seek')||!('requestVideoFrameCallback' in HTMLVideoElement.prototype))return seekCollect(t0,t1,target,tStart);
   return new Promise(res=>{
     const frames=[];let last=-1,cost=0,cnt=0,done=false;
     const fin=()=>{if(done)return;done=true;v.pause();v.removeEventListener('ended',fin);v.playbackRate=+$('rate').value;res(frames)};
@@ -652,8 +685,9 @@ async function collect(t0,t1,target){
   });
 }
 async function seekCollect(t0,t1,target,tStart){
-  const frames=[],step=1/target;
-  for(let t=t0;t<=t1+1e-6;t+=step){
+  const frames=[],step=1/target,F=VFPS||30;
+  // land in the middle of a frame so every step shows a different picture
+  for(let t=Math.floor(t0*F)/F+.5/F;t<=t1+1e-6;t+=step){
     await seek(t);
     const lm=detect();frames.push({t:v.currentTime,p:lm,w:lastW,c:lastC});
     if(frames.length%4===0){drawPose(lm);progress(frames.length,t,t0,t1);await new Promise(r=>setTimeout(r,0))}
@@ -667,30 +701,35 @@ async function run0(){
   const t0=Math.max(0,+$('from').value||0),t1=Math.min(v.duration,+$('to').value||v.duration);
   if(t1-t0<0.3){st('분석 구간이 너무 짧아요.');upd();return}
   data=null;clear();PH.start=performance.now();
-  // measure how long one detection takes on this device, then fit the work into ~45 s
+  // measure how long one detection takes on this device, then fit the work into the chosen budget
   st('기기 속도 확인 중…');
+  if(!VFPS){st('영상 정보 확인 중…');VFPS=await nativeFps()}
   await seek(t0);detect();
   let c=performance.now();for(let i=0;i<3;i++)detect();
-  const per=Math.max(.008,(performance.now()-c)/3000);
-  const N=45/per/1.15;            // detections we can afford (15% overhead for decoding)
+  const per=Math.max(.008,(performance.now()-c)/3000);PER=per;
+  // More frames = steadier keys and angles. 'fine' spends about two minutes, 'max' takes every
+  // frame of the action whatever it costs, 'fast' keeps the old one-minute budget.
+  const Q=$('prec').value||'fine',SEC={fast:45,fine:110,max:1e9}[Q]||110;
+  const N=SEC/per/1.15;            // detections we can afford (15% overhead for decoding)
   const dur=t1-t0,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+  const LIM={fast:{su:[6,15],sk:[2.5,8],d:[12,30],sj:60},fine:{su:[12,30],sk:[6,15],d:[30,60],sj:60},max:{su:[30,240],sk:[15,15],d:[240,240],sj:240}}[Q]||{};
   let frames;
   if(ev==='su'){
     PH.a=0;PH.b=1;PH.lab='분석 중';
-    frames=await collect(t0,t1,clamp(N/dur,6,15));
+    frames=await collect(t0,t1,clamp(N/dur,...LIM.su));
   }else{
-    const dense=ev==='sj'?60:30;
+    const dense=ev==='sj'?LIM.sj:LIM.d[1];
     let w=null;
     // pass 1: skim the whole clip to find the jump/throw
     if(dur>4.5){
       PH.a=0;PH.b=.45;PH.lab='1단계: 동작 찾는 중';
-      const coarse=pickAthlete(await collect(t0,t1,clamp(N*.4/dur,2.5,8)));
+      const coarse=pickAthlete(await collect(t0,t1,clamp(N*.4/dur,...LIM.sk)));
       w=actionWindow(coarse,t0,t1);
     }
     // pass 2: dense sampling around the action only
     const [a,b]=w||[t0,t1];
     PH.a=w?.45:0;PH.b=1;PH.lab=w?'2단계: 동작 구간 정밀 분석':'분석 중';
-    frames=await collect(a,b,clamp(N*(w?.6:1)/(b-a),12,dense));
+    frames=await collect(a,b,clamp(N*(w?.6:1)/(b-a),LIM.d[0],dense));
   }
   // de-duplicate identical media times (low-fps sources)
   pickAthlete(frames);
