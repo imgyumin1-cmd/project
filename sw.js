@@ -31,8 +31,8 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin === location.origin) {
-    // The page itself: try the network first so updates show up, fall back to the copy when offline.
-    if (req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html')) {
+    // The pages and their settings: try the network first so updates show up, fall back to the copy when offline.
+    if (req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html') || url.pathname.endsWith('/config.js')) {
       e.respondWith(
         fetch(req).then(res => {
           const copy = res.clone();

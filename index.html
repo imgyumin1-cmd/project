@@ -247,6 +247,11 @@ textarea{min-height:76px;resize:vertical}
 .fbl{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
 .fbc textarea{margin-top:10px;min-height:64px}
 .fbc .chk{margin-top:10px;align-items:flex-start!important;line-height:1.45}
+.share{margin-top:14px;padding:12px 14px;border-radius:12px;background:linear-gradient(135deg,#fff4ee,#eefaf3);display:grid;gap:8px}
+.share .chk,.fbc .chk{align-items:flex-start!important;line-height:1.45;color:#4a4d54}
+.share .chk input,.fbc .chk input{margin-top:2px;flex:none}
+.share b{color:var(--ink)}
+.chk a{color:var(--coral);font-weight:700}
 .fbs{width:100%;margin-top:10px;background:var(--ink)!important;color:#fff;border-color:var(--ink)!important}
 /* full-width sections */
 .sec{margin-top:22px;padding:22px}
@@ -385,7 +390,8 @@ button:active:not(:disabled){transform:scale(.97)}
     <label class="fbl" for="fbVal" id="fbValL">실제 값</label>
     <input id="fbVal" type="number" inputmode="decimal" step="any" placeholder="잰 기록이 있으면 적어 주세요">
     <textarea id="fbMemo" maxlength="400" placeholder="무엇이 틀렸는지 (이름, 학교 같은 개인정보는 쓰지 마세요)"></textarea>
-    <label class="chk"><input type="checkbox" id="fbOk"> 영상과 사진 없이, 관절 위치 숫자와 고친 내용만 익명으로 보내는 데 동의해요</label>
+    <label class="chk"><input type="checkbox" id="fbOk"><span>관절 위치 숫자와 고친 내용을 익명으로 보내는 데 동의해요</span></label>
+    <label class="chk hidden" id="fbClipL"><input type="checkbox" id="fbClip"><span>동작 구간 영상도 함께 보내요 (만 14세 이상만, 1년 보관 후 삭제, <a href="privacy.html" target="_blank" rel="noopener">자세히</a>). 영상이 있으면 틀린 이유를 훨씬 정확히 찾을 수 있어요.</span></label>
     <button type="button" class="btn2 fbs" id="fbSend">고친 내용 보내기</button>
     <p class="st" id="fbSt" role="status"></p>
   </div>
@@ -402,6 +408,10 @@ button:active:not(:disabled){transform:scale(.97)}
     <input id="best" placeholder="예: 현재 255cm, 목표 270cm">
     <label for="memo">코치에게 하고 싶은 말 (선택)</label>
     <textarea id="memo" placeholder="예: 착지할 때 자꾸 뒤로 손을 짚어요"></textarea>
+    <div class="share hidden" id="shareBox">
+      <label class="chk"><input type="checkbox" id="shareOn"><span><b>분석 개선에 참여하기 (선택)</b> 분석이 끝나면 관절 위치 숫자와, 동작 구간만 작게 줄인 영상을 보내요. 영상은 1년 뒤 지워요. <a href="privacy.html" target="_blank" rel="noopener">자세히 보기</a></span></label>
+      <label class="chk"><input type="checkbox" id="age14"><span>만 14세 이상이에요</span></label>
+    </div>
     <details class="adv">
       <summary>고급 설정 · 분석 구간, 정밀도, 모델</summary>
       <label for="from">분석 구간 (초, 비우면 전체)</label>
@@ -494,9 +504,10 @@ button:active:not(:disabled){transform:scale(.97)}
   <p class="note">이 브라우저에만 저장돼요.</p>
 </section>
 
-<footer>측정값은 영상 속 자세 인식으로 계산한 추정치예요. 카메라 각도, 거리, 화질에 따라 오차가 있으니 공식 기록 대신 자세 교정용으로 써 주세요.</footer>
+<footer>측정값은 영상 속 자세 인식으로 계산한 추정치예요. 카메라 각도, 거리, 화질에 따라 오차가 있으니 공식 기록 대신 자세 교정용으로 써 주세요. · <a href="privacy.html">개인정보 처리방침</a></footer>
 </main>
 
+<script src="config.js"></script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
 <script type="module">
 import {PoseLandmarker} from './vision_bundle.mjs';
@@ -2155,22 +2166,26 @@ function showResults(again){
   $('out').classList.add('hidden');$('out').textContent='';$('ask').classList.add('hidden');chat=[];
   $('coachBtn').disabled=false;$('coachBtn').textContent='AI 코치에게 자세한 피드백 받기';
   basicCoach();
+  if(!again||!anaId){anaId=crypto.randomUUID();clipSent=null}
   fbDraw();$('fbSend').disabled=false;
+  if(!again)autoShare();
   if(!again){addHist();libSave()}
   calUI();
   if(!again)$('resTop').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 }
 
 // ---- "분석이 틀렸나요?": corrections come back, with the joint numbers only (no video, no picture) ----
-// Filled in once the free Firebase project exists. The web key is not a secret: what may be written is
-// decided by the database rules (create only, these fields, size limited).
-const FB={projectId:'',apiKey:''};
+// Where to send (config.js). The web key is not a secret: what may be written is decided by the
+// database rules (create only, these fields, size limited).
+const CFG=window.PEC_CFG||{},FB=CFG.fb||{},CLIP_URL=CFG.clipUrl||'',FB_BASE=CFG.fbBase||'https://firestore.googleapis.com/v1';
 const FB_VER='2026-12-15';
-let fbFix={};
-function fbOn(){return !!(FB.projectId&&FB.apiKey)||location.hash==='#debug'}
+let fbFix={},anaId=null,clipSent=null;
+const fbReady=()=>!!(FB.projectId&&FB.apiKey);
+function fbOn(){return fbReady()||location.hash==='#debug'}
 function fbDraw(){
   const d=data;$('fbBox').classList.toggle('hidden',!fbOn()||!d);if(!d)return;
-  fbFix={};$('fbSt').textContent='';$('fbVal').value='';$('fbMemo').value='';$('fbOk').checked=false;
+  fbFix={};$('fbSt').textContent='';$('fbVal').value='';$('fbMemo').value='';$('fbOk').checked=false;$('fbClip').checked=false;
+  $('fbClipL').classList.toggle('hidden',!(CLIP_URL||location.hash==='#debug'));
   $('fbValL').textContent=`실제 값 · ${d.main.lab}${d.main.unit?' ('+d.main.unit+')':''}`;
   $('fbKeys').innerHTML=d.keys.map((k,j)=>`<div><span>${esc(k.n)}</span><b id="fbT${j}">${d.fr[k.i].t.toFixed(2)}초</b><button type="button" data-j="${j}">지금 화면</button></div>`).join('');
 }
@@ -2185,20 +2200,77 @@ function fbPayload(){
   const fix={keys:fbFix,val:Number.isFinite(val)?val:null,memo:$('fbMemo').value.trim().slice(0,400)};
   return {ev:d.ev,ver:FB_VER,fps,auto,fix,fr};
 }
+// The opt-in for every analysis (remembered on this device)
+{const sh=store.get('pec.share',{});$('shareOn').checked=!!sh.on;$('age14').checked=!!sh.age;
+ $('shareBox').classList.toggle('hidden',!(fbReady()||CLIP_URL||location.hash==='#debug'));
+ const keep=()=>store.set('pec.share',{on:$('shareOn').checked,age:$('age14').checked});$('shareOn').addEventListener('change',keep);$('age14').addEventListener('change',keep)}
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const blobB64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=no;r.readAsDataURL(b)});
+// The movement only (first key scene - 0.5 s to last + 0.5 s), without black bars, short side 480 px,
+// re-recorded from a second, hidden copy of the video so the one on screen is left alone.
+async function makeClip(t0,t1){
+  const src=v.currentSrc||v.src;if(!src||!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)return null;
+  const types=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+  const mt=types.find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch{return false}});if(!mt)return null;
+  const C=CROP||{x:0,y:0,w:v.videoWidth,h:v.videoHeight},k=Math.min(1,480/Math.min(C.w,C.h));
+  const cw=Math.max(2,Math.round(C.w*k/2)*2),ch=Math.max(2,Math.round(C.h*k/2)*2);
+  const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const cx=cv.getContext('2d');
+  const x=document.createElement('video');x.muted=true;x.playsInline=true;x.preload='auto';x.src=src;
+  try{
+    await new Promise((ok,no)=>{x.onloadeddata=ok;x.onerror=()=>no(new Error('load'));setTimeout(()=>no(new Error('load timeout')),15000)});
+    x.currentTime=t0;await new Promise(r=>{x.onseeked=r;setTimeout(r,4000)});
+    const draw=()=>cx.drawImage(x,C.x,C.y,C.w,C.h,0,0,cw,ch);draw();
+    const rec=new MediaRecorder(cv.captureStream(30),{mimeType:mt,videoBitsPerSecond:1200000}),parts=[];
+    rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};const stopped=new Promise(r=>rec.onstop=r);
+    rec.start(250);await x.play();
+    await new Promise(res=>{const lim=performance.now()+(t1-t0+3)*1000;const step=()=>{draw();if(x.currentTime>=t1||x.ended||performance.now()>lim){res();return}setTimeout(step,15)};step()});
+    x.pause();rec.stop();await stopped;
+    const blob=new Blob(parts,{type:mt.split(';')[0]});if(!blob.size)return null;
+    return {blob,mime:mt.startsWith('video/mp4')?'video/mp4':'video/webm',cw,ch,crop:C};
+  }finally{x.removeAttribute('src');x.load()}
+}
+// One clip per analysis; its delete code stays on this device (privacy page lists them)
+async function sendClip(){
+  if(clipSent)return clipSent;if(!CLIP_URL||!data)return null;
+  const ks=data.keys.map(k=>data.fr[k.i].t),t0=Math.max(0,Math.min(...ks)-.5),t1=Math.min(v.duration||1e9,Math.max(...ks)+.5,t0+8);
+  const c=await makeClip(t0,t1);if(!c)return null;
+  const code=hex(crypto.getRandomValues(new Uint8Array(8)).buffer),h=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code)));
+  const q={id:anaId,h,ev:data.ev,mime:c.mime,b64:await blobB64(c.blob),t0:+t0.toFixed(3),t1:+t1.toFixed(3),vw:v.videoWidth,vh:v.videoHeight,cw:c.cw,ch:c.ch,crop:c.crop,ver:FB_VER,agree:true,age14:true};
+  const r=await fetch(CLIP_URL,{method:'POST',body:JSON.stringify(q)});const j=await r.json().catch(()=>({}));
+  if(!j.ok)throw new Error('clip '+(j.err||r.status));
+  const sent=store.get('pec.sent',[]);sent.unshift({id:anaId,code,ev:data.ev,at:Date.now(),name:String(curFile?.name||'').slice(0,40)});store.set('pec.sent',sent.slice(0,200));
+  clipSent=anaId;return anaId;
+}
+async function sendDoc(P,kind){
+  const body={fields:{ev:{stringValue:P.ev},ver:{stringValue:P.ver},at:{timestampValue:new Date().toISOString()},fps:{doubleValue:P.fps},
+    auto:{stringValue:JSON.stringify(P.auto)},fix:{stringValue:JSON.stringify(P.fix)},fr:{stringValue:JSON.stringify(P.fr)},
+    ref:{stringValue:anaId||''},kind:{stringValue:kind},clip:{booleanValue:!!clipSent}}};
+  if(body.fields.fr.stringValue.length>900000)throw new Error('big');
+  const r=await fetch(`${FB_BASE}/projects/${encodeURIComponent(FB.projectId)}/databases/(default)/documents/feedback?documentId=${crypto.randomUUID()}&key=${encodeURIComponent(FB.apiKey)}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error('fb '+r.status);
+}
+// with the opt-in: every finished analysis, in the background
+async function autoShare(){
+  if(!$('shareOn').checked||!$('age14').checked||!(fbReady()||CLIP_URL))return;
+  if(location.hash==='#debug'&&!window.__shareTest)return;
+  const id=anaId;
+  try{if(CLIP_URL)await sendClip();if(id!==anaId)return;if(fbReady()){const P=fbPayload();P.fix={keys:{},val:null,memo:''};await sendDoc(P,'auto')}
+    if(id===anaId)st($('st').textContent.replace(/ 분석 개선용 데이터를 보냈어요\.$/,'')+' 분석 개선용 데이터를 보냈어요.')}
+  catch(e){console.log('share',e.message)}
+}
 $('fbSend').addEventListener('click',async()=>{
-  if(!data)return;const P=fbPayload(),S=$('fbSt');
+  if(!data)return;const P=fbPayload(),S=$('fbSt'),withClip=$('fbClip').checked;
   if(!Object.keys(P.fix.keys).length&&P.fix.val==null&&!P.fix.memo){S.textContent='고친 장면이나 실제 값, 설명 중 하나는 있어야 해요.';return}
   if(!$('fbOk').checked){S.textContent='보내기 전에 동의에 체크해 주세요.';return}
-  if(!(FB.projectId&&FB.apiKey)){console.log('FB',JSON.stringify(P).length,'bytes');S.textContent='아직 수집 저장소가 연결되지 않았어요.';return}
-  const body={fields:{ev:{stringValue:P.ev},ver:{stringValue:P.ver},at:{timestampValue:new Date().toISOString()},fps:{doubleValue:P.fps},
-    auto:{stringValue:JSON.stringify(P.auto)},fix:{stringValue:JSON.stringify(P.fix)},fr:{stringValue:JSON.stringify(P.fr)}}};
-  if(body.fields.fr.stringValue.length>900000){S.textContent='영상 구간이 너무 길어서 보낼 수 없어요. 동작 부분만 잘라서 다시 분석해 주세요.';return}
-  $('fbSend').disabled=true;S.textContent='보내는 중…';
+  if(!fbReady()){console.log('FB',JSON.stringify(P).length,'bytes');S.textContent='아직 수집 저장소가 연결되지 않았어요.';return}
+  if(JSON.stringify(P.fr).length>900000){S.textContent='영상 구간이 너무 길어서 보낼 수 없어요. 동작 부분만 잘라서 다시 분석해 주세요.';return}
+  $('fbSend').disabled=true;
   try{
-    const r=await fetch(`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FB.projectId)}/databases/(default)/documents/feedback?key=${encodeURIComponent(FB.apiKey)}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
-    if(!r.ok)throw new Error(r.status);
-    S.textContent='고마워요! 보내 주신 내용은 매주 분석 규칙을 점검할 때 쓰여요.';
-  }catch(e){S.textContent='보내지 못했어요. 잠시 뒤 다시 눌러 주세요.';$('fbSend').disabled=false;return}
+    let clipNote='';
+    if(withClip&&CLIP_URL){S.textContent='동작 구간 영상을 준비하는 중… (몇 초 걸려요)';try{if(await sendClip())clipNote=' 영상 삭제는 개인정보 처리방침 페이지에서 언제든 할 수 있어요.'}catch(e){console.log('clip',e.message);clipNote=' 영상은 보내지 못했어요.'}}
+    S.textContent='보내는 중…';await sendDoc(P,'fix');
+    S.textContent='고마워요! 보내 주신 내용은 매주 분석 규칙을 점검할 때 쓰여요.'+clipNote;
+  }catch(e){S.textContent='보내지 못했어요. 잠시 뒤 다시 눌러 주세요.';$('fbSend').disabled=false}
 });
 $('keys').addEventListener('click',e=>{const f=e.target.closest('figure');if(!f)return;const k=keyBlobs[+f.dataset.j];v.pause();v.currentTime=data.fr[k.i].t;$('stage').scrollIntoView({block:'center'})});
 
