@@ -804,6 +804,7 @@ function series(fr){
   s.t=fr.map(f=>f.t);s.n=fr.length;
   return s;
 }
+const H_GUESS=172;
 function scale(s){
   const h=+$('h').value;
   const n=s.n,early=Math.max(5,Math.floor(n*.25));
@@ -813,8 +814,10 @@ function scale(s){
   const seg=s.seg.filter(Number.isFinite).sort((a,b)=>a-b);
   const segPx=seg.length?seg[Math.floor(seg.length*.85)]:NaN;
   const bodyPx=segPx/.78;
-  const cmPx=h>=120&&h<=220&&segPx>0?h*.78/segPx:NaN;
-  return {bodyPx,cmPx,h,early,segPx};
+  // no height typed in: guess with a typical height so a record still comes out (and say so)
+  const hOk=h>=120&&h<=220,hUse=hOk?h:H_GUESS;
+  const cmPx=segPx>0?hUse*.78/segPx:NaN;
+  return {bodyPx,cmPx,h,hGuess:!hOk,early,segPx};
 }
 // The ball itself. The hands blur as they whip the ball away, so the pose alone can put the
 // release a frame or two off. A medicine ball is one solid colour: learn that colour while the ball
@@ -1010,7 +1013,7 @@ function anJump(r){
     // how far the heels reach ahead of the hips at touchdown, in leg lengths
     const legPx=(sc.segPx||sc.bodyPx*.78)*.63;
     r.num.reach=(landX-s.hipX[li])*dir/legPx;r.num.li=li;
-    const how=cal?(cal.src==='mat'?'제멀판 눈금으로 맞춘 기준으로 잰 값이에요.':'실제 기록으로 맞춘 기준으로 잰 값이에요. 같은 자리, 같은 거리에서 찍으면 계속 맞아요.'):'키로 크기를 짐작한 값이라 오차가 커요. 아래에서 실제 기록이나 제멀판 눈금으로 맞추면 정확해져요.';
+    const how=cal?(cal.src==='mat'?'제멀판 눈금으로 맞춘 기준으로 잰 값이에요.':'실제 기록으로 맞춘 기준으로 잰 값이에요. 같은 자리, 같은 거리에서 찍으면 계속 맞아요.'):sc.hGuess?`키를 안 넣어서 보통 키(${H_GUESS}cm)로 짐작한 값이라 오차가 커요. 위에 키를 넣거나, 아래에서 실제 기록이나 제멀판 눈금으로 맞추면 정확해져요.`:'키로 크기를 짐작한 값이라 오차가 커요. 아래에서 실제 기록이나 제멀판 눈금으로 맞추면 정확해져요.';
     r.main={lab:cal?'추정 기록':'추정 기록 (보정 전)',val:r0(dist),unit:'cm',cav:Number.isFinite(dist)?how:(cal||sc.cmPx?'발 위치를 잡지 못해 거리를 계산하지 못했어요':'키를 넣거나, 아래에서 실제 기록이나 제멀판 눈금으로 기준을 맞추면 거리를 재요')};
     r.extra={거리_cm:r0(dist),착지후_엉덩이가_발뒤꿈치보다_뒤:back};
     M.push(['도약 각도',r0(toAng),'°','발이 떨어진 직후 엉덩이 궤적'],
@@ -1311,10 +1314,13 @@ function calUI(){
   $('calNow').textContent=c?(c.src==='mat'?'제멀판 눈금 기준이 저장돼 있어요.':'실제 기록 기준이 저장돼 있어요.'):'';
   $('calDel').classList.toggle('hidden',!c);
 }
-function recalc(){if(!data)return;data=analyze(data.fr);showResults(true)}
+function recalc(){if(!data)return;const bl=data.ball;if(bl?.rel!=null)RELFIX={i:bl.rel,ang:bl.ang};try{data=analyze(data.fr)}finally{RELFIX=null}if(bl)data.ball=bl;showResults(true)}
+// height typed in after the analysis: the record is worked out again right away
+$('h').addEventListener('change',()=>{if(data&&!busyRun){saveProf();recalc()}});
 $('calRec').addEventListener('click',()=>{
   const cm=parseFloat($('calCm').value);
-  if(!data?.dxPx||!(cm>50&&cm<400)){$('calMsg').textContent='실제 기록을 cm로 넣어 주세요 (예: 302).';return}
+  if(!(cm>50&&cm<400)){$('calMsg').textContent='실제 기록을 cm로 넣어 주세요 (예: 302).';return}
+  if(!(data?.dxPx>0)){$('calMsg').textContent='착지한 발 위치를 찾지 못해서 기준을 맞출 수 없어요. 출발부터 착지까지 발이 화면에 다 나오게 옆에서 찍어 주세요.';return}
   setCal(cm/data.dxPx,'rec');$('calMsg').textContent='맞췄어요. 같은 자리에서 찍은 다음 영상부터 이 기준을 써요.';recalc();
 });
 $('calDel').addEventListener('click',()=>{store.set('pec.cal',null);$('calMsg').textContent='기준을 지웠어요.';calUI();recalc()});
