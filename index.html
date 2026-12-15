@@ -1404,6 +1404,22 @@ function prep3(){
       for(let i=0;i<n;i++){const o={};for(const key in P[i])o[key]=rot(P[i][key]);P[i]=o}
     }
   }
+  // Facing. None of these tests turns the body round: the feet stay pointing one way. The hip line
+  // the turn is read from points almost straight into the screen in a side view, where depth is
+  // the model's weakest guess, so its direction wobbles from frame to frame and the mannequin
+  // seemed to swivel. Every frame is turned about the vertical to the clip's average facing;
+  // twisting of the shoulders against the hips is kept.
+  if(d.ev!=='su'){
+    let ax=0,az=0;const yaw=P.map(J=>{const h=[J.Lhip[0]-J.Rhip[0],J.Lhip[2]-J.Rhip[2]],L=Math.hypot(h[0],h[1]);if(L<1e-3)return null;ax+=h[0]/L;az+=h[1]/L;return Math.atan2(h[1],h[0])});
+    const tgt=Math.atan2(az,ax);
+    for(let i=0;i<n;i++){
+      if(yaw[i]==null)continue;let da=yaw[i]-tgt;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
+      const cs=Math.cos(da),sn=Math.sin(da),o={};
+      // rotate by -da about y: x' = x cos + z sin, z' = -x sin + z cos
+      for(const key in P[i]){const q=P[i][key];o[key]=[q[0]*cs+q[2]*sn,q[1],-q[0]*sn+q[2]*cs]}
+      P[i]=o;
+    }
+  }
   const FOOT_R=.045;
   const air=jump?d.vis?.air:null,inAir=i=>!!air&&i>air[0]&&i<air[1];
   // Standing on the floor, a shin never lies flatter than ~60° from upright (deepest squat, heels up).
