@@ -480,9 +480,12 @@ function actionWindow(fr,t0,t1){
     // the jump is where the hips travel forward fastest
     const ref=med(ok.map(torsoPx))||1,W=v.videoWidth;
     const hx=ok.map(f=>(f.p[23].x+f.p[24].x)/2*W/ref);
-    const sp=hx.map((x,i)=>i?Math.abs(x-hx[i-1])/((ok[i].t-ok[i-1].t)||.1):0);
-    c=argmax(sp,1,sp.length);
-    return c<0?null:[Math.max(t0,ok[c].t-2.2),Math.min(t1,ok[c].t+1.0)];
+    // the jump = the 0.7 s stretch in which the hips travel furthest (one jerky sample, such as an
+    // arm swing confusing the pose, cannot win this)
+    let best=-1,bi=-1;
+    for(let i=0;i<ok.length;i++){let j=i;while(j+1<ok.length&&ok[j+1].t<=ok[i].t+.7)j++;const d=Math.abs(hx[j]-hx[i]);if(j>i&&d>best){best=d;bi=i}}
+    c=bi;
+    return c<0?null:[Math.max(t0,ok[c].t-2.0),Math.min(t1,ok[c].t+1.4)];
   }
   if(ev==='sj'){
     const hy=smooth(ok.map(f=>(f.p[23].y+f.p[24].y)/2));c=argmin(hy,0,hy.length);
@@ -602,6 +605,7 @@ function series(fr){
     shA:A(S.hip,S.sh,S.el),
     knee2:A(O.hip,O.kn,O.an),
     // at takeoff the near leg moves in the camera's plane, where the 2D angle is steadier than 3D
+    nhX:g(p=>p(S.hip).x),nhY:g(p=>p(S.hip).y),nkX:g(p=>p(S.kn).x),nkY:g(p=>p(S.kn).y),naX:g(p=>p(S.an).x),naY:g(p=>p(S.an).y),nsX:g(p=>p(S.sh).x),nsY:g(p=>p(S.sh).y),
     knee2d:g(p=>ang(p(S.hip),p(S.kn),p(S.an))),hip2d:g(p=>ang(p(S.sh),p(S.hip),p(S.kn))),
     ankY:g(p=>Math.max(p(27).y,p(28).y)),
     hipX:g(p=>mid(p(23),p(24)).x),hipY:g(p=>mid(p(23),p(24)).y),
@@ -765,6 +769,7 @@ function anJump(r){
       ['착지 무릎 각도(최소)',r0(s.knee[lm]),'°','']);
   }
   M.unshift(['준비 자세 무릎 각도',r0(s.knee[cr]),'°','가장 깊이 앉았을 때'],
+    ['도약 순간 몸 각도',r0(Math.atan2(s.naY[to]-s.nsY[to],(s.nsX[to]-s.naX[to])*dir)*180/Math.PI),'°','발목→어깨 선, 학원 모범 약 45°'],
     ['준비 자세 엉덩이 각도',r0(s.hipA[cr]),'°','상체를 숙인 정도'],
     ['도약 순간 무릎 각도',r0(pkAround(s.knee2d,to)),'°','180°에 가까울수록 다 폄'],
     ['도약 순간 상체 기울기',r0(trunk(to)),'°','앞으로 숙인 각도'],
@@ -774,6 +779,22 @@ function anJump(r){
     ['밀어내기 시간',r0((s.t[to]-s.t[cr])*1000),'ms','가장 낮은 자세 → 발 떨어짐']);
   r.mets=M;
     Object.assign(r.num,{crouchKnee:s.knee[cr],toKnee:pkAround(s.knee2d,to),trunk:trunk(to),shA:s.shA[to],armLead,prop:(s.t[to]-s.t[cr])*1000,toAng,landKnee:s.knee[lm],back});
+  // Arm swing vs leg drive (Yokozawa et al. 2016): the better jumper's arm drive peaked 0.15-0.10 s
+  // before toe-off, together with knee extension; the weaker one's at 0.25-0.20 s, before it.
+  {let bi=-1,bv=-Infinity;for(let i=Math.max(1,cr-Math.round(.4*fps));i<=Math.min(n-2,to+2);i++){const v=(s.shA[i+1]-s.shA[i-1])/((s.t[i+1]-s.t[i-1])||1);if(v>bv){bv=v;bi=i}}
+   r.num.armPeak=bi>=0?(s.t[bi]-s.t[to])*1000:NaN;r.num.armPeakI=bi}
+  // knees bending forward instead of down (shank lengths), chest lifted at the bottom (2D hip angle)
+  {const shank=med(s.nkY.slice(0,e).map((y,i)=>Math.hypot(s.nkX[i]-s.naX[i],y-s.naY[i])))||1;
+   r.num.kneeFwd=(s.nkX[cr]-med(s.nkX.slice(0,e)))*dir/shank;r.num.crHip=s.hip2d[cr]}
+  // body line ankle -> shoulder at toe-off, degrees above the floor (academy model: about 45)
+  r.num.bodyAng=Math.atan2(s.naY[to]-s.nsY[to],(s.nsX[to]-s.naX[to])*dir)*180/Math.PI;
+  // thighs at the highest tuck: angle of hip -> knee to the floor; 0 = parallel to the floor. Only
+  // frames with the knee ahead of the hip count (a trailing leg right after toe-off is not a tuck).
+  {let bi=-1,bv=Infinity;for(let i=to;i<la;i++){const fx=(s.nkX[i]-s.nhX[i])*dir;if(!(fx>0))continue;const a=Math.abs(Math.atan2(s.nkY[i]-s.nhY[i],fx)*180/Math.PI);if(a<bv){bv=a;bi=i}}
+   r.num.thigh=bv;r.num.thighI=bi}
+  r.num.armLand=s.shA[la];
+  if(Number.isFinite(r.num.armPeak))r.mets.push(['팔 스윙 가장 빠른 순간',(r.num.armPeak>0?'+':'')+r0(r.num.armPeak),'ms','발이 떨어지는 순간 기준. 잘 뛰는 선수는 -150~-100ms']);
+  if(r.ev==='lj'&&Number.isFinite(r.num.thigh))r.mets.push(['공중 허벅지 각도(최소)',r0(r.num.thigh),'°','0°면 지면과 수평']);
   // pause at the bottom: how long the knee stays within 6 degrees of its deepest bend
   {let a=cr,b=cr;while(a>0&&s.knee[a-1]<s.knee[cr]+6)a--;while(b<to&&s.knee[b+1]<s.knee[cr]+6)b++;r.num.pause=(s.t[b]-s.t[a])*1000}
   r.num.toHip=pkAround(s.hip2d,to);
@@ -1209,6 +1230,9 @@ const DR={
  angle:'낮은 허들(30cm) 넘어 멀리뛰기 3세트 × 5회: 위로 튀어 오르는 각도 만들기',
  land:'착지 고정 연습 3세트 × 6회: 착지 후 2초 멈추기, 무릎·엉덩이 같이 굽히기',
  fwd:'착지 직후 팔을 앞으로 던지기 + 상체 숙이기 3세트 × 5회',
+ sync:'팔-무릎 박자 맞추기: 팔을 뒤로 뺀 채 앉았다가 "하나"에 팔과 무릎을 동시에 펴며 점프 3세트 × 6회 (처음엔 제자리 수직으로, 익숙해지면 앞으로)',
+ hinge:'벽 힙힌지: 벽에서 한 발 떨어져 엉덩이로 벽 터치, 가슴은 무릎 위로 10회 × 3세트 후 바로 제멀 2회',
+ armAir:'착지 팔 연습: 매트 위에서 뛰고 착지 순간 두 손으로 무릎 앞 바닥 치기 3세트 × 5회',
  reach:'매트 위 선 넘기기: 평소 기록보다 20cm 앞에 테이프를 붙이고 뒤꿈치로 넘기는 연습 3세트 × 5회',
  tuck:'제자리 턱 점프 3세트 × 8회: 무릎을 가슴까지 당겼다가 착지 전에 뻗기',
  quick:'반동 빠르게 하기: 앉았다 0.3초 안에 뛰는 연속 점프 3세트 × 6회',
@@ -1222,13 +1246,21 @@ const DR={
  top:'팔꿈치로 무릎 터치까지 올라오기 15회 × 3세트'};
 // Evidence behind the jump checks (searched 2026-12-14). Thresholds without a study number are
 // coaching rules of thumb and are labelled as such in the UI.
+// Evidence behind the jump checks, read in full on 2026-12-15 unless marked. Thresholds without a
+// study number come from coaching material and are labelled as such in the UI.
 const SRC={
- arm:'Ashby & Heegaard 2002 (J Biomech): 팔을 쓰면 평균 21.2% 더 멀리 뜀, 팔을 묶으면 도약 직전 몸이 뒤로 도는 힘이 생김',
- cm:'일본 체육학 연구 2016: 반동 지표가 기록과 강한 상관(r=0.836)',
- ang:'Wakai & Linthorne 2005: 선수들이 고르는 도약 각도 31~39°, 계산상 최적 19~27°. 차이로 잃는 거리는 작음',
- land:'2022 연구(20명): 착지 구간 이동 거리와 기록 상관 r=0.63. 기록은 출발선에서 가장 가까운 자국까지',
- reach:'Human Kinetics 코칭 자료: 뒤로 넘어지지 않는 선에서 발을 최대한 몸 앞으로',
- knee:'체대입시 지도 자료: 다리를 뻗기 전에 무릎을 몸 쪽으로 당기기',
+ arm:'Ashby & Heegaard 2002 (J Biomech, 초록): 팔을 쓰면 평균 21.2% 더 멀리 뜀(1.72→2.09m). Huang & Tang (ISBS): 팔을 묶으면 2.31→1.94m, 수평 속도 3.49→3.09m/s',
+ sync:'Yokozawa 외 2016 (체육학연구 61권, 立幅跳): 잘 뛴 선수는 발 떨어지기 0.15~0.10초 전, 무릎을 펼 때 팔을 휘둘렀고, 못 뛴 선수는 0.25~0.20초 전, 무릎 펴기 전에 휘둘러 힘을 못 보탬',
+ cm:'Yokozawa 외 2016: 반동 지표가 기록과 r=0.836. 무릎 펴기 시작은 발 떨어지기 0.20±0.05초 전, 그때 무릎 93.5±7.4°',
+ ang:'Wakai & Linthorne 2005 (검색 요약): 선수들이 고르는 도약 각도 31~39°, 계산상 최적 19~27°. 차이로 잃는 거리는 작음',
+ land:'Wilson & Brown (ISBS): 착지 때 뒤꿈치가 몸 중심보다 앞에 놓인 거리가 실력 단계를 가장 잘 구분. 기록은 출발선에서 가장 가까운 자국까지',
+ reach:'Wilson & Brown (ISBS): 착지 때 뒤꿈치가 몸 중심보다 앞에 놓인 거리가 실력 단계를 가장 잘 구분. Human Kinetics: 넘어지지 않는 선에서 발을 최대한 앞으로',
+ armAir:'Cheng 외 (ISBS 시뮬레이션): 공중에서 팔을 뒤로 내리는 힘이 하체를 앞으로 보내 거리를 늘림(지나치면 착지 실패). yes스포츠 아카데미: 위팔이 귀보다 위면 몸이 바로 밑으로 떨어짐',
+ tuck:'yes스포츠 아카데미 정자세 분석: 발이 떨어지자마자 무릎을 가슴으로 당겨 허벅지가 지면과 수평이 되어야 함',
+ body:'yes스포츠 아카데미 정자세 분석: 제대로 도약하면 발이 떨어질 때 몸이 약 45°로 쭉 펴짐',
+ crouch:'yes스포츠 아카데미 정자세 분석: 무릎은 거의 수직으로 내려가고, 다 앉았을 때 가슴과 무릎 사이 약 20cm. 상체가 들리면 공중에서 배가 젖혀짐',
+ cue:'Becker 외 2022 (PMC9508286): 몸이 아니라 바깥 목표(키 2배 거리의 콘)에 집중하라는 말이 도약과 착지 거리를 늘림',
+ depth:'Yokozawa 외 2016: 무릎 펴기 시작 때 무릎 93.5±7.4°. Cheng & Chen 2005 (ISBS 논문 인용): 아주 낮은 자세가 아니면 출발 자세에 따른 거리 차이는 작음',
  rule:'현장 지도 기준(연구 수치 아님)'};
 function rules(){
   const n=data.num||{},e=data.ev,good=[],fix=[],I=n.i||{};
@@ -1238,18 +1270,22 @@ function rules(){
   const ok=Number.isFinite;
   if(e==='lj'||e==='sj'){
     F(ok(n.lossCm)&&n.lossCm>=8,{pri:100+n.lossCm,i:n.lossI,msg:`착지 후 뒤로 짚어서 기록이 약 ${r0(n.lossCm)}cm 깎였어요`,why:'뒤꿈치는 멀리 떨어졌는데 손이나 엉덩이가 그 뒤에 닿았어요. 기록은 출발선에 가장 가까운 자국으로 재요.',cue:'"닿는 순간 코를 무릎 앞으로!"',dr:'fwd',src:SRC.land});
-    F(ok(n.armLead)&&n.armLead>150,{pri:60,i:I.to,msg:`팔이 늦어요: 발이 떨어지고 ${r0(n.armLead)}ms 뒤에야 팔이 가장 높아요`,why:'팔은 발이 바닥을 밀고 있을 때 올라가야 그 힘이 몸으로 전달돼요. 떨어진 뒤에 올리면 공중에서 헛스윙이에요.',cue:'"팔이 먼저, 발은 나중!"',dr:'arm',src:SRC.arm});
-    F(ok(n.armLead)&&n.armLead<-200,{pri:55,i:I.arm,msg:`팔이 너무 일찍 멈춰요: 도약 ${r0(-n.armLead)}ms 전에 이미 최고점`,why:'팔이 먼저 멈추면 도약 직전에 몸을 뒤로 돌리는 힘이 생겨요. 팔 스윙은 발이 떨어질 때까지 이어져야 해요.',cue:'"팔을 던지듯 끝까지 뻗어!"',dr:'arm',src:SRC.arm});
+    F(ok(n.armLead)&&n.armLead>150,{pri:60,i:I.to,msg:`팔이 늦어요: 발이 떨어지고 ${r0(n.armLead)}ms 뒤에야 팔이 가장 높아요`,why:'팔은 발이 바닥을 밀고 있을 때 올라가야 그 힘이 몸으로 전달돼요. 떨어진 뒤에 올리면 공중에서 헛스윙이에요.',cue:'"팔이랑 무릎을 한 박자에, 쾅!"',dr:'sync',src:SRC.sync});
+    F(ok(n.armPeak)&&n.armPeak<-220,{pri:58,i:n.armPeakI,msg:`팔을 너무 일찍 휘둘러요: 발이 떨어지기 ${r0(-n.armPeak)}ms 전에 팔이 가장 빨라요`,why:'팔은 무릎을 펴는 순간(발 떨어지기 0.15~0.10초 전)에 같이 휘둘러야 힘이 합쳐져요. 먼저 휘두르면 무릎 펴는 힘에 보탬이 안 돼요. 0.1초 차이라 눈으로는 거의 안 보여요.',cue:'"팔이랑 무릎을 한 박자에, 쾅!"',dr:'sync',src:SRC.sync});
+    F(ok(n.armLead)&&n.armLead<-200&&!(n.armPeak<-220),{pri:50,i:I.arm,msg:`팔이 너무 일찍 멈춰요: 도약 ${r0(-n.armLead)}ms 전에 이미 최고점`,why:'팔이 먼저 멈추면 도약 직전에 몸을 뒤로 돌리는 힘이 생겨요. 팔 스윙은 발이 떨어질 때까지 이어져야 해요.',cue:'"팔을 앞 45° 위로 던져 버린다!"',dr:'arm',src:SRC.arm});
     F(ok(n.shA)&&n.shA<90,{pri:45,i:I.to,msg:`도약할 때 팔이 덜 올라가요 (어깨 ${r0(n.shA)}°)`,why:'팔 스윙이 작으면 팔로 얻는 추진력이 작아요.',cue:'"귀 옆까지 팔 올리기"',dr:'arm',src:SRC.arm});
-    F(ok(n.toKnee)&&n.toKnee<150,{pri:50,i:I.to,msg:`발이 떨어질 때 무릎이 덜 펴져요 (${r0(n.toKnee)}°)`,why:'다 밀기 전에 떠 버려서 마지막 힘이 새어 나가요. 빠른 동작이라 눈으로는 잘 안 보여요.',cue:'"발끝으로 땅을 끝까지 밀어!"',dr:'ext',src:SRC.rule});
+    F(ok(n.toKnee)&&n.toKnee<150,{pri:50,i:I.to,msg:`발이 떨어질 때 무릎이 덜 펴져요 (${r0(n.toKnee)}°)`,why:'다 밀기 전에 떠 버려서 마지막 힘이 새어 나가요. 빠른 동작이라 눈으로는 잘 안 보여요.',cue:'"바닥을 뒤로 밀어 던진다!"',dr:'ext',src:SRC.rule});
     F(ok(n.toHip)&&n.toHip<150,{pri:40,i:I.to,msg:`발이 떨어질 때 엉덩이가 덜 펴져요 (${r0(n.toHip)}°)`,why:'엉덩이를 다 펴지 못하면 몸이 접힌 채로 떠서 멀리 못 나가요.',cue:'"엉덩이를 앞으로 밀어 넣어!"',dr:'ext',src:SRC.rule});
-    F(ok(n.pause)&&n.pause>150,{pri:42,i:I.cr,msg:`가장 낮은 자세에서 ${r0(n.pause)}ms 멈칫해요`,why:'내려갔다가 바로 튀어야 근육의 탄성을 써요. 멈추면 그 탄력이 사라져요.',cue:'"앉자마자 튀어!"',dr:'quick',src:SRC.cm});
+    F(ok(n.pause)&&n.pause>150,{pri:42,i:I.cr,msg:`가장 낮은 자세에서 ${r0(n.pause)}ms 멈칫해요`,why:'내려갔다가 바로 튀어야 근육의 탄성을 써요. 멈추면 그 탄력이 사라져요.',cue:'"내려가자마자 콘까지 튀어!"',dr:'quick',src:SRC.cm});
+    F(ok(n.crHip)&&n.crHip>105&&e==='lj',{pri:34,i:I.cr,msg:`앉을 때 상체가 들려 있어요 (엉덩이 각도 ${r0(n.crHip)}°)`,why:'가장 낮게 앉았을 때 가슴이 무릎 가까이(약 20cm) 와야 해요. 상체가 들리면 공중에서 배가 젖혀지고 다리 당길 공간이 없어져요.',cue:'"가슴으로 무릎을 덮어!"',dr:'hinge',src:SRC.crouch});
     F(ok(n.crouchKnee)&&n.crouchKnee>130,{pri:35,i:I.cr,msg:`반동이 얕아요 (준비 자세 무릎 ${r0(n.crouchKnee)}°)`,why:'다리로 밀어낼 거리가 짧아서 힘을 다 못 써요.',cue:'"엉덩이를 뒤로 빼면서 앉기"',dr:'depth',src:SRC.cm});
-    F(ok(n.crouchKnee)&&n.crouchKnee<75,{pri:30,i:I.cr,msg:`너무 깊이 앉아요 (무릎 ${r0(n.crouchKnee)}°)`,why:'깊게 앉을수록 올라오는 데 시간이 걸려 탄력이 줄어요.',cue:'"반만 앉고 빠르게"',dr:'shallow',src:SRC.rule});
+    F(ok(n.crouchKnee)&&n.crouchKnee<68,{pri:24,i:I.cr,msg:`아주 깊이 앉아요 (무릎 ${r0(n.crouchKnee)}°)`,why:'너무 낮게 앉으면 올라오는 데 시간이 걸려 탄력이 줄어요. 연구에서 잘 뛰는 선수들은 무릎 90° 안팎에서 펴기 시작했어요.',cue:'"반만 앉고 콘까지 튀어!"',dr:'shallow',src:SRC.depth});
   }
   if(e==='lj'){
-    F(ok(n.reach)&&n.reach<.35&&!(n.lossCm>=8),{pri:38,i:n.li,msg:`착지할 때 발을 덜 내밀어요 (엉덩이보다 다리 길이의 ${r0(n.reach*100)}% 앞)`,why:'발은 공중에서 앞으로 뻗을수록 자국이 멀리 찍혀요. 대신 너무 뻗으면 뒤로 넘어가니 균형이 맞는 데까지만요.',cue:'"착지 직전 발뒤꿈치를 앞으로 차기"',dr:'reach',src:SRC.reach});
-    F(ok(n.tuck)&&n.tuck>125,{pri:28,i:n.tuckI,msg:`공중에서 무릎을 덜 당겨요 (엉덩이 각도 최소 ${r0(n.tuck)}°)`,why:'무릎을 가슴 쪽으로 당겨야 발이 늦게 떨어지고 착지 때 앞으로 뻗을 여유가 생겨요.',cue:'"최고점에서 무릎을 가슴으로"',dr:'tuck',src:SRC.knee});
+    F(ok(n.reach)&&n.reach<.35&&!(n.lossCm>=8),{pri:38,i:n.li,msg:`착지할 때 발을 덜 내밀어요 (엉덩이보다 다리 길이의 ${r0(n.reach*100)}% 앞)`,why:'발은 공중에서 앞으로 뻗을수록 자국이 멀리 찍혀요. 대신 너무 뻗으면 뒤로 넘어가니 균형이 맞는 데까지만요.',cue:'"뒤꿈치로 앞 테이프를 넘겨!"',dr:'reach',src:SRC.reach});
+    F(ok(n.thigh)&&n.thigh>30,{pri:32,i:n.thighI,msg:`공중에서 무릎을 덜 당겨요 (허벅지가 지면과 ${r0(n.thigh)}° 기울어 있음)`,why:'발이 떨어지자마자 무릎을 가슴으로 당겨 허벅지가 지면과 수평이 돼야 착지 때 다리를 앞으로 뻗을 공간이 생겨요.',cue:'"무릎으로 앞 콘을 찬다!"',dr:'tuck',src:SRC.tuck});
+    F(ok(n.armLand)&&n.armLand>150,{pri:26,i:I.la,msg:`착지할 때까지 팔이 머리 위에 있어요 (어깨 ${r0(n.armLand)}°)`,why:'공중 후반에 팔을 앞아래로 내려야 그 반동으로 다리가 앞으로 나가요. 팔이 귀 위에 남아 있으면 몸이 바로 밑으로 떨어져요.',cue:'"착지 직전 손으로 무릎 앞 바닥을 친다"',dr:'armAir',src:SRC.armAir});
+    F(ok(n.bodyAng)&&(n.bodyAng<28||n.bodyAng>62),{pri:22,i:I.to,msg:n.bodyAng<28?`도약할 때 몸이 너무 누워요 (몸 선 ${r0(n.bodyAng)}°)`:`도약할 때 몸이 너무 서 있어요 (몸 선 ${r0(n.bodyAng)}°)`,why:n.bodyAng<28?'중심이 너무 앞으로 쏠리면 점프가 급하고 짧아져 공중에 있는 시간이 줄어요.':'몸이 서서 뜨면 위로만 힘이 가서 앞으로 덜 나가요.',cue:n.bodyAng<28?'"멀리 보고, 앞 45° 위로!"':'"매트 끝 숫자를 향해 몸을 던져!"',dr:'angle',src:SRC.body});
     F(n.back&&!(n.lossCm>=8),{pri:45,i:I.lm,msg:'착지 후 몸이 뒤로 쏠려요',why:'지금은 버텼지만 조금만 더 뒤로 가면 손이 뒤에 닿아 기록이 깎여요.',cue:'"닿는 순간 팔을 앞으로 던져!"',dr:'fwd',src:SRC.land});
     F(ok(n.toAng)&&n.toAng>48,{pri:20,i:I.to,msg:`위로 높이 떠요 (도약 각도 ${r0(n.toAng)}°)`,why:'높이로 힘이 빠져서 앞으로 가는 속도가 줄어요. 다만 각도 차이로 잃는 거리는 크지 않아요.',cue:'"위가 아니라 2~3m 앞을 보고"',dr:'fwd',src:SRC.ang});
     F(ok(n.landKnee)&&n.landKnee>140,{pri:25,i:I.lm,msg:`착지할 때 무릎을 덜 굽혀요 (${r0(n.landKnee)}°)`,why:'충격을 못 받아내면 뒤로 튕기기 쉬워요.',cue:'"착지 = 스쿼트"',dr:'land',src:SRC.rule});
@@ -1259,6 +1295,7 @@ function rules(){
   if(e==='lj'||e==='sj'){
     G(ok(n.toKnee)&&n.toKnee>=165,`도약 순간 무릎을 거의 다 폈어요 (${r0(n.toKnee)}°)`);
     G(ok(n.armLead)&&n.armLead<=60&&n.armLead>-200,'팔 스윙과 도약 타이밍이 잘 맞아요');
+    G(ok(n.armPeak)&&n.armPeak>=-200&&n.armPeak<=-60,`팔과 무릎 박자가 잘 맞아요 (팔이 발 떨어지기 ${r0(-n.armPeak)}ms 전에 가장 빠름)`);
     G(ok(n.crouchKnee)&&n.crouchKnee>=85&&n.crouchKnee<=125,`반동 깊이가 적당해요 (무릎 ${r0(n.crouchKnee)}°)`);
     G(ok(n.pause)&&n.pause<=80,'앉았다가 멈칫하지 않고 바로 튀어요');
   }
@@ -1280,7 +1317,19 @@ function rules(){
     G(ok(n.bottom)&&n.bottom<=12,'매번 끝까지 누워요');
   }
   fix.sort((x,y)=>(y.pri||0)-(x.pri||0));
-  return {good,fix};
+  // Fine-tuning: inside the acceptable range but away from the reference value. These are the
+  // small things worth chasing once nothing big is wrong.
+  const tune=[];
+  if(e==='lj'){
+    const T=(c,o)=>{if(c)tune.push(o)};
+    T(ok(n.armPeak)&&(n.armPeak>-100||n.armPeak<-150)&&n.armPeak>=-220,{gap:Math.min(Math.abs(n.armPeak+125)/25,4),i:n.armPeakI,msg:n.armPeak>-100?`팔 박자를 조금 앞당겨 보세요: 지금 발 떨어지기 ${r0(-n.armPeak)}ms 전 → 연구 속 잘 뛴 선수는 150~100ms 전`:`팔 박자를 조금 늦춰 보세요: 지금 발 떨어지기 ${r0(-n.armPeak)}ms 전 → 연구 속 잘 뛴 선수는 150~100ms 전`,why:'팔이 가장 빠른 순간이 무릎을 펴는 순간과 겹칠수록 바닥을 미는 힘이 커져요.',cue:'"팔이랑 무릎을 한 박자에, 쾅!"',dr:'sync',src:SRC.sync});
+    T(ok(n.bodyAng)&&Math.abs(n.bodyAng-45)>7&&n.bodyAng>=28&&n.bodyAng<=62,{gap:Math.abs(n.bodyAng-45)/7,i:I.to,msg:`발이 떨어질 때 몸 선이 ${r0(n.bodyAng)}°예요 → 학원 모범 동작은 약 45°`,why:n.bodyAng<45?'몸이 조금 앞으로 누운 채 떠요. 공중에 있는 시간을 조금 더 벌 수 있어요.':'몸이 조금 서서 떠요. 앞으로 가는 힘을 조금 더 실을 수 있어요.',cue:n.bodyAng<45?'"멀리 보고, 앞 45° 위로!"':'"매트 끝 숫자를 향해 몸을 던져!"',dr:'angle',src:SRC.body});
+    T(ok(n.thigh)&&n.thigh>12&&n.thigh<=30,{gap:(n.thigh-12)/8,i:n.thighI,msg:`공중에서 허벅지가 수평까지 ${r0(n.thigh)}° 남았어요`,why:'무릎을 조금 더 가슴으로 당기면 착지 때 다리를 더 앞으로 뻗을 공간이 생겨요.',cue:'"무릎으로 앞 콘을 찬다!"',dr:'tuck',src:SRC.tuck});
+    T(ok(n.reach)&&n.reach>=.35&&n.reach<.6,{gap:(.6-n.reach)/.1,i:n.li,msg:`착지 때 뒤꿈치가 엉덩이보다 다리 길이의 ${r0(n.reach*100)}% 앞이에요 → 더 뻗을 여유가 있어요`,why:'뒤꿈치가 몸 중심보다 앞에 놓인 거리가 실력 차이를 가장 잘 가른다는 연구가 있어요. 뒤로 넘어지지 않는 선까지만요.',cue:'"뒤꿈치로 앞 테이프를 넘겨!"',dr:'reach',src:SRC.reach});
+    T(ok(n.crouchKnee)&&(n.crouchKnee<86||n.crouchKnee>101)&&n.crouchKnee>=68&&n.crouchKnee<=130,{gap:Math.abs(n.crouchKnee-93.5)/7.4/2,i:I.cr,msg:n.crouchKnee<86?`연구 속 선수들보다 깊게 앉아요 (무릎 ${r0(n.crouchKnee)}°, 연구 평균 93.5°)`:`연구 속 선수들보다 얕게 앉아요 (무릎 ${r0(n.crouchKnee)}°, 연구 평균 93.5°)`,why:n.crouchKnee<86?'지금 기록이 좋다면 본인 스타일일 수 있어요. 조금 얕게 앉아 더 빨리 튀는 것도 시험해 볼 만해요.':'조금 더 앉으면 다리로 밀어낼 거리가 늘어요.',cue:n.crouchKnee<86?'"반만 앉고 콘까지 튀어!"':'"엉덩이를 뒤로 빼면서 앉기"',dr:n.crouchKnee<86?'shallow':'depth',src:SRC.cm});
+    tune.sort((x,y)=>y.gap-x.gap);
+  }
+  return {good,fix,tune};
 }
 function seekTo(i){if(!data||!(i>=0))return;v.pause();v.currentTime=data.fr[i].t;$('stage').scrollIntoView({block:'center',behavior:'smooth'})}
 function fixCard(f,big){
@@ -1296,18 +1345,21 @@ function fixCard(f,big){
   return box;
 }
 function basicCoach(){
-  const {good,fix}=rules();const b=$('basic');b.textContent='';
-  const tf=$('topFix');tf.textContent='';tf.classList.toggle('hidden',!fix.length);
+  const {good,fix,tune}=rules();const b=$('basic');b.textContent='';
+  const tf=$('topFix');tf.textContent='';tf.classList.toggle('hidden',!fix.length&&!tune.length);
   if(fix.length){const l=document.createElement('div');l.className='lab';l.textContent='가장 먼저 고칠 점';tf.append(l,fixCard(fix[0],true))}
+  else if(tune.length){const l=document.createElement('div');l.className='lab';l.textContent='큰 문제는 없어요. 기록을 더 늘리려면 이것부터';tf.append(l,fixCard(tune[0],true))}
   const tag=document.createElement('span');tag.className='tag';tag.textContent='기본 코칭';b.appendChild(tag);
   const H=t=>{const h=document.createElement('h3');h.textContent=t;b.appendChild(h)};
   H('고칠 점 (기록에 손해가 큰 순서)');
   if(fix.length)fix.slice(0,3).forEach((f,k)=>b.appendChild(fixCard({...f,msg:`${k+1}. ${f.msg}`},false)));
   else{const p=document.createElement('p');p.textContent='수치상 큰 문제는 보이지 않아요. 같은 조건으로 다시 찍어서 꾸준한지 확인해 보세요.';b.appendChild(p)}
+  if(tune.length){H('더 멀리 가려면 (눈으로는 안 보이는 작은 차이)');tune.slice(0,3).forEach((f,k)=>b.appendChild(fixCard({...f,msg:`${k+1}. ${f.msg}`},false)))}
   H('잘한 점');
   const ul=document.createElement('ul');for(const g of (good.length?good:['뚜렷하게 칭찬할 수치는 아직 없어요. 위 고칠 점부터 하나씩 잡아 봐요.'])){const li=document.createElement('li');li.textContent=g;ul.appendChild(li)}b.appendChild(ul);
-  const drills=[...new Set(fix.slice(0,3).map(f=>f.dr))].filter(k=>DR[k]).map(k=>DR[k]);
+  const drills=[...new Set((fix.length?fix:tune).slice(0,3).map(f=>f.dr))].filter(k=>DR[k]).map(k=>DR[k]);
   if(drills.length){H('이번 주 드릴');const u2=document.createElement('ul');for(const d of drills){const li=document.createElement('li');li.textContent=d;u2.appendChild(li)}b.appendChild(u2)}
+  if(data.ev==='lj'){const t=document.createElement('p');t.className='fw';t.textContent='연습 팁: 키의 2배쯤 되는 거리에 콘이나 테이프를 두고 "저기까지"만 생각하며 뛰어 보세요. 몸 동작보다 바깥 목표에 집중하면 더 멀리 뛴다는 연구가 있어요 (Becker 외 2022).';b.appendChild(t)}
   const p=document.createElement('p');p.className='note';p.textContent='한 번에 하나만 고치세요. 1번이 잡히면 다시 찍어서 다음 걸 봐요. 수치는 측면 영상 추정치라 몇 도, 몇 cm 정도 오차가 있어요.';b.appendChild(p);
 }
 
@@ -1331,7 +1383,7 @@ function brief(){
 세부 측정값:
 ${d.mets.map(([k,v,u,n])=>`- ${k}: ${v}${u}${n?` (${n})`:''}`).join('\n')}
 자동으로 찾은 고칠 점(손해 큰 순서, 각 항목의 근거 포함):
-${(()=>{const f=rules().fix;return f.length?f.map((x,k)=>`${k+1}. ${x.msg} / 이유: ${x.why}${x.i>=0?` / 장면: ${data.fr[x.i].t.toFixed(2)}초`:''}${x.src?` / 근거: ${x.src}`:''}`).join('\n'):'없음'})()}
+${(()=>{const r=rules(),f=[...r.fix,...r.tune.map(x=>({...x,msg:'(작은 차이) '+x.msg}))];return f.length?f.map((x,k)=>`${k+1}. ${x.msg} / 이유: ${x.why}${x.i>=0?` / 장면: ${data.fr[x.i].t.toFixed(2)}초`:''}${x.src?` / 근거: ${x.src}`:''}`).join('\n'):'없음'})()}
 첨부 이미지(순서대로, 파란 선이 분석한 쪽 몸, 숫자는 관절 각도): ${keyBlobs.map(k=>k.n).join(', ')}`;
 }
 const SYS=`당신은 한국 체대입시 실기 전문 선생님입니다. 학생이 보낸 실기 영상을 자세 인식으로 분석한 수치와 핵심 장면 이미지를 보고 코칭하세요.
@@ -1339,7 +1391,7 @@ const SYS=`당신은 한국 체대입시 실기 전문 선생님입니다. 학�
 규칙:
 - '자동으로 찾은 고칠 점' 목록을 출발점으로 삼되, 이미지와 맞지 않으면 바로잡으세요. 순서를 바꿔야 하면 이유를 말하세요.
 - 한 번에 하나를 고치게 하세요. 1순위 하나에 가장 많이 쓰세요.
-- 선생님이 현장에서 쓰는 짧은 한마디(큐)를 하나씩 주세요.
+- 선생님이 현장에서 쓰는 짧은 한마디(큐)를 하나씩 주세요. 큐는 몸 부위보다 바깥 목표를 가리키게 하세요(예: "무릎 펴" 대신 "바닥을 뒤로 밀어 던져", "앞 콘까지"). 바깥 목표에 집중하는 말이 제자리멀리뛰기 거리를 늘린다는 연구가 있어요.
 - 친근한 존댓말, 한국어로.
 - 수치는 측면 2D 영상에서 뽑은 추정치라 오차가 있다는 걸 감안하고, 이미지와 수치가 어긋나면 이미지를 우선하세요.
 - 공식 배점표나 합격선 숫자는 지어내지 마세요. 모르면 말하지 마세요.
