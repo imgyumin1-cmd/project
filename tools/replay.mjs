@@ -1,7 +1,7 @@
 // Re-run the site's analysis on saved joint data, without the video.
 //   node tools/replay.mjs <file.json|dir> ...      payloads sent from the site, or test fixtures
 // Each file is what the site's "분석이 틀렸나요?" card sends: {ev, fps, auto, fix, fr}. Fixtures add
-// {truth:{keys:{name:seconds}, val}, tol:seconds}. A blank video of the same size stands in for the
+// {truth:{keys:{name:seconds}, val, num:{name:true|false|[lo,hi]}}, tol:seconds}. A blank video of the same size stands in for the
 // real one (ball colours are lost, so the medicine-ball release falls back to the hands).
 // Prints, per file, the site's keys then, the keys now, and the corrections or the truth.
 // Exit code 1 if a fixture's truth is missed. Needs ffmpeg and playwright (with its chromium).
@@ -36,6 +36,8 @@ for(const file of files){
   const now=Object.fromEntries(r.keys),then=Object.fromEntries(A.keys||[]),want={...(F.keys||{}),...(P.truth?.keys||{})};
   const tol=P.tol??(2/P.fps+.01);let miss=[];
   for(const [n,t] of Object.entries(want)){const got=now[n];if(!(Math.abs(got-t)<=tol))miss.push(`${n}: ${got??'없음'} (맞는 값 ${t})`)}
+  // truth.num: {name: true|false} must match exactly, {name: [lo, hi]} must fall in the range
+  for(const [k,w] of Object.entries(P.truth?.num||{})){const g=r.num?.[k];if(Array.isArray(w)?!(g>=w[0]&&g<=w[1]):g!==w)miss.push(`${k}: ${g??'없음'} (맞는 값 ${JSON.stringify(w)})`)}
   if(P.truth?.val!=null&&P.truth.valTol!=null&&!(Math.abs(r.main.val-P.truth.val)<=P.truth.valTol))miss.push(`값: ${r.main.val} (맞는 값 ${P.truth.val})`);
   if(P.truth&&miss.length)bad++;
   const row={file:path.basename(file),ev:P.ev,valThen:A.main,valNow:r.main.val,valTrue:P.truth?.val??F.val??null,then,now,want,miss,memo:F.memo||''};out.push(row);

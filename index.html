@@ -454,7 +454,7 @@ button:active:not(:disabled){transform:scale(.97)}
         <div class="v3p"><button type="button" id="p3">재생</button><button type="button" id="km" hidden>공 놓는 순간</button><input type="range" id="s3" min="0" max="1000" value="0" aria-label="3D 재생 위치"><span id="t3">0.00초</span></div>
       </div>
     </div>
-    <p class="note">누구의 영상이든 같은 체형의 마네킹으로 보여 줘요. 관절이 꺾이는 방향만 영상에서 가져와서 자세를 서로 비교하기 쉬워요. 끌어서 돌려 보고, 두 손가락으로 확대할 수 있어요. 카메라 한 대로 깊이를 추정한 3D라 카메라를 향하는 앞뒤 방향은 오차가 클 수 있어요.</p>
+    <p class="note">누구의 영상이든 같은 체형의 마네킹으로 보여 줘요. 관절이 꺾이는 방향만 영상에서 가져와서 자세를 서로 비교하기 쉬워요. 끌어서 돌려 보고, 두 손가락으로 확대할 수 있어요. 카메라 한 대로 깊이를 추정한 3D라 카메라를 향하는 앞뒤 방향은 오차가 클 수 있어요. 바닥은 처음 서 있는 자세로 영상 속 바닥을 3D 평면으로 세운 거예요. 발 밑 고리가 초록색이면 바닥에 닿은 것, 주황색 점선이면 떠 있는 높이예요. 벽판과 제멀판 눈금은 cm예요.</p>
   </section>
   <section class="card sec" id="secCh">
     <h2 id="chTitle">동작 그래프</h2>
@@ -1171,7 +1171,39 @@ function ljPhases(s,sc){
   if(!ok){ljPhases.why=`bad fl${fl.toFixed(2)} climb${climb.toFixed(2)} drop${drop.toFixed(2)} go${go.toFixed(2)}`;return null}
   return {to,la,pk,why:`fl${fl.toFixed(2)} climb${climb.toFixed(2)} go${go.toFixed(2)}`};
 }
-function flight(s,sc){
+// The floor as a plane in 3D, and how high above it the feet are, in cm, on every frame.
+// Standing still at the start the body is plumb, so the line from the ankles to the shoulders in the
+// model's 3D skeleton gives "up" (and with it how far the camera is tipped). Two readings of the
+// feet's height are then combined:
+//  - on the picture: the lowest point of the shoes against the floor line
+//  - from the body: how high the hips are above the floor on the picture, less how far the 3D
+//    skeleton's lowest foot point hangs below the hips. This one still works when the shoes are
+//    hidden (a deep bend seen from behind, the body in front of the feet in a landing squat).
+function floorModel(fr,s,sc,ground){
+  const n=s.n,ok=Number.isFinite,m=Math.max(3,Math.floor(n*.12));
+  const FEET=[27,28,29,30,31,32];
+  const st=[];for(let i=0;i<m;i++)if(fr[i]?.w&&ok(s.hipY[i])&&ok(ground[i]))st.push(i);
+  const clrImg=s.footLow.map((y,i)=>ok(y)&&ok(ground[i])?(ground[i]-y)*sc.cmPx:NaN);
+  const out={clr:clrImg,img:clrImg,mod:null,tilt:NaN,ok:false};
+  if(st.length<3||!(sc.cmPx>0))return out;
+  const mid=(w,a,b,c)=>(w[a][c]+w[b][c])/2;
+  const ax=st.map(i=>{const w=fr[i].w.map(q=>[q.x,q.y,q.z]),v=[0,1,2].map(c=>mid(w,11,12,c)-mid(w,27,28,c)),L=Math.hypot(...v)||1;return v.map(x=>x/L)});
+  let u=[0,1,2].map(c=>med(ax.map(a=>a[c])));{const L=Math.hypot(...u)||1;u=u.map(x=>x/L)}
+  // the model's axes follow the camera (y points down the picture): how far "up" leans from it
+  out.tilt=Math.acos(Math.max(-1,Math.min(1,-u[1])))*180/Math.PI;out.up=u;
+  const drop=fr.map(f=>f?.w?Math.max(...FEET.map(k=>-(f.w[k].x*u[0]+f.w[k].y*u[1]+f.w[k].z*u[2]))):NaN);
+  const d0=med(st.map(i=>drop[i])),pxM=med(st.map(i=>ground[i]-s.hipY[i]))/d0;
+  if(!(d0>.4&&d0<1.4&&pxM>0))return out;
+  const mod=drop.map((d,i)=>ok(d)&&ok(s.hipY[i])&&ok(ground[i])?((ground[i]-s.hipY[i])-d*pxM)*sc.cmPx:NaN);
+  // both agree within a few cm on most frames; where one is missing the other stands alone
+  // a frame where the skeleton folds the feet up to the hips (or above) is the pose flipping, and
+  // one where the two readings are far apart is not trusted either
+  const both=clrImg.map((a,i)=>{if(ok(drop[i])&&drop[i]<.25)return NaN;if(ok(a)&&ok(mod[i]))return Math.abs(a-mod[i])>25?NaN:(a+mod[i])/2;return ok(a)?a:mod[i]});
+  out.clr=both.map((_,i)=>med(both.slice(Math.max(0,i-1),i+2).filter(ok)));
+  out.mod=mod;out.d0=d0;out.ok=true;
+  return out;
+}
+function flight(s,sc,fr){
   const n=s.n,e=Math.max(5,Math.floor(n*.15));
   // Ground line: feet before the jump and after landing. With a wide phone lens the floor is not
   // at the same height across the frame, so blend between the two as the hips travel.
@@ -1205,6 +1237,14 @@ function flight(s,sc){
   // long jump: the first run that carries the hips forward by a good part of the body height is the
   // jump; later ones come from the athlete walking off or the camera turning
   const firstBig=ev==='lj'?runs.find(r=>score(r)>=.35*sc.bodyPx):null;
+  // the floor model checks each candidate: in a real jump the feet clear the floor by a good
+  // margin (a vertical jump lifts them 15 cm and more); a "flight" that never does is the pose
+  // slipping, not a jump
+  const floor=fr?floorModel(fr,s,sc,ground):null;
+  if(ev==='sj'&&floor?.ok&&runs.length>1){
+    const top=r=>Math.max(-Infinity,...floor.clr.slice(r[0],Math.min(n,r[1])).filter(Number.isFinite));
+    const real=runs.filter(r=>top(r)>=8);if(real.length)runs.splice(0,runs.length,...real);
+  }
   if(runs.length){const best=firstBig||runs.reduce((b,r)=>score(r)>score(b)?r:b);[to,la]=best;if(la>=n)la=n-1}
   // edges of a Sargent flight: the feet climb steadily right after leaving the floor and come
   // down steadily into it, so follow that slope out to the normal bar (not the squat's noise)
@@ -1273,13 +1313,13 @@ function flight(s,sc){
   const crossAt=(i,j)=>{const d=s.footLow[j]-s.footLow[i],L=(lim(i)+lim(j))/2;const f=d?Math.max(0,Math.min(1,(L-s.footLow[i])/d)):.5;return t[i]+(t[j]-t[i])*f};
   const tTo=still||kneeHold?(t[to-1]+t[to])/2:est?t[to]:crossAt(to-1,to);
   const tLa=still?(t[la-1]+t[la])/2:est||heelStop||sjLand?t[la]:crossAt(la-1,la);
-  return {base:F.g,thr:thrF,to,la,e,tTo,tLa,est,ground};
+  return {base:F.g,thr:thrF,to,la,e,tTo,tLa,est,ground,floor};
 }
 function anJump(r){
   const {s,sc}=r,n=s.n,lj=r.ev==='lj';
   r.num={};
   const pkAround=(a,i)=>Math.max(...a.slice(Math.max(0,i-2),Math.min(n,i+3)).filter(Number.isFinite));
-  const {to,la,e,base,tTo,tLa,est,ground}=flight(s,sc);r.gl=ground;
+  const {to,la,e,base,tTo,tLa,est,ground,floor}=flight(s,sc,r.fr);r.gl=ground;r.floor=floor;
   const dt=tLa-tTo;
   const dir=Math.sign(s.hipX[la]-s.hipX[0])||1;
   // lowest position = where the hips are lowest before take-off (the knee angle alone can read
@@ -1398,6 +1438,18 @@ function anJump(r){
     // a scene the clip does not reach (it ends at the landing) is left out rather than shown twice
     .filter((k,j,a)=>k.i>=0&&!a.slice(0,j).some(x=>x.i===k.i));
   r.chart={title:'무릎 각도와 엉덩이 높이',lines:[{n:'무릎 각도(°)',a:s.knee,c:'var(--red)'},{n:'엉덩이 높이',a:s.hipY.map(y=>-y),c:'var(--blue)',norm:true}]};
+  // feet above the floor (3D floor model), in cm
+  if(floor?.ok){
+    const c=floor.clr;r.chart.title='무릎 각도와 발 높이 (바닥에서)';r.chart.lines[1]={n:'발 높이 (바닥에서, cm)',a:c,c:'var(--blue)',norm:true,cm:true};
+    let mx=-Infinity,mi=-1;for(let i=to;i<=la;i++)if(Number.isFinite(c[i])&&c[i]>mx){mx=c[i];mi=i}
+    r.num.footTop=mx>0?mx:NaN;r.num.footTopI=mi;r.num.tilt=floor.tilt;
+    // the found take-off and landing, checked against the floor: just before take-off and just
+    // after touchdown the feet must be down, and in between well up
+    // lowest reading in a short stretch (a squat can lift one reading for a frame or two)
+    const near=(i0,i1)=>Math.min(...c.slice(Math.max(0,i0),Math.min(n,i1)).filter(Number.isFinite));
+    r.num.floorCheck=near(to-Math.round(.12*fps),to)<6&&near(la+1,la+1+Math.round(.12*fps))<12&&mx>=(lj?10:8);
+    if(location.hash==='#debug')console.log('PHASES floor',r.num.floorCheck,near(to-Math.round(.12*fps),to)?.toFixed(1),near(la+1,la+1+Math.round(.12*fps))?.toFixed(1),mx.toFixed(1),'tilt',floor.tilt.toFixed(1),c.slice(Math.max(0,to-6),Math.min(n,la+8)).map(x=>Number.isFinite(x)?Math.round(x):'-').join(','));
+  }
   r.marks=[{i:to,n:'도약'},{i:la,n:'착지'}];
   r.vis={traj:true,base,air:[to,la]};
   if(est)r.main.cav+=' 발 위치가 잘 안 보여서 도약과 착지 순간을 엉덩이 움직임으로 추정했어요.';
@@ -1426,10 +1478,13 @@ function jumpMets(r,{cr,to,la,lm,dt,back,lj}){
   if(lj)A('도약 (밀기)','날아가는 몸 각도',n.bodyAng,'°','발이 떨어질 때 발목에서 어깨까지 이은 선이 바닥과 이루는 각도.',{txt:'약 45° (40~50°)',lo:40,hi:50,soft:12,src:'학원'});
   if(lj)A('공중','무릎 당기기 (허벅지 각도)',n.thigh,'°','공중에서 허벅지가 바닥과 이루는 각도. 0°면 허벅지가 바닥과 나란해요 (끝까지 당긴 것).',{txt:'0~12°',lo:0,hi:12,soft:18,src:'학원'});
   A('공중','공중에 떠 있던 시간',sec(dt*1000),'초','발이 떨어져서 다시 닿을 때까지.',null);
+  // (long jump: the feet swing forward fast and blur, so the reading is not shown as a measure)
+  if(!lj)A('공중','발이 바닥에서 뜬 높이',ok(n.footTop)?n.footTop:null,'cm','공중에서 신발 바닥이 바닥에서 가장 높이 떨어진 거리. 영상 속 바닥을 3D로 세우고 잰 값이에요.',null);
   if(lj)A('착지','발 뻗기',ok(n.reach)?n.reach*100:null,'%','착지 때 뒤꿈치가 엉덩이보다 얼마나 앞에 있는지 (다리 길이를 100%로).',{txt:'60% 이상',lo:60,hi:999,soft:25,src:'연구'});
   A('착지','착지 무릎 굽히기',s.knee[lm],'°','착지 후 무릎을 가장 많이 굽혔을 때. 작을수록 충격을 잘 받아낸 거예요.',lj?{txt:'140° 이하',lo:0,hi:140,soft:15,src:'지도'}:{txt:'150° 이하',lo:0,hi:150,soft:15,src:'지도'});
   if(lj){A('착지','착지 후 몸 방향',back?'뒤로 쏠림':'앞으로','','착지하고 나서 엉덩이가 앞으로 가는지, 뒤로 돌아오는지.',{txt:'앞으로',src:'지도',pass:!back});
     A('착지','뒤로 짚어서 깎인 거리',n.lossCm>=8?`약 ${r0(n.lossCm)}`:'0','cm','손이나 엉덩이가 뒤꿈치보다 뒤에 닿으면 그만큼 기록이 줄어요.',{txt:'0cm',src:'지도',pass:!(n.lossCm>=8)})}
+  if(typeof n.floorCheck==='boolean')A('기타','3D 바닥으로 다시 확인',n.floorCheck?'맞음':'확인 필요','','영상 속 바닥을 3D 평면으로 세우고, 찾은 도약 직전과 착지 직후에 발이 정말 바닥에 닿아 있는지, 그 사이에 정말 떠 있는지 다시 봤어요.'+(Number.isFinite(n.tilt)?` 카메라는 약 ${r0(n.tilt)}° 기울어져 있었고, 그만큼 바로잡았어요.`:''),{txt:'맞음',src:'지도',pass:n.floorCheck});
   A('기타','양쪽 무릎 차이',n.sym,'°','도약 직전 양쪽 무릎 각도 차이. 가려진 쪽은 추정이라 참고만 하세요.',{txt:'10° 이하',lo:0,hi:10,soft:10,src:'지도'});
   for(const m of out){const id=m[4];if(!id)continue;
     if('pass' in id){id.st=id.pass?'good':'bad';continue}
@@ -1930,7 +1985,10 @@ function prep3(){
   for(let i=0;i<n;i++){
     const J=P[i];RY[i]=-low(J)+FOOT_R;
     if(inAir(i)){
-      if(d.gl)RY[i]+=Math.max(0,(d.gl[i]-s.footLow[i])*k);
+      // in the air the feet are as high above the floor as the floor model measured
+      const fc=d.floor?.ok?d.floor.clr[i]:NaN;
+      if(ok(fc)&&d.sc.cmPx>0)RY[i]+=Math.max(0,fc/d.sc.cmPx*k);
+      else if(d.gl)RY[i]+=Math.max(0,(d.gl[i]-s.footLow[i])*k);
       RX[i]=hipRx(i)+c;RZ[i]=i?RZ[i-1]:0;A=null;continue;
     }
     gnd[i]=true;
@@ -1951,6 +2009,8 @@ function prep3(){
     return o;
   });
   d.dir3=Math.sign(s.hipX[n-1]-s.hipX[0])||1;
+  // mannequin metres per real metre: the mannequin is one standard size, the props are drawn to it
+  d.q3=d.sc.cmPx>0?k/(d.sc.cmPx/100):1;
 }
 async function init3(){
   if(T)return T;
@@ -2019,8 +2079,14 @@ async function init3(){
     const wall=mk(new THREE.BoxGeometry(3,3.6,.04),new THREE.MeshStandardMaterial({color:0x252b33,roughness:.95}));wall.castShadow=false;wall.receiveShadow=true;
     const mark=mk(new THREE.BoxGeometry(.5,.025,.01),new THREE.MeshBasicMaterial({color:0xff6b6b}));mark.castShadow=false;
     const mat=mk(new THREE.BoxGeometry(1.9,.04,.9),new THREE.MeshStandardMaterial({color:0x2f5d8a,roughness:.9}));mat.castShadow=false;mat.receiveShadow=true;
-    for(const o of [ball,wall,mark,mat])o.visible=false;
-    T={THREE,r,scene,cam,ctl,pose,sun,rim,pool,ghosts,pathLine,dots,tgt:new THREE.Vector3(0,.9,0),props:{ball,wall,mark,mat}};
+    // long-jump board on the floor (cm scale drawn on it) and the landing mark; feet contact rings
+    const board=new THREE.Mesh(new THREE.PlaneGeometry(3.6,.9),new THREE.MeshStandardMaterial({roughness:.9,transparent:true}));board.rotation.x=-Math.PI/2;board.receiveShadow=true;scene.add(board);
+    const label=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthTest:false}));scene.add(label);
+    const land=mk(new THREE.BoxGeometry(.03,.006,.6),new THREE.MeshBasicMaterial({color:0xff4f6d}));land.castShadow=false;
+    const feet=[0,1].map(()=>{const ring=new THREE.Mesh(new THREE.RingGeometry(.07,.095,32),new THREE.MeshBasicMaterial({color:0x1db870,transparent:true,opacity:.9,depthWrite:false}));ring.rotation.x=-Math.PI/2;scene.add(ring);
+      const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineDashedMaterial({color:0xff6a3d,dashSize:.03,gapSize:.025}));scene.add(line);return {ring,line}});
+    for(const o of [ball,wall,mark,mat,board,label,land])o.visible=false;
+    T={THREE,r,scene,cam,ctl,pose,sun,rim,pool,ghosts,pathLine,dots,feet,tgt:new THREE.Vector3(0,.9,0),props:{ball,wall,mark,mat,board,label,land}};
     return T;
   }catch(e){
     console.warn(e);
@@ -2093,7 +2159,8 @@ function hud(i){
   const s=data.s,air=data.vis?.air&&i>=data.vis.air[0]&&i<data.vis.air[1];
   const km=keyMoment(),atK=km&&Math.abs(i-km.i)<=0;
   const c=[['무릎',s.knee[i]],['엉덩이',s.hipA[i]],['팔꿈치',s.elbow[i]],['어깨',s.shA[i]]].filter(x=>Number.isFinite(x[1]));
-  $('hud').innerHTML=(atK?`<span class="air">${km.n}</span>`:'')+(air?'<span class="air">공중</span>':'')+c.map(([k,val])=>`<span>${k}<b>${Math.round(val)}°</b></span>`).join('');
+  const fc=(data.ev==='lj'||data.ev==='sj')&&data.floor?.ok?data.floor.clr[i]:NaN;
+  $('hud').innerHTML=(atK?`<span class="air">${km.n}</span>`:'')+(air?'<span class="air">공중</span>':'')+(Number.isFinite(fc)?`<span>발 높이<b>${Math.max(0,Math.round(fc))}cm</b></span>`:'')+c.map(([k,val])=>`<span>${k}<b>${Math.round(val)}°</b></span>`).join('');
 }
 let vis3=false;
 const io3=new IntersectionObserver(es=>{vis3=es.some(e=>e.isIntersecting);if(vis3&&!anim)anim=requestAnimationFrame(loop3)});io3.observe(c3);
@@ -2119,6 +2186,12 @@ function loop3(ts){
   if(camGlide){camGlide.t=Math.min(1,camGlide.t+dt/.6);const e=1-Math.pow(1-camGlide.t,3);camGlide.from.add(shift);camGlide.to.add(shift);
     T.cam.position.lerpVectors(camGlide.from,camGlide.to,e);if(camGlide.t>=1)camGlide=null}
   T.pool.position.set(J.root[0],.002,J.root[2]);
+  // where each foot meets the floor: a green ring while it stands, and a dashed drop line with an
+  // orange ring once it is off the floor
+  for(const [j,L] of [[0,'L'],[1,'R']]){const f=T.feet[j],a=J[L+'to'],h=J[L+'he'];if(!a||!h||data.ev==='su'){f.ring.visible=f.line.visible=false;continue}
+    const x=(a[0]+h[0])/2,z=(a[2]+h[2])/2,lo=Math.min(a[1],h[1]),up=lo>.075;
+    f.ring.visible=true;f.ring.position.set(x,.004,z);f.ring.material.color.set(up?0xff6a3d:0x1db870);f.ring.material.opacity=up?.6:.9;
+    f.line.visible=up;if(up){f.line.geometry.setFromPoints([new T.THREE.Vector3(x,lo,z),new T.THREE.Vector3(x,0,z)]);f.line.computeLineDistances()}}
   T.rim.position.set(T.ctl.target.x-3,2.5,T.ctl.target.z-4);T.rim.target.position.copy(T.ctl.target);
   T.sun.position.set(T.ctl.target.x+2.5,5,T.ctl.target.z+3.5);T.sun.target.position.copy(T.ctl.target);
   T.ctl.update();T.r.render(T.scene,T.cam);
@@ -2128,14 +2201,43 @@ function loop3(ts){
   anim=requestAnimationFrame(loop3);
 }
 v.addEventListener('seeked',()=>{if(data&&!play3)t3=v.currentTime});
+// a texture with a cm scale: long side = len metres (real), ticks every 10 cm, numbers every 50 cm
+function scaleTex(len,across,vertical,base){
+  const c=document.createElement('canvas'),L=1024,A=Math.round(L*across/len);c.width=vertical?A:L;c.height=vertical?L:A;
+  const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,c.width,c.height);
+  for(let cm=0;cm<=len*100+1e-6;cm+=10){const p=cm/(len*100)*L,big=cm%50===0;g.fillStyle=cm===0?'#ff6a3d':big?'rgba(255,255,255,.85)':'rgba(255,255,255,.4)';
+    const w=cm===0?6:big?3:2,lenT=(cm===0?1:big?.32:.16)*(vertical?c.width:c.height);
+    if(vertical){const y=L-p;g.fillRect(0,y-w/2,lenT,w);if(big&&cm){g.font='bold 22px sans-serif';g.fillText(String(cm),lenT+6,y+8)}}
+    else{g.fillRect(p-w/2,0,w,lenT);if(big&&cm){g.font='bold 22px sans-serif';g.fillText(String(cm),p+5,lenT+22)}}}
+  const t=new T.THREE.CanvasTexture(c);t.colorSpace=T.THREE.SRGBColorSpace;t.anisotropy=4;return t;
+}
+function textSprite(sp,txt){
+  const c=document.createElement('canvas');c.width=256;c.height=96;const g=c.getContext('2d');
+  g.fillStyle='rgba(255,79,109,.95)';g.beginPath();g.roundRect(8,14,240,68,18);g.fill();g.fillStyle='#fff';g.font='800 44px sans-serif';g.textAlign='center';g.fillText(txt,128,64);
+  sp.material.map?.dispose();sp.material.map=new T.THREE.CanvasTexture(c);sp.material.needsUpdate=true;sp.scale.set(.5,.19,1);
+}
 function setProps(){
-  const {ball,wall,mark,mat}=T.props,d=data,P=d.p3,ev=d.ev;
-  ball.visible=ev==='mb';wall.visible=mark.visible=ev==='sj';mat.visible=ev==='su';
+  const {ball,wall,mark,mat,board,label,land}=T.props,d=data,P=d.p3,ev=d.ev,q=d.q3||1;
+  ball.visible=ev==='mb';wall.visible=mark.visible=ev==='sj';mat.visible=ev==='su';board.visible=ev==='lj';label.visible=land.visible=false;
   d.ballFly=null;
   if(ev==='sj'){
-    // the highest point any hand reaches = the mark the fingertips leave on the wall
+    // the highest point any hand reaches = the mark the fingertips leave on the wall; the wall
+    // carries a cm scale from the floor up, drawn to the mannequin's size
     let top=0,x=0,z=0;for(const J of P)for(const k of ['Lwr','Rwr'])if(J[k][1]>top){top=J[k][1];x=J[k][0];z=Math.min(J.Lsh[2],J.Rsh[2])}
+    wall.material.map?.dispose();wall.material.map=scaleTex(3.6/q,3/q,true,'#252b33');wall.material.color.set(0xffffff);wall.material.needsUpdate=true;
     wall.position.set(x,1.8,z-.35);mark.position.set(x,top+.08,z-.32);
+  }
+  if(ev==='lj'){
+    // the board: the start line under the front toes before the jump, a cm scale along the jump,
+    // and the record where the rear heel came down
+    const dir=d.dir3||1,J0=P[0],fx=dir>0?Math.max(J0.Lto[0],J0.Rto[0]):Math.min(J0.Lto[0],J0.Rto[0]),z0=(J0.Lto[2]+J0.Rto[2])/2;
+    board.material.map?.dispose();board.material.map=scaleTex(3.6,.9,false,'#2f5d8a');board.material.needsUpdate=true;
+    board.scale.set(q,q,1);board.rotation.set(-Math.PI/2,0,dir>0?0:Math.PI);board.position.set(fx+dir*1.8*q,.003,z0);
+    const li=d.num?.li;
+    if(li>=0&&li<P.length&&Number.isFinite(+d.main.val)){
+      const Jl=P[li],hx=dir>0?Math.min(Jl.Lhe[0],Jl.Rhe[0]):Math.max(Jl.Lhe[0],Jl.Rhe[0]);
+      land.position.set(hx,.006,z0);land.visible=true;textSprite(label,d.main.val+'cm');label.position.set(hx,.35,z0);label.visible=true;
+    }
   }
   if(ev==='su'){const J=P[0];mat.position.set(J.root[0]-.2,.02,J.root[2])}
   if(ev==='mb'&&d.num?.i){
