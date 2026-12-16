@@ -385,15 +385,20 @@ button:active:not(:disabled){transform:scale(.97)}
   </div>
   <div class="card keyc rs o6"><p class="cap">핵심 장면 <small>누르면 영상이 그 순간으로 가요</small></p><div class="keys" id="keys"></div></div>
   <div class="card fbc rs o6 hidden" id="fbBox">
-    <p class="cap">분석이 틀렸나요? <small>고쳐서 보내 주시면 모두의 분석이 더 정확해져요</small></p>
+    <p class="cap">분석이 틀렸나요? <small>장면을 고치면 그 순간으로 다시 분석해요</small></p>
     <p class="note" style="margin-top:0">영상을 맞는 순간에 멈추고, 그 장면 옆의 「지금 화면」을 누르세요.</p>
     <div class="fbk" id="fbKeys"></div>
+    <p class="note" id="fbHow">「가장 낮은 자세」 「도약 순간」 「착지」 「공 놓는 순간」을 고치면 각도와 타이밍을 그 장면으로 다시 재요.</p>
+    <button type="button" class="go" id="fbApply" style="margin-top:6px">고친 장면으로 다시 분석</button>
+    <div id="fbShare" class="hidden">
+    <p class="cap" style="margin-top:16px">고친 내용 보내기 <small>모두의 분석이 더 정확해져요</small></p>
     <label class="fbl" for="fbVal" id="fbValL">실제 값</label>
     <input id="fbVal" type="number" inputmode="decimal" step="any" placeholder="잰 기록이 있으면 적어 주세요">
     <textarea id="fbMemo" maxlength="400" placeholder="무엇이 틀렸는지 (이름, 학교 같은 개인정보는 쓰지 마세요)"></textarea>
     <label class="chk"><input type="checkbox" id="fbOk"><span>관절 위치 숫자와 고친 내용을 익명으로 보내는 데 동의해요</span></label>
     <label class="chk hidden" id="fbClipL"><input type="checkbox" id="fbClip"><span>동작 구간 영상도 함께 보내요 (만 14세 이상만, 1년 보관 후 삭제, <a href="privacy.html" target="_blank" rel="noopener">자세히</a>). 영상이 있으면 틀린 이유를 훨씬 정확히 찾을 수 있어요.</span></label>
     <button type="button" class="btn2 fbs" id="fbSend">고친 내용 보내기</button>
+    </div>
     <p class="st" id="fbSt" role="status"></p>
   </div>
  </div>
@@ -558,7 +563,7 @@ $('rec').addEventListener('change',()=>{if(data&&!busyRun&&Number.isFinite(recVa
 $('evs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busyRun)return;const was=ev;ev=b.dataset.ev;drawEvs();saveProf();if(data&&was!==ev)newSession()});
 // after switching events the finished analysis stays in the library and the page starts fresh
 function newSession(msg){
-  data=null;curFile=null;curLib=null;pendingLib=null;$('rec').value='';
+  data=null;KEYFIX=null;curFile=null;curLib=null;pendingLib=null;$('rec').value='';
   setRes(false);v.pause();v.removeAttribute('src');v.load();
   if(url){URL.revokeObjectURL(url);url=null}
   vidReady=false;vidLoaded=false;upd();clear();
@@ -954,7 +959,7 @@ async function run0(){
   $('go').disabled=true;v.pause();
   const t0=Math.max(0,+$('from').value||0),t1=Math.min(v.duration,+$('to').value||v.duration);
   if(t1-t0<0.3){st('분석 구간이 너무 짧아요.');upd();return}
-  data=null;clear();PH.start=performance.now();
+  data=null;KEYFIX=null;clear();PH.start=performance.now();
   // measure how long one detection takes on this device, then fit the work into the chosen budget
   st('기기 속도 확인 중…');
   if(!VFPS){st('영상 정보 확인 중…');VFPS=await nativeFps()}
@@ -1078,6 +1083,10 @@ function scale(s){
 // is held, follow the blob through the throw, and the last frame it still sits against the hands is
 // the release. Its first frames of free flight give the launch angle directly.
 let RELFIX=null;
+// moments the athlete fixed by hand in the "분석이 틀렸나요?" card ({scene name: seconds}); the
+// analysis then takes them as given. Cleared with a new clip.
+let KEYFIX=null;
+const nearI=(t,x)=>{let b=0;for(let i=1;i<t.length;i++)if(Math.abs(t[i]-x)<Math.abs(t[b]-x))b=i;return b};
 const bcv=document.createElement('canvas'),bcx=bcv.getContext('2d',{willReadFrequently:true});
 function hsv(R,G,B){const mx=Math.max(R,G,B),mn=Math.min(R,G,B),d=mx-mn;let h=0;if(d){h=mx===R?((G-B)/d)%6:mx===G?(B-R)/d+2:(R-G)/d+4;h*=60;if(h<0)h+=360}return [h,mx?d/mx:0,mx/255]}
 async function ballTrack(r){
@@ -1322,12 +1331,17 @@ function flight(s,sc,fr){
     if(Number.isFinite(K)&&s.knee[to]<K-10){let j=to;while(j<end&&!(s.knee[j]>=K-10))j++;if(j>to&&j<la-1&&(ev!=='sj'||s.footLow[j]>=ground[j]-2*thrF)){to=j;kneeHold=true}}
     if(location.hash==='#debug')console.log('TOE knee',K.toFixed(0),'take-off',s.t[to].toFixed(3),kneeHold,'feet',s.t[to0].toFixed(3),[...Array(Math.min(n,to+4)-Math.max(0,to0-6)).keys()].map(k=>{const i=k+Math.max(0,to0-6);return s.t[i].toFixed(2)+':'+Math.round(ground[i]-s.footLow[i])+'/'+Math.round(s.knee[i])}).join(' '),'thr',thrF.toFixed(1),'land',[...Array(Math.min(n,la+5)-Math.max(0,la-6)).keys()].map(k=>{const i=k+Math.max(0,la-6);return s.t[i].toFixed(2)+':'+Math.round(ground[i]-s.footLow[i])+'/'+Math.round(ground[i]-s.toL[i])+','+Math.round(ground[i]-s.toR[i])+'/'+Math.round(s.hipY[i])}).join(' '));
   }
+  // fixed by hand: those frames, as they are
+  let byHand=false;
+  if(KEYFIX){const a=KEYFIX['도약 순간'],b=KEYFIX['착지'];
+    const to2=a!=null?Math.max(1,nearI(s.t,a)):to,la2=b!=null?Math.min(n-1,nearI(s.t,b)):la;
+    if((a!=null||b!=null)&&la2>to2){to=to2;la=la2;est=false;byHand=true}}
   const t=s.t;
   // sub-sample timing: interpolate the threshold crossing between two samples
   const lim=i=>ground[i]-thrF;
   const crossAt=(i,j)=>{const d=s.footLow[j]-s.footLow[i],L=(lim(i)+lim(j))/2;const f=d?Math.max(0,Math.min(1,(L-s.footLow[i])/d)):.5;return t[i]+(t[j]-t[i])*f};
-  const tTo=still||kneeHold?(t[to-1]+t[to])/2:est?t[to]:crossAt(to-1,to);
-  const tLa=still?(t[la-1]+t[la])/2:est||heelStop||sjLand?t[la]:crossAt(la-1,la);
+  const tTo=byHand?t[to]:still||kneeHold?(t[to-1]+t[to])/2:est?t[to]:crossAt(to-1,to);
+  const tLa=byHand?t[la]:still?(t[la-1]+t[la])/2:est||heelStop||sjLand?t[la]:crossAt(la-1,la);
   return {base:F.g,thr:thrF,to,la,e,tTo,tLa,est,ground,floor};
 }
 function anJump(r){
@@ -1340,7 +1354,7 @@ function anJump(r){
   // lowest position = where the hips are lowest before take-off (the knee angle alone can read
   // smallest at the start of the push, when the shins tip forward); a knee within 8 deg of its
   // smallest keeps it honest
-  const cr=(()=>{const a0=Math.max(0,to-Math.round(1.5*fps)),k0=argmin(s.knee,a0,to);if(k0<0)return k0;let b=-1;
+  const cr=KEYFIX?.['가장 낮은 자세 (밀기 직전)']!=null&&nearI(s.t,KEYFIX['가장 낮은 자세 (밀기 직전)'])<to?nearI(s.t,KEYFIX['가장 낮은 자세 (밀기 직전)']):(()=>{const a0=Math.max(0,to-Math.round(1.5*fps)),k0=argmin(s.knee,a0,to);if(k0<0)return k0;let b=-1;
     for(let i=a0;i<to;i++)if(Number.isFinite(s.hipY[i])&&s.knee[i]<=s.knee[k0]+8&&(b<0||s.hipY[i]>s.hipY[b]))b=i;return b<0?k0:b})();
   const pk=argmin(s.hipY,to,la+1);
   const lm=argmin(s.knee,la,Math.min(n,la+Math.round(.8*fps)));
@@ -1582,7 +1596,7 @@ function anBall(r){
   const headTop=i=>s.noseY[i]-(s.shY[i]-s.noseY[i])*.6;
   const above=s.wrTop[rel]<headTop(rel);
   const h=NaN;
-  r.main={lab:'공을 놓는 각도',val:ok(relAng)?r0(relAng):'–',unit:ok(relAng)?'°':'',cav:ok(relAng)?(byBall&&Number.isFinite(RELFIX?.ang)?'영상에서 공을 직접 따라가서, 손을 떠난 공이 처음 날아가는 방향을 쟀어요.':byBall?'영상에서 공을 직접 따라가 놓는 순간을 찾고, 그 순간 손이 날아가는 방향을 쟀어요.':'공이 손을 떠나는 순간 손이 날아가는 방향이에요.')+' 목표는 30~45°. 던진 거리는 재지 않아요.'+(view==='angle'?' 대각선에서 찍은 영상이라 몸 방향을 3D로 계산해 보정했어요.':''):'정면이나 뒤에서 찍은 영상은 공이 앞으로 나가는 정도가 화면에 안 보여서 각도를 잴 수 없어요. 옆이나 대각선에서 찍으면 재요. 나머지 자세 분석은 그대로 했어요.'};
+  r.main={lab:'공을 놓는 각도',val:ok(relAng)?r0(relAng):'–',unit:ok(relAng)?'°':'',cav:ok(relAng)?(RELFIX?.hand?'직접 고친 놓는 순간에 손이 날아가는 방향을 쟀어요.':byBall&&Number.isFinite(RELFIX?.ang)?'영상에서 공을 직접 따라가서, 손을 떠난 공이 처음 날아가는 방향을 쟀어요.':byBall?'영상에서 공을 직접 따라가 놓는 순간을 찾고, 그 순간 손이 날아가는 방향을 쟀어요.':'공이 손을 떠나는 순간 손이 날아가는 방향이에요.')+' 목표는 30~45°. 던진 거리는 재지 않아요.'+(view==='angle'?' 대각선에서 찍은 영상이라 몸 방향을 3D로 계산해 보정했어요.':''):'정면이나 뒤에서 찍은 영상은 공이 앞으로 나가는 정도가 화면에 안 보여서 각도를 잴 수 없어요. 옆이나 대각선에서 찍으면 재요. 나머지 자세 분석은 그대로 했어요.'};
   r.extra={릴리스각도:r0(relAng)};
   let elRel=-Infinity;for(let i=Math.max(0,rel-2);i<=Math.min(n-1,rel+Math.round(.1*fps));i++)if(ok(s.elbow[i]))elRel=Math.max(elRel,s.elbow[i]);
   // The whole body at the moment the ball leaves the hands: legs, hips, back, head and feet.
@@ -1712,7 +1726,7 @@ function calUI(){
   $('calNow').textContent=c?(c.src==='mat'?'제멀판 눈금 기준이 저장돼 있어요.':'실제 기록 기준이 저장돼 있어요.'):'';
   $('calDel').classList.toggle('hidden',!c);
 }
-function recalc(){if(!data)return;const bl=data.ball;if(bl?.rel!=null)RELFIX={i:bl.rel,ang:bl.ang};try{data=analyze(data.fr)}finally{RELFIX=null}if(bl)data.ball=bl;showResults(true)}
+function recalc(){if(!data)return;const bl=data.ball;if(bl?.rel!=null)RELFIX={i:bl.rel,ang:bl.ang,hand:bl.hand};try{data=analyze(data.fr)}finally{RELFIX=null}if(bl)data.ball=bl;showResults(true)}
 // height typed in after the analysis: the record is worked out again right away
 $('calRec').addEventListener('click',()=>{
   const cm=parseFloat($('calCm').value);
@@ -2369,12 +2383,28 @@ let fbFix={},anaId=null,clipSent=null;
 const fbReady=()=>!!(FB.projectId&&FB.apiKey);
 function fbOn(){return fbReady()||location.hash==='#debug'}
 function fbDraw(){
-  const d=data;$('fbBox').classList.toggle('hidden',!fbOn()||!d);if(!d)return;
+  const d=data;$('fbBox').classList.toggle('hidden',!d);if(!d)return;
+  $('fbShare').classList.toggle('hidden',!fbOn());
+  {const how={lj:'「가장 낮은 자세」 「도약 순간」 「착지」를 고치면',sj:'「가장 낮은 자세」 「도약 순간」 「착지」를 고치면',mb:'「공 놓는 순간」을 고치면'}[d.ev];
+   $('fbHow').textContent=how?how+' 각도와 타이밍을 그 장면으로 다시 재요.':'';$('fbHow').classList.toggle('hidden',!how);$('fbApply').classList.toggle('hidden',!how)}
   fbFix={};$('fbSt').textContent='';$('fbVal').value='';$('fbMemo').value='';$('fbOk').checked=false;$('fbClip').checked=false;
   $('fbClipL').classList.toggle('hidden',!(CLIP_URL||location.hash==='#debug'));
   $('fbValL').textContent=d.ev==='lj'||d.ev==='sj'?'실제로 잰 기록 (cm, 선택)':`실제 값 · ${d.main.lab}${d.main.unit?' ('+d.main.unit+')':''}`;
   $('fbKeys').innerHTML=d.keys.map((k,j)=>`<div><span>${esc(k.n)}</span><b id="fbT${j}">${d.fr[k.i].t.toFixed(2)}초</b><button type="button" data-j="${j}">지금 화면</button></div>`).join('');
 }
+// the athlete knows the moment better: analyse again with the scenes fixed by hand
+$('fbApply').addEventListener('click',async()=>{
+  if(!data||busyRun)return;const S=$('fbSt');
+  if(!Object.keys(fbFix).length){S.textContent='먼저 영상을 맞는 순간에 멈추고, 그 장면 옆의 「지금 화면」을 눌러 주세요.';return}
+  const was=KEYFIX,fixes={...(KEYFIX||{}),...fbFix};let bl=data.ball;
+  if(data.ev==='mb'&&fixes['공 놓는 순간']!=null)bl={rel:nearI(data.s.t,fixes['공 놓는 순간']),ang:NaN,n:0,hand:true};
+  KEYFIX=fixes;if(bl?.rel!=null)RELFIX={i:bl.rel,ang:bl.ang,hand:bl.hand};
+  let d2;try{d2=analyze(data.fr)}catch(e){KEYFIX=was;S.textContent='그 장면으로는 다시 분석하지 못했어요. '+(e.message||'');return}finally{RELFIX=null}
+  if(bl)d2.ball=bl;data=d2;
+  $('fbApply').disabled=true;S.textContent='고친 장면으로 다시 분석하는 중…';
+  try{await grabKeys();showResults(true)}finally{$('fbApply').disabled=false}
+  $('fbSt').textContent='고친 장면으로 다시 분석했어요. 각도, 타이밍, 점수, 고칠 점이 모두 새로 계산됐어요.';
+});
 $('fbKeys').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!data)return;const j=+b.dataset.j,k=data.keys[j],t=+v.currentTime.toFixed(3);
   fbFix[k.n]=t;const el=$('fbT'+j);el.textContent=`→ ${t.toFixed(2)}초`;el.classList.add('fixd')});
 const r4=x=>Math.round(x*1e4)/1e4;
@@ -2383,7 +2413,7 @@ function fbPayload(){
   const auto={main:d.main.val,unit:d.main.unit,keys:d.keys.map(k=>[k.n,+d.fr[k.i].t.toFixed(3)]),vw:v.videoWidth,vh:v.videoHeight,h:null,rec:data.rec?.v??null,cal:false,
     model:$('model').value,prec:$('prec').value,rel:d.ev==='mb'&&d.num?.i?+d.fr[d.num.i.rel].t.toFixed(3):null};
   const val=parseFloat($('fbVal').value);
-  const fix={keys:fbFix,val:Number.isFinite(val)?val:null,memo:$('fbMemo').value.trim().slice(0,400)};
+  const fix={keys:{...(KEYFIX||{}),...fbFix},val:Number.isFinite(val)?val:null,memo:$('fbMemo').value.trim().slice(0,400)};
   return {ev:d.ev,ver:FB_VER,fps,auto,fix,fr};
 }
 // The opt-in for every analysis (remembered on this device)
@@ -2542,7 +2572,7 @@ async function libOpen(id){
   $('libDlg').close();
   ev=it.ev;drawEvs();drawHist();recUI();recEv=ev;$('rec').value=it.rec?.v??'';
   curLib=it.id;curFile=new File([it.video],it.name,{type:it.video.type||'video/mp4'});
-  pendingLib={fr:unpackFr(it.fr),fps:it.fps||30};
+  pendingLib={fr:unpackFr(it.fr),fps:it.fps||30};KEYFIX=null;
   data=null;setRes(false);
   openFile(curFile,true);
   st('라이브러리에서 불러오는 중이에요…');
