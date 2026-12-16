@@ -291,6 +291,7 @@ textarea{min-height:76px;resize:vertical}
 #coachBtn{margin-top:0;background:var(--ink);box-shadow:none}
 .ask{display:flex;gap:8px}
 .ask input{flex:1}
+.ask .unit{align-self:center;font-weight:800;color:var(--mut);min-width:28px}
 .ask button{border:0;border-radius:12px;min-height:46px;padding:0 18px;background:var(--ink);color:#fff;font-weight:700}
 .cfg{border:1px solid var(--line);border-radius:14px;padding:14px 18px;background:var(--sf2)}
 .cfg summary{cursor:pointer;font-weight:700;min-height:28px}
@@ -398,6 +399,9 @@ button:active:not(:disabled){transform:scale(.97)}
  </div>
  <div class="col">
   <div class="card panel o3">
+    <label for="rec" id="recL">이번 영상 기록 (필수)</label>
+    <div class="ask" style="margin:0"><input id="rec" type="number" inputmode="decimal" step="any" required aria-required="true" aria-describedby="recN"><span class="unit" id="recU">cm</span></div>
+    <p class="note" id="recN" style="margin:4px 0 0">이 영상에서 실제로 잰 기록을 넣어야 분석을 시작해요. 사이트는 기록을 짐작하지 않고 자세만 봐요. 넣은 기록은 내 기록 추이에 쌓여요.</p>
     <label for="sex">성별, 학년</label>
     <div class="row">
       <select id="sex" aria-label="성별"><option value="">성별</option><option>남</option><option>여</option></select>
@@ -498,7 +502,7 @@ button:active:not(:disabled){transform:scale(.97)}
 </div>
 
 <section id="histSec" class="card sec hidden">
-  <h2>분석 결과 추이</h2>
+  <h2>내 기록 추이</h2>
   <div class="hist" id="hist"></div>
   <p class="note">이 브라우저에만 저장돼요.</p>
 </section>
@@ -542,11 +546,19 @@ function drawEvs(){$('evs').innerHTML=EVS.map(e=>`<button type="button" data-ev=
 function setRes(on){$('res').classList.toggle('hidden',!on);document.body.classList.toggle('has-res',!!on);if(!on){$('pgPill').textContent='영상 대기 중';$('pgPill').classList.remove('ok')}}
 $('ctaUp').addEventListener('click',()=>{if(busyRun)return;$('file').click()});
 $('navLib').addEventListener('click',()=>$('libBtn').click());
-drawEvs();
+// the record of this clip, typed in by the athlete (required): kept with the analysis, never guessed
+const REC={lj:['cm',50,400,'예: 255'],sj:['cm',5,150,'예: 65'],mb:['m',1,30,'예: 11.5'],su:['회',1,200,'예: 60']};
+const recVal=()=>{const x=parseFloat($('rec').value),q=REC[ev];return x>=q[1]&&x<=q[2]?x:NaN};
+function recUI(){const q=REC[ev];$('recU').textContent=q[0];$('rec').placeholder=q[3];$('rec').min=q[1];$('rec').max=q[2]}
+drawEvs();recUI();
+let recEv=ev;
+$('evs').addEventListener('click',()=>setTimeout(()=>{if(ev!==recEv){recEv=ev;$('rec').value=''}recUI()}));
+// a record typed in (or fixed) after the analysis shows up right away
+$('rec').addEventListener('change',()=>{if(data&&!busyRun&&Number.isFinite(recVal())){data.rec=null;showResults(true)}});
 $('evs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busyRun)return;const was=ev;ev=b.dataset.ev;drawEvs();saveProf();if(data&&was!==ev)newSession()});
 // after switching events the finished analysis stays in the library and the page starts fresh
 function newSession(msg){
-  data=null;curFile=null;curLib=null;pendingLib=null;
+  data=null;curFile=null;curLib=null;pendingLib=null;$('rec').value='';
   setRes(false);v.pause();v.removeAttribute('src');v.load();
   if(url){URL.revokeObjectURL(url);url=null}
   vidReady=false;vidLoaded=false;upd();clear();
@@ -934,7 +946,9 @@ async function seekCollect(t0,t1,target,tStart){
   }
   return frames;
 }
-async function run(){busyRun=true;v.loop=false;v.pause();showLoad('분석 준비 중');try{await run0()}finally{busyRun=false;hideLoad()}}
+async function run(){
+  if(!Number.isFinite(recVal())){const q=REC[ev];st(`먼저 이번 영상의 기록을 넣어 주세요 (${q[1]}~${q[2]}${q[0]}).`);$('rec').focus();$('rec').scrollIntoView({block:'center',behavior:'smooth'});return}
+  busyRun=true;v.loop=false;v.pause();showLoad('분석 준비 중');try{await run0()}finally{busyRun=false;hideLoad()}}
 async function run0(){
   saveProf();
   $('go').disabled=true;v.pause();
@@ -2316,12 +2330,13 @@ function showResults(again){
     d.main={lab:'자세 점수 (목표 기준)',val:g.length?Math.round(pts/g.length*100):'–',unit:'점',
       cav:g.length?(gap.length?`목표 안에 든 항목 ${g.filter(m=>m[4].st==='good').length}/${g.length}개. 더 좋아질 수 있는 곳: ${gap.join(', ')}.`:'모든 항목이 목표 안이에요.')+(top?` 가장 먼저 고칠 점: ${top.msg}.`:'')+(d.ev==='sj'&&d.num?.topOut?' 최고점에서 손이 화면 위로 나가서 팔 뻗기와 벽 찍는 타이밍은 재지 않았어요. 손끝까지 보이게 찍으면 같이 봐 드려요.':''):''};
   }
+  {const rv=recVal();d.rec=Number.isFinite(rv)?{v:rv,u:REC[d.ev][0]}:d.rec||null}
   $('mainLab').textContent=d.main.lab;
   {const g=d.mets.filter(m=>m[4]?.st),ok=g.filter(m=>m[4].st==='good').length;$('pgPill').textContent=g.length?`목표 달성 ${ok}/${g.length}`:'분석 완료';$('pgPill').classList.add('ok')}
   const nov=d.main.val==='–';$('mainVal').style.fontSize=nov?'28px':'';
   $('mainVal').innerHTML=nov?'계산하지 못했어요':`${esc(d.main.val)}<small>${esc(d.main.unit)}</small>`;
   if(!nov&&!again)countUp($('mainVal'),d.main.val,d.main.unit);
-  $('mainCav').textContent=d.main.cav;
+  $('mainCav').textContent=(d.rec?`내 기록 ${d.rec.v}${d.rec.u}. `:'')+d.main.cav;
   const STL={good:'좋아요',mid:'조금 아쉬워요',bad:'고쳐요'},SRCL={연구:'논문 기준',학원:'학원 모범 동작',지도:'코치 기준',규정:'실기 규정'};
   let lastPh=null;
   $('mets').innerHTML=(d.mets.some(m=>m[4])?'<p class="howto">각도 읽는 법: 180°는 쭉 편 일자, 90°는 ㄱ자 직각이에요. 숫자가 작을수록 많이 접힌 거예요.</p>':'')+d.mets.map(([k,val,u,nt,id,ph])=>{
@@ -2365,7 +2380,7 @@ $('fbKeys').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 const r4=x=>Math.round(x*1e4)/1e4;
 function fbPayload(){
   const d=data,fr=d.fr.map(f=>[r4(f.t),f.p?f.p.flatMap(q=>[r4(q.x),r4(q.y),r4(q.visibility??1)]):null,f.w?f.w.flatMap(q=>[r4(q.x),r4(q.y),r4(q.z),r4(q.visibility??1)]):null]);
-  const auto={main:d.main.val,unit:d.main.unit,keys:d.keys.map(k=>[k.n,+d.fr[k.i].t.toFixed(3)]),vw:v.videoWidth,vh:v.videoHeight,h:null,cal:false,
+  const auto={main:d.main.val,unit:d.main.unit,keys:d.keys.map(k=>[k.n,+d.fr[k.i].t.toFixed(3)]),vw:v.videoWidth,vh:v.videoHeight,h:null,rec:data.rec?.v??null,cal:false,
     model:$('model').value,prec:$('prec').value,rel:d.ev==='mb'&&d.num?.i?+d.fr[d.num.i.rel].t.toFixed(3):null};
   const val=parseFloat($('fbVal').value);
   const fix={keys:fbFix,val:Number.isFinite(val)?val:null,memo:$('fbMemo').value.trim().slice(0,400)};
@@ -2473,8 +2488,8 @@ const chartRO=new ResizeObserver(()=>drawChart());chartRO.observe(svg);
 /* ---------- history ---------- */
 function addHist(){
   const h=store.get('pec.hist',[]);
-  const n=parseFloat(data.main.val);
-  if(Number.isFinite(n)){const d=new Date();h.push({ev,d:`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`,v:n,u:data.main.unit,l:data.main.lab});store.set('pec.hist',h.slice(-40))}
+  const r=data.rec;
+  if(r&&Number.isFinite(r.v)){const d=new Date();h.push({ev,d:`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`,v:r.v,u:r.u,l:'기록'});store.set('pec.hist',h.slice(-40))}
   drawHist();
 }
 function drawHist(){
@@ -2497,7 +2512,7 @@ async function libSave(){
   if(!data||!curFile)return;
   let top='';try{const r=rules();top=(r.fix[0]||r.tune[0])?.msg||''}catch{}
   const item={id:curLib||('a'+Date.now()),at:Date.now(),ev:data.ev,name:curFile.name||'영상',main:{lab:data.main.lab,val:data.main.val,unit:data.main.unit},
-    fr:packFr(data.fr),fps,thumb:(keyBlobs[1]||keyBlobs[0])?.b||null,top,video:curFile};
+    fr:packFr(data.fr),fps,rec:data.rec||null,thumb:(keyBlobs[1]||keyBlobs[0])?.b||null,top,video:curFile};
   try{await navigator.storage?.persist?.()}catch{}
   try{await libTx('readwrite',s=>s.put(item))}
   catch{
@@ -2516,7 +2531,7 @@ async function libDraw(){
   const card=x=>{
     const u=x.thumb?URL.createObjectURL(x.thumb):null;if(u)libUrls.push(u);
     const d=new Date(x.at),ds=`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
-    return `<div class="lit">${u?`<img src="${u}" alt="">`:'<div class="noimg"></div>'}<div class="m"><div class="r">${esc(x.main?.val??'–')}<small>${esc(x.main?.unit||'')}</small></div><div class="d">${esc(ds)}, ${esc(x.name)}${x.video?'':' (영상 없음)'}</div>${x.top?`<div class="tp">${esc(x.top)}</div>`:''}<div class="b">${x.video?`<button type="button" class="btn2 open" data-open="${x.id}">열기</button>`:''}<button type="button" class="btn2" data-del="${x.id}">삭제</button></div></div></div>`};
+    return `<div class="lit">${u?`<img src="${u}" alt="">`:'<div class="noimg"></div>'}<div class="m"><div class="r">${esc(x.rec?x.rec.v:x.main?.val??'–')}<small>${esc(x.rec?x.rec.u:x.main?.unit||'')}</small></div><div class="d">${esc(ds)}, ${esc(x.name)}${x.video?'':' (영상 없음)'}</div>${x.top?`<div class="tp">${esc(x.top)}</div>`:''}<div class="b">${x.video?`<button type="button" class="btn2 open" data-open="${x.id}">열기</button>`:''}<button type="button" class="btn2" data-del="${x.id}">삭제</button></div></div></div>`};
   const groups=EVS.map(e=>({e,list:all.filter(x=>x.ev===e.id)}));
   $('libF').innerHTML=groups.map(g=>`<button type="button" data-jump="${g.e.id}" aria-pressed="false">${esc(g.e.name)} ${g.list.length}</button>`).join('');
   $('libL').innerHTML=groups.map(g=>`<section class="lsec" id="lsec-${g.e.id}"><h3>${esc(g.e.name)}<small>${g.list.length}개</small></h3>${g.list.length?`<div class="libl">${g.list.map(card).join('')}</div>`:'<p class="empty">아직 저장된 영상이 없어요. 이 종목을 분석하면 여기에 쌓여요.</p>'}</section>`).join('');
@@ -2525,7 +2540,7 @@ async function libOpen(id){
   if(busyRun)return;
   const it=await libTx('readonly',s=>s.get(id));if(!it?.video)return;
   $('libDlg').close();
-  ev=it.ev;drawEvs();drawHist();
+  ev=it.ev;drawEvs();drawHist();recUI();recEv=ev;$('rec').value=it.rec?.v??'';
   curLib=it.id;curFile=new File([it.video],it.name,{type:it.video.type||'video/mp4'});
   pendingLib={fr:unpackFr(it.fr),fps:it.fps||30};
   data=null;setRes(false);
@@ -2790,6 +2805,7 @@ function brief(){
   const who=[ $('sex').value, $('gr').value].filter(Boolean).join(', ')||'정보 없음';
   return `종목: ${e.name}
 선수: ${who}
+이번 영상 기록: ${d.rec?d.rec.v+d.rec.u:'없음'}
 현재/목표 기록: ${$('best').value||'없음'}
 선수 메모: ${$('memo').value||'없음'}
 촬영: 측면 영상, 약 ${fps}fps, 분석한 쪽 몸: ${d.s.side==='L'?'왼쪽':'오른쪽'}

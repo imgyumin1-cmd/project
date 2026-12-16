@@ -15,7 +15,7 @@ p.on('pageerror',e=>console.log('page error:',e.message));
 await p.goto(`http://localhost:${srv.address().port}/#debug`);
 await p.waitForFunction(()=>/준비 완료/.test(document.getElementById('st').textContent),null,{timeout:120000});
 if(MODEL!=='full'){await p.selectOption('#model',MODEL);await p.waitForTimeout(500);await p.waitForFunction(()=>/준비 완료/.test(document.getElementById('st').textContent),null,{timeout:300000})}
-await p.click(`#evs button[data-ev="${ev}"]`);await p.setInputFiles('#file',file);
+await p.click(`#evs button[data-ev="${ev}"]`);await p.fill('#rec',{lj:'250',sj:'60',mb:'10',su:'50'}[ev]);await p.setInputFiles('#file',file);
 await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:60000});
 const t0=Date.now();await p.click('#go');
 await p.waitForFunction(()=>/분석 완료|못했|찾지|문제|짧아/.test(document.getElementById('st').textContent),null,{timeout:600000});
