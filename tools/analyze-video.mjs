@@ -1,11 +1,11 @@
 // Run the site's whole analysis (pose detection included) on a video, as a visitor would.
-//   node tools/analyze-video.mjs <video> <lj|sj|mb|su> [height cm] [model full|heavy|lite]
+//   node tools/analyze-video.mjs <video> <lj|sj|mb|su> [model full|heavy|lite]
 // For a clip kept in Drive, add its t0 (from the file description) to the times printed here
 // to compare with the visitor's corrections, which are on the original video's clock.
 import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';
 const {chromium}=createRequire(import.meta.url)('playwright');
-const [file,ev,H='175',MODEL='full']=process.argv.slice(2);
-if(!file||!ev){console.error('usage: node tools/analyze-video.mjs <video> <lj|sj|mb|su> [height] [model]');process.exit(2)}
+const [file,ev,MODEL='full']=process.argv.slice(2);
+if(!file||!ev){console.error('usage: node tools/analyze-video.mjs <video> <lj|sj|mb|su> [model]');process.exit(2)}
 const root=path.resolve(path.dirname(new URL(import.meta.url).pathname),'..');
 const types={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.wasm':'application/wasm'};
 const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);const f=path.join(root,u==='/'?'index.html':u);
@@ -15,7 +15,7 @@ p.on('pageerror',e=>console.log('page error:',e.message));
 await p.goto(`http://localhost:${srv.address().port}/#debug`);
 await p.waitForFunction(()=>/준비 완료/.test(document.getElementById('st').textContent),null,{timeout:120000});
 if(MODEL!=='full'){await p.selectOption('#model',MODEL);await p.waitForTimeout(500);await p.waitForFunction(()=>/준비 완료/.test(document.getElementById('st').textContent),null,{timeout:300000})}
-await p.fill('#h',H);await p.click(`#evs button[data-ev="${ev}"]`);await p.setInputFiles('#file',file);
+await p.click(`#evs button[data-ev="${ev}"]`);await p.setInputFiles('#file',file);
 await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:60000});
 const t0=Date.now();await p.click('#go');
 await p.waitForFunction(()=>/분석 완료|못했|찾지|문제|짧아/.test(document.getElementById('st').textContent),null,{timeout:600000});

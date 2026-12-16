@@ -24,7 +24,7 @@
 <meta property="og:image:alt" content="체대입시 실기 영상 코치: 도약 자세를 분석하는 뼈대 그림">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://imgyumin1-cmd.github.io/project/og.jpg">
-<meta name="claude:search" content="체대입시 실기 영상을 올리면 브라우저에서 자세를 인식해 관절 각도, 도약 각도, 체공 시간, 추정 기록을 재고 AI 코치가 개선점을 알려주는 도구. 제자리멀리뛰기, 서전트점프, 메디신볼 던지기, 윗몸일으키기를 지원한다. 영상 위에 뼈대와 각도를 겹쳐 보여주는 동작 분석기, 스포츠 코칭 앱과 비슷하다.">
+<meta name="claude:search" content="체대입시 실기 영상을 올리면 브라우저에서 자세를 인식해 관절 각도, 도약 각도, 체공 시간을 재서 자세 점수를 매기고 AI 코치가 개선점을 알려주는 도구. 제자리멀리뛰기, 서전트점프, 메디신볼 던지기, 윗몸일으키기를 지원한다. 영상 위에 뼈대와 각도를 겹쳐 보여주는 동작 분석기, 스포츠 코칭 앱과 비슷하다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* Palette: warm paper, white cards, ink; accents coral (action), pink, green (good), amber (so-so) */
@@ -398,9 +398,8 @@ button:active:not(:disabled){transform:scale(.97)}
  </div>
  <div class="col">
   <div class="card panel o3">
-    <label for="h">키, 성별, 학년</label>
+    <label for="sex">성별, 학년</label>
     <div class="row">
-      <input id="h" type="number" inputmode="decimal" min="120" max="220" placeholder="키 cm" aria-label="키 cm">
       <select id="sex" aria-label="성별"><option value="">성별</option><option>남</option><option>여</option></select>
       <select id="gr" aria-label="학년"><option value="">학년</option><option>고1</option><option>고2</option><option>고3</option><option>N수</option></select>
     </div>
@@ -499,7 +498,7 @@ button:active:not(:disabled){transform:scale(.97)}
 </div>
 
 <section id="histSec" class="card sec hidden">
-  <h2>내 기록 추이</h2>
+  <h2>분석 결과 추이</h2>
   <div class="hist" id="hist"></div>
   <p class="note">이 브라우저에만 저장돼요.</p>
 </section>
@@ -529,9 +528,9 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{re
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const prof=store.get('pec.prof',{});
-for(const k of ['h','sex','gr','best'])if(prof[k])$(k).value=prof[k];
+for(const k of ['sex','gr','best'])if(prof[k])$(k).value=prof[k];
 if(prof.ev&&EVS.some(e=>e.id===prof.ev))ev=prof.ev;
-function saveProf(){store.set('pec.prof',{h:$('h').value,sex:$('sex').value,gr:$('gr').value,best:$('best').value,ev})}
+function saveProf(){store.set('pec.prof',{sex:$('sex').value,gr:$('gr').value,best:$('best').value,ev})}
 const EVI={
  lj:['#1db870','<circle cx="15" cy="4.5" r="2"/><path d="M13.5 8 10 13l3 3-1 5M10 13l-4 1.5M14 9l3 3h3M5 21h4"/>'],
  sj:['#ff3d7a','<circle cx="12" cy="4" r="2"/><path d="M12 7v7M12 9l-4-3M12 9l4-3M12 14l-3 4v3M12 14l3 4v3M19 3v6M17 5l2-2 2 2"/>'],
@@ -561,7 +560,7 @@ function newSession(msg){
   $('pb').style.width='0%';
   st(msg||'앞에서 분석한 영상은 라이브러리에 저장돼 있어요. 새 영상을 올려 주세요.');
 }
-for(const k of ['h','sex','gr','best'])$(k).addEventListener('change',saveProf);
+for(const k of ['sex','gr','best'])$(k).addEventListener('change',saveProf);
 
 /* ---------- model ---------- */
 {const m=store.get('pec.model',store.get('pec.fast',false)?'lite':'full');if(['full','heavy','lite'].includes(m))$('model').value=m}
@@ -1044,8 +1043,10 @@ function series(fr){
   return s;
 }
 const H_GUESS=172;
+// No height is asked for: a standard body size gives the few measures in cm. Only the posture is
+// judged, and none of the advice turns on a few % of size.
 function scale(s){
-  const h=+$('h').value;
+  const h=NaN;
   const n=s.n,early=Math.max(5,Math.floor(n*.25));
   // Body size in pixels from shoulder-hip + hip-knee + knee-ankle along the limbs. Unlike
   // head-to-heel height it does not shrink when the athlete bends over to swing the arms.
@@ -1054,7 +1055,7 @@ function scale(s){
   const segPx=seg.length?seg[Math.floor(seg.length*.85)]:NaN;
   const bodyPx=segPx/.78;
   // no height typed in: guess with a typical height so a record still comes out (and say so)
-  const hOk=h>=120&&h<=220,hUse=hOk?h:H_GUESS;
+  const hOk=false,hUse=H_GUESS;
   const cmPx=segPx>0?hUse*.78/segPx:NaN;
   return {bodyPx,cmPx,h,hGuess:!hOk,early,segPx};
 }
@@ -1351,8 +1352,8 @@ function anJump(r){
     }
     const landX=hb(li);
     const dxPx=(landX-startX)*dir;r.dxPx=dxPx;
-    const cal=getCal();
-    let dist=dxPx*(cal?cal.cmPerPx:sc.cmPx);if(!(dist>0))dist=NaN;
+    const cal=null;
+    let dist=dxPx*sc.cmPx;if(!(dist>0))dist=NaN;
     // leaning back = after landing the hips stop going forward and move back again. Sitting deep
     // with the hips behind the heels is a normal absorbing landing and is not counted.
     {const e1=Math.min(n,li+Math.round(.35*fps)),e2=Math.min(n,li+Math.round(.9*fps));
@@ -1374,8 +1375,8 @@ function anJump(r){
     // how far the heels reach ahead of the hips at touchdown, in leg lengths
     const legPx=(sc.segPx||sc.bodyPx*.78)*.63;
     r.num.reach=(landX-s.hipX[li])*dir/legPx;r.num.li=li;
-    const how=cal?(cal.src==='mat'?'제멀판 눈금으로 맞춘 기준으로 잰 값이에요.':'실제 기록으로 맞춘 기준으로 잰 값이에요. 같은 자리, 같은 거리에서 찍으면 계속 맞아요.'):sc.hGuess?`키를 안 넣어서 보통 키(${H_GUESS}cm)로 짐작한 값이라 오차가 커요. 위에 키를 넣거나, 아래에서 실제 기록이나 제멀판 눈금으로 맞추면 정확해져요.`:'키로 크기를 짐작한 값이라 오차가 커요. 아래에서 실제 기록이나 제멀판 눈금으로 맞추면 정확해져요.';
-    r.main={lab:cal?'추정 기록':'추정 기록 (보정 전)',val:r0(dist),unit:'cm',cav:Number.isFinite(dist)?how:(cal||sc.cmPx?'발 위치를 잡지 못해 거리를 계산하지 못했어요':'키를 넣거나, 아래에서 실제 기록이나 제멀판 눈금으로 기준을 맞추면 거리를 재요')};
+    // no record is shown: the site judges the posture only (the main card is set in showResults)
+    r.main={lab:'자세 점수',val:'–',unit:'',cav:''};
     r.extra={거리_cm:r0(dist),착지후_엉덩이가_발뒤꿈치보다_뒤:back};
     M.push(['도약 각도',r0(toAng),'°','발이 떨어진 직후 엉덩이 궤적'],
       ['체공 시간',r0(dt*1000),'ms',''],
@@ -1384,7 +1385,7 @@ function anJump(r){
       ['착지 균형',back?'뒤로 쏠림':'앞으로 안정','',back?'엉덩이가 발뒤꿈치보다 뒤에 있음':'']);
   }else{
     const hFlight=9.81*dt*dt/8*100;
-    r.main={lab:'체공 시간으로 잰 점프 높이',val:r1(hFlight),unit:'cm',cav:`체공 ${r0(dt*1000)}ms, 오차 약 ±${r0(9.81*(2*dt/fps)/8*100)}cm`};
+    r.main={lab:'자세 점수',val:'–',unit:'',cav:''};
     r.extra={체공높이_cm:r1(hFlight),체공_ms:r0(dt*1000)};
     M.push(['엉덩이 상승',r0(rise),'cm','선 자세 대비 최고점'],
       ['착지 무릎 각도(최소)',r0(s.knee[lm]),'°','']);
@@ -1398,7 +1399,7 @@ function anJump(r){
     // pose then guesses where they are, so the reach and its timing are left out instead
     {const gone=i=>{const p=r.fr[i]?.p;return !p||!(p[0].y>.02)||[15,16].every(k=>!(p[k].y>.02)||p[k].visibility<.3)};
      let k=0;for(let i=Math.max(to,pk-3);i<=Math.min(la,pk+3);i++)if(gone(i))k++;
-     if(k>=3||gone(wi)){r.num.topOut=true;r.num.reachUp=NaN;r.num.reachSync=NaN;r.main.cav+=' 가장 높이 떴을 때 손이 화면 위로 나가서 팔 뻗기와 벽 찍는 타이밍은 재지 않았어요. 손끝까지 다 보이게 조금 더 멀리서 찍으면 같이 봐 드려요.'}}
+     if(k>=3||gone(wi)){r.num.topOut=true;r.num.reachUp=NaN;r.num.reachSync=NaN;}}
     r.num.drift=Math.abs(s.hipX[la]-s.hipX[to])*sc.cmPx;
     r.num.hFlight=hFlight;
   }
@@ -1566,7 +1567,7 @@ function anBall(r){
   if(tiny){lift=NaN;step=NaN;liftI=-1}
   const headTop=i=>s.noseY[i]-(s.shY[i]-s.noseY[i])*.6;
   const above=s.wrTop[rel]<headTop(rel);
-  const h=+$('h').value;
+  const h=NaN;
   r.main={lab:'공을 놓는 각도',val:ok(relAng)?r0(relAng):'–',unit:ok(relAng)?'°':'',cav:ok(relAng)?(byBall&&Number.isFinite(RELFIX?.ang)?'영상에서 공을 직접 따라가서, 손을 떠난 공이 처음 날아가는 방향을 쟀어요.':byBall?'영상에서 공을 직접 따라가 놓는 순간을 찾고, 그 순간 손이 날아가는 방향을 쟀어요.':'공이 손을 떠나는 순간 손이 날아가는 방향이에요.')+' 목표는 30~45°. 던진 거리는 재지 않아요.'+(view==='angle'?' 대각선에서 찍은 영상이라 몸 방향을 3D로 계산해 보정했어요.':''):'정면이나 뒤에서 찍은 영상은 공이 앞으로 나가는 정도가 화면에 안 보여서 각도를 잴 수 없어요. 옆이나 대각선에서 찍으면 재요. 나머지 자세 분석은 그대로 했어요.'};
   r.extra={릴리스각도:r0(relAng)};
   let elRel=-Infinity;for(let i=Math.max(0,rel-2);i<=Math.min(n-1,rel+Math.round(.1*fps));i++)if(ok(s.elbow[i]))elRel=Math.max(elRel,s.elbow[i]);
@@ -1693,13 +1694,12 @@ function getCal(){const c=store.get('pec.cal',null);return c&&c.w===v.videoWidth
 function setCal(cmPerPx,src){store.set('pec.cal',{cmPerPx,src,w:v.videoWidth,h:v.videoHeight});calUI()}
 function calUI(){
   const c=getCal(),lj=ev==='lj';
-  $('calBox').classList.toggle('hidden',!lj||!data);
+  $('calBox').classList.add('hidden');
   $('calNow').textContent=c?(c.src==='mat'?'제멀판 눈금 기준이 저장돼 있어요.':'실제 기록 기준이 저장돼 있어요.'):'';
   $('calDel').classList.toggle('hidden',!c);
 }
 function recalc(){if(!data)return;const bl=data.ball;if(bl?.rel!=null)RELFIX={i:bl.rel,ang:bl.ang};try{data=analyze(data.fr)}finally{RELFIX=null}if(bl)data.ball=bl;showResults(true)}
 // height typed in after the analysis: the record is worked out again right away
-$('h').addEventListener('change',()=>{if(data&&!busyRun){saveProf();recalc()}});
 $('calRec').addEventListener('click',()=>{
   const cm=parseFloat($('calCm').value);
   if(!(cm>50&&cm<400)){$('calMsg').textContent='실제 기록을 cm로 넣어 주세요 (예: 302).';return}
@@ -2234,9 +2234,9 @@ function setProps(){
     board.material.map?.dispose();board.material.map=scaleTex(3.6,.9,false,'#2f5d8a');board.material.needsUpdate=true;
     board.scale.set(q,q,1);board.rotation.set(-Math.PI/2,0,dir>0?0:Math.PI);board.position.set(fx+dir*1.8*q,.003,z0);
     const li=d.num?.li;
-    if(li>=0&&li<P.length&&Number.isFinite(+d.main.val)){
+    if(li>=0&&li<P.length){
       const Jl=P[li],hx=dir>0?Math.min(Jl.Lhe[0],Jl.Rhe[0]):Math.max(Jl.Lhe[0],Jl.Rhe[0]);
-      land.position.set(hx,.006,z0);land.visible=true;textSprite(label,d.main.val+'cm');label.position.set(hx,.35,z0);label.visible=true;
+      land.position.set(hx,.006,z0);land.visible=true;textSprite(label,'착지');label.position.set(hx,.35,z0);label.visible=true;
     }
   }
   if(ev==='su'){const J=P[0];mat.position.set(J.root[0]-.2,.02,J.root[2])}
@@ -2306,6 +2306,16 @@ function countUp(el,val,unit){
 function showResults(again){
   const d=data;
   setRes(true);
+  // Jumps: no record, no guess at one. The big number is how close the posture is to the targets
+  // (each measure in its target = 1, close = 1/2, off = 0), with what to fix first.
+  if(d.ev==='lj'||d.ev==='sj'){
+    const g=d.mets.filter(m=>m[4]?.st),pts=g.reduce((a,m)=>a+(m[4].st==='good'?1:m[4].st==='mid'?.5:0),0);
+    let rr={fix:[],tune:[]};try{rr=rules()}catch{}
+    const gap=g.filter(m=>m[4].st!=='good').slice(0,3).map(m=>`${m[0]} ${m[1]}${m[2]} → ${m[4].txt}`);
+    const top=rr.fix[0]||rr.tune[0];
+    d.main={lab:'자세 점수 (목표 기준)',val:g.length?Math.round(pts/g.length*100):'–',unit:'점',
+      cav:g.length?(gap.length?`목표 안에 든 항목 ${g.filter(m=>m[4].st==='good').length}/${g.length}개. 더 좋아질 수 있는 곳: ${gap.join(', ')}.`:'모든 항목이 목표 안이에요.')+(top?` 가장 먼저 고칠 점: ${top.msg}.`:'')+(d.ev==='sj'&&d.num?.topOut?' 최고점에서 손이 화면 위로 나가서 팔 뻗기와 벽 찍는 타이밍은 재지 않았어요. 손끝까지 보이게 찍으면 같이 봐 드려요.':''):''};
+  }
   $('mainLab').textContent=d.main.lab;
   {const g=d.mets.filter(m=>m[4]?.st),ok=g.filter(m=>m[4].st==='good').length;$('pgPill').textContent=g.length?`목표 달성 ${ok}/${g.length}`:'분석 완료';$('pgPill').classList.add('ok')}
   const nov=d.main.val==='–';$('mainVal').style.fontSize=nov?'28px':'';
@@ -2347,7 +2357,7 @@ function fbDraw(){
   const d=data;$('fbBox').classList.toggle('hidden',!fbOn()||!d);if(!d)return;
   fbFix={};$('fbSt').textContent='';$('fbVal').value='';$('fbMemo').value='';$('fbOk').checked=false;$('fbClip').checked=false;
   $('fbClipL').classList.toggle('hidden',!(CLIP_URL||location.hash==='#debug'));
-  $('fbValL').textContent=`실제 값 · ${d.main.lab}${d.main.unit?' ('+d.main.unit+')':''}`;
+  $('fbValL').textContent=d.ev==='lj'||d.ev==='sj'?'실제로 잰 기록 (cm, 선택)':`실제 값 · ${d.main.lab}${d.main.unit?' ('+d.main.unit+')':''}`;
   $('fbKeys').innerHTML=d.keys.map((k,j)=>`<div><span>${esc(k.n)}</span><b id="fbT${j}">${d.fr[k.i].t.toFixed(2)}초</b><button type="button" data-j="${j}">지금 화면</button></div>`).join('');
 }
 $('fbKeys').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!data)return;const j=+b.dataset.j,k=data.keys[j],t=+v.currentTime.toFixed(3);
@@ -2355,7 +2365,7 @@ $('fbKeys').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 const r4=x=>Math.round(x*1e4)/1e4;
 function fbPayload(){
   const d=data,fr=d.fr.map(f=>[r4(f.t),f.p?f.p.flatMap(q=>[r4(q.x),r4(q.y),r4(q.visibility??1)]):null,f.w?f.w.flatMap(q=>[r4(q.x),r4(q.y),r4(q.z),r4(q.visibility??1)]):null]);
-  const auto={main:d.main.val,unit:d.main.unit,keys:d.keys.map(k=>[k.n,+d.fr[k.i].t.toFixed(3)]),vw:v.videoWidth,vh:v.videoHeight,h:+$('h').value||null,cal:!!getCal(),
+  const auto={main:d.main.val,unit:d.main.unit,keys:d.keys.map(k=>[k.n,+d.fr[k.i].t.toFixed(3)]),vw:v.videoWidth,vh:v.videoHeight,h:null,cal:false,
     model:$('model').value,prec:$('prec').value,rel:d.ev==='mb'&&d.num?.i?+d.fr[d.num.i.rel].t.toFixed(3):null};
   const val=parseFloat($('fbVal').value);
   const fix={keys:fbFix,val:Number.isFinite(val)?val:null,memo:$('fbMemo').value.trim().slice(0,400)};
@@ -2487,7 +2497,7 @@ async function libSave(){
   if(!data||!curFile)return;
   let top='';try{const r=rules();top=(r.fix[0]||r.tune[0])?.msg||''}catch{}
   const item={id:curLib||('a'+Date.now()),at:Date.now(),ev:data.ev,name:curFile.name||'영상',main:{lab:data.main.lab,val:data.main.val,unit:data.main.unit},
-    fr:packFr(data.fr),fps,h:$('h').value,thumb:(keyBlobs[1]||keyBlobs[0])?.b||null,top,video:curFile};
+    fr:packFr(data.fr),fps,thumb:(keyBlobs[1]||keyBlobs[0])?.b||null,top,video:curFile};
   try{await navigator.storage?.persist?.()}catch{}
   try{await libTx('readwrite',s=>s.put(item))}
   catch{
@@ -2515,7 +2525,7 @@ async function libOpen(id){
   if(busyRun)return;
   const it=await libTx('readonly',s=>s.get(id));if(!it?.video)return;
   $('libDlg').close();
-  ev=it.ev;drawEvs();drawHist();if(it.h)$('h').value=it.h;
+  ev=it.ev;drawEvs();drawHist();
   curLib=it.id;curFile=new File([it.video],it.name,{type:it.video.type||'video/mp4'});
   pendingLib={fr:unpackFr(it.fr),fps:it.fps||30};
   data=null;setRes(false);
@@ -2777,7 +2787,7 @@ $('saveKey').addEventListener('click',()=>{store.set('pec.ai',{prov:$('prov').va
 $('delKey').addEventListener('click',()=>{store.set('pec.ai',{prov:'gemini'});loadCfg();$('cfgSt').textContent='키를 지웠어요.'});
 function brief(){
   const d=data,e=EVS.find(x=>x.id===d.ev);
-  const who=[ $('h').value&&`키 ${$('h').value}cm`, $('sex').value, $('gr').value].filter(Boolean).join(', ')||'정보 없음';
+  const who=[ $('sex').value, $('gr').value].filter(Boolean).join(', ')||'정보 없음';
   return `종목: ${e.name}
 선수: ${who}
 현재/목표 기록: ${$('best').value||'없음'}

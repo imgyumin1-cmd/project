@@ -26,7 +26,6 @@ for(const file of files){
   p.on('pageerror',e=>console.log('  page error:',e.message));
   await p.goto(`http://localhost:${PORT}/#debug`);
   await p.waitForFunction(()=>/준비 완료/.test(document.getElementById('st').textContent),null,{timeout:120000});
-  await p.fill('#h',String(A.h||175));
   await p.click(`#evs button[data-ev="${P.ev}"]`);
   await p.setInputFiles('#file',vid);
   await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:60000});

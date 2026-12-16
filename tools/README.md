@@ -69,7 +69,7 @@ npm i playwright           # 크롬은 이미 깔려 있으면 그대로 씀; ff
 node tools/fetch-feedback.mjs <projectId> <apiKey> feedback        # 새 피드백 내려받기
 node tools/replay.mjs feedback                                    # 지금 코드로 다시 분석해서 고친 값과 비교
 node tools/replay.mjs tests/fixtures                              # 회귀 테스트 (정답을 아는 실제 영상들)
-node tools/analyze-video.mjs <clip.mp4> <ev> [키]                  # 드라이브 영상으로 자세 인식부터 전부 다시 (시간 + t0 = 원본 기준)
+node tools/analyze-video.mjs <clip.mp4> <ev> [모델]                # 드라이브 영상으로 자세 인식부터 전부 다시 (시간 + t0 = 원본 기준)
 ```
 
 `replay.mjs`는 같은 크기의 빈 영상을 띄우고 `#debug`의 `__inject`로 관절 데이터만 다시 분석합니다.
