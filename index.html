@@ -792,18 +792,48 @@ function pickAthlete(fr,k=0){
   for(let i=0;i<fr.length;i++){const c=best?.items.get(i);fr[i].p=c?.p||null;fr[i].w=c?.w||null;delete fr[i].c}
   return fr;
 }
+// size of the body on each frame against the start of the clip: the torso, or the shins (seen
+// from behind or in front, bending over shortens the torso on the picture to almost nothing in a
+// Sargent crouch, but the shins stay about as long; when the pose falls apart they collapse too)
+function sizeRatio(fr){
+  const ok=fr.filter(f=>f.p);if(ok.length<6)return null;
+  const W=v.videoWidth,H=v.videoHeight,sh=(p,a,b)=>Math.hypot((p[a].x-p[b].x)*W,(p[a].y-p[b].y)*H),spanPx=f=>(sh(f.p,25,27)+sh(f.p,26,28))/2;
+  const head=ok.slice(0,Math.max(3,Math.floor(ok.length*.4))),ref=med(head.map(torsoPx)),ref2=med(head.map(spanPx));
+  return fr.map(f=>f.p?Math.max(torsoPx(f)/ref,ev==='sj'&&ref2>0?Math.min(1,spanPx(f)/ref2):0):NaN);
+}
+const sizeOk=r=>r>.4&&r<1.6;
 function stableEnd(fr,run=3){
-  const ok=fr.filter(f=>f.p);if(ok.length<6)return fr.length-1;
-  const ref=med(ok.slice(0,Math.max(3,Math.floor(ok.length*.4))).map(torsoPx));
-  let bad=0;
+  const r=sizeRatio(fr);if(!r)return fr.length-1;
+  // Sargent: the athlete stays on the spot, so a short odd stretch (the deep bend, the landing
+  // squat) is the pose struggling, not someone else; only a long one ends the clip
+  const minDur=ev==='sj'?.4:0;
+  let bad=0,b0=0;
   for(let i=0;i<fr.length;i++){
-    const f=fr[i],r=f.p?torsoPx(f)/ref:NaN;
-    if(!(r>.4&&r<1.6)){if(++bad>=run)return Math.max(0,i-run)}else bad=0;
+    if(fr[i].gl)continue;
+    if(!sizeOk(r[i])){if(!bad)b0=i;if(++bad>=run&&fr[i].t-fr[b0].t>=minDur){if(location.hash==='#debug')console.log('PHASES stableEnd cut',fr[i].t.toFixed(2));return Math.max(0,i-run)}}else bad=0;
   }
   return fr.length-1;
 }
+// A few frames where the pose collapses (a deep bend with the back to the camera: the ankles
+// read at knee height, the shoulders at the hips) and then comes back to the same size are a
+// glitch, not the athlete leaving: those frames are blanked instead of ending the clip there.
+function dropGlitch(fr){
+  const r=sizeRatio(fr);if(!r)return fr;
+  const out=fr.slice();let n=0;
+  for(let i=0;i<fr.length;){
+    if(!fr[i].p||sizeOk(r[i])){i++;continue}
+    let j=i;while(j<fr.length&&!(fr[j].p&&sizeOk(r[j])))j++;
+    // back to a normal size for three frames, within 0.6 s
+    let good=0;for(let k=j;k<fr.length&&good<3;k++){if(fr[k].p&&sizeOk(r[k]))good++;else break}
+    if(good>=3&&j<fr.length&&fr[j].t-fr[i].t<=.6){for(let k=i;k<j;k++){out[k]={...fr[k],p:null,w:null,gl:1};if(fr[k].p)n++}}
+    else break;
+    i=j;
+  }
+  if(n&&location.hash==='#debug')console.log('PHASES glitch frames dropped',n);
+  return out;
+}
 function actionWindow(fr,t0,t1){
-  if(ev==='lj'||ev==='sj')fr=fr.slice(0,stableEnd(fr,2)+1);
+  if(ev==='lj'||ev==='sj'){if(ev==='sj')fr=dropGlitch(fr);fr=fr.slice(0,stableEnd(fr,2)+1)}
   const ok=fr.filter(f=>f.p);if(ok.length<5)return null;
   let c=-1;
   if(ev==='lj'){
@@ -818,7 +848,10 @@ function actionWindow(fr,t0,t1){
     return c<0?null:[Math.max(t0,ok[c].t-2.0),Math.min(t1,ok[c].t+1.4)];
   }
   if(ev==='sj'){
-    const hy=smooth(ok.map(f=>(f.p[23].y+f.p[24].y)/2));c=argmin(hy,0,hy.length);
+    // the jump = where the feet are highest. The hips mislead when the athlete bends over with the
+    // back to the camera (the pose flips for a frame), so one odd frame is voted out first.
+    const ay=ok.map(f=>(f.p[27].y+f.p[28].y)/2),m3=ay.map((_,i)=>med(ay.slice(Math.max(0,i-1),i+2)));
+    const hy=smooth(m3);c=argmin(hy,0,hy.length);
     return c<0?null:[Math.max(t0,ok[c].t-2.0),Math.min(t1,ok[c].t+1.0)];
   }
   if(ev==='mb'){
@@ -950,7 +983,7 @@ async function run0(){
       if(f1.filter(f=>f.p).length<f1.length*.4){err=err||new Error('사람을 잘 찾지 못했어요. 다른 사람이 같이 찍혔다면 "선수 지정"을 누르고 영상에서 선수를 눌러 다시 분석해 보세요. 아니면 전신이 크게 나오는 영상으로 다시 시도해 주세요.');continue}
       const dts=f1.slice(1).map((f,i)=>f.t-f1[i].t);fps=Math.round(1/med(dts))||30;
       try{
-        let fr2=ev==='lj'||ev==='sj'?f1.slice(0,stableEnd(f1)+1):f1;if(location.hash==="#debug")window.__fr=f1;
+        let fr2=f1;if(ev==='lj'||ev==='sj'){if(ev==='sj')fr2=dropGlitch(f1);fr2=fr2.slice(0,stableEnd(fr2)+1)}if(location.hash==="#debug")window.__fr=f1;
         data=analyze(fr2);
         // nothing after the landing matters: cut 0.5 s after touchdown and analyze again
         if(data.vis?.air){const end=fr2[data.vis.air[1]].t+.5;if(fr2[fr2.length-1].t>end+.05){fr2=fr2.filter(f=>f.t<=end);data=analyze(fr2)}}
@@ -1151,8 +1184,14 @@ function flight(s,sc){
   const F={g:g0};
   // airborne = the lowest point of both feet (heels and toes) is off the ground line.
   // Ankles are only a fallback: they rise when the heels come up, before the toes leave.
-  let air=s.footLow.map((y,i)=>y<ground[i]-thrF);
-  const minRun=Math.max(2,Math.round(.06*fps));
+  // Sargent: seen from behind, the feet read a few cm "up" all through the deep bend and the
+  // landing squat (the body hides the heels), so the jump itself is found with a higher bar and
+  // its edges are then walked back down to the normal one (see below)
+  const thrA=ev==='sj'?Math.max(thrF,.07*sc.bodyPx):thrF;
+  let air=s.footLow.map((y,i)=>y<ground[i]-thrA);
+  // a vertical jump is in the air for 0.3 s or more; a shorter "flight" is the pose glitching
+  // while the athlete bends over (seen from behind the feet can jump to knee height for a moment)
+  const minRun=Math.max(2,Math.round((ev==='sj'?.2:.06)*fps));
   // every airborne run, keep the one where the hips go highest (the real jump, not a twitch)
   const runs=[];for(let i=0;i<n;){if(air[i]){let j=i;while(j+1<n&&air[j+1])j++;if(j-i+1>=minRun&&i>0)runs.push([i,j+1]);i=j+1}else i++}
   if(!runs.length){
@@ -1167,6 +1206,21 @@ function flight(s,sc){
   // jump; later ones come from the athlete walking off or the camera turning
   const firstBig=ev==='lj'?runs.find(r=>score(r)>=.35*sc.bodyPx):null;
   if(runs.length){const best=firstBig||runs.reduce((b,r)=>score(r)>score(b)?r:b);[to,la]=best;if(la>=n)la=n-1}
+  // edges of a Sargent flight: the feet climb steadily right after leaving the floor and come
+  // down steadily into it, so follow that slope out to the normal bar (not the squat's noise)
+  let sjLand=false;
+  if(ev==='sj'&&to>0&&la>to&&thrA>thrF){
+    const h=i=>ground[i]-s.footLow[i];
+    while(to>1&&h(to-1)>thrF&&h(to-1)<h(to))to--;
+    // touchdown: the feet stop falling. In the landing squat they keep reading a few cm up, so
+    // the moment the fast fall ends counts, once they are in the lower half of their path
+    let hm=0;for(let i=to;i<=la;i++)if(h(i)>hm)hm=h(i);
+    let j=argmax(s.footLow.map((y,i)=>i>=to&&i<=la?-y:-Infinity),to,la+1);
+    let slow=false;
+    for(;j<n-1;j++){if(h(j)<=thrF)break;const vDown=(h(j)-h(j+1))/((s.t[j+1]-s.t[j])||1)/sc.bodyPx;if(h(j)<.5*hm&&vDown<.8){slow=true;break}}
+    // reached the floor bar: timed by the crossing (below); stopped falling above it: that frame
+    if(j>to+2){la=j;sjLand=slow}
+  }
   // Long jump: the feet are down once the rear heel stops travelling forward. This holds even when
   // the floor line is off later in the clip (camera turning after the landing).
   let heelStop=false;
@@ -1207,18 +1261,18 @@ function flight(s,sc){
   // still bent. The push ends when the leg is (nearly) straight, so a take-off found while the knee
   // is still well short of its straightest moment is moved to that moment. (Feet blur during the
   // push and the heel lifts first, so the feet alone call the take-off too early.)
-  let kneeHold=false;
+  let kneeHold=false;const to0=to;
   if((ev==='lj'||ev==='sj')&&to>0&&la>to+2){
     const end=Math.min(la,to+Math.round(.3*fps));let K=-Infinity;for(let i=to;i<=end;i++)if(Number.isFinite(s.knee[i]))K=Math.max(K,s.knee[i]);
-    if(Number.isFinite(K)&&s.knee[to]<K-10){let j=to;while(j<end&&!(s.knee[j]>=K-10))j++;if(j>to&&j<la-1){to=j;kneeHold=true}}
-    if(location.hash==='#debug')console.log('TOE knee',K.toFixed(0),'take-off',s.t[to].toFixed(3),kneeHold);
+    if(Number.isFinite(K)&&s.knee[to]<K-10){let j=to;while(j<end&&!(s.knee[j]>=K-10))j++;if(j>to&&j<la-1&&(ev!=='sj'||s.footLow[j]>=ground[j]-2*thrF)){to=j;kneeHold=true}}
+    if(location.hash==='#debug')console.log('TOE knee',K.toFixed(0),'take-off',s.t[to].toFixed(3),kneeHold,'feet',s.t[to0].toFixed(3),[...Array(Math.min(n,to+4)-Math.max(0,to0-6)).keys()].map(k=>{const i=k+Math.max(0,to0-6);return s.t[i].toFixed(2)+':'+Math.round(ground[i]-s.footLow[i])+'/'+Math.round(s.knee[i])}).join(' '),'thr',thrF.toFixed(1),'land',[...Array(Math.min(n,la+5)-Math.max(0,la-6)).keys()].map(k=>{const i=k+Math.max(0,la-6);return s.t[i].toFixed(2)+':'+Math.round(ground[i]-s.footLow[i])+'/'+Math.round(ground[i]-s.toL[i])+','+Math.round(ground[i]-s.toR[i])+'/'+Math.round(s.hipY[i])}).join(' '));
   }
   const t=s.t;
   // sub-sample timing: interpolate the threshold crossing between two samples
   const lim=i=>ground[i]-thrF;
   const crossAt=(i,j)=>{const d=s.footLow[j]-s.footLow[i],L=(lim(i)+lim(j))/2;const f=d?Math.max(0,Math.min(1,(L-s.footLow[i])/d)):.5;return t[i]+(t[j]-t[i])*f};
   const tTo=still||kneeHold?(t[to-1]+t[to])/2:est?t[to]:crossAt(to-1,to);
-  const tLa=still?(t[la-1]+t[la])/2:est||heelStop?t[la]:crossAt(la-1,la);
+  const tLa=still?(t[la-1]+t[la])/2:est||heelStop||sjLand?t[la]:crossAt(la-1,la);
   return {base:F.g,thr:thrF,to,la,e,tTo,tLa,est,ground};
 }
 function anJump(r){
@@ -1300,6 +1354,11 @@ function anJump(r){
     const armPx=pct(s.wrX.map((x,i)=>Math.hypot(s.nsX[i]-s.elX[i],s.nsY[i]-s.elY[i])+Math.hypot(s.elX[i]-x,s.elY[i]-s.wrY[i])),.85);
     r.num.reachSync=(s.t[wi]-s.t[pk])*1000;r.num.reachI=wi;
     r.num.reachUp=armPx>0?(s.shY[pk]-s.wrTop[pk])/armPx:NaN;
+    // a low camera often loses the hands (and head) off the top of the picture at the peak: the
+    // pose then guesses where they are, so the reach and its timing are left out instead
+    {const gone=i=>{const p=r.fr[i]?.p;return !p||!(p[0].y>.02)||[15,16].every(k=>!(p[k].y>.02)||p[k].visibility<.3)};
+     let k=0;for(let i=Math.max(to,pk-3);i<=Math.min(la,pk+3);i++)if(gone(i))k++;
+     if(k>=3||gone(wi)){r.num.topOut=true;r.num.reachUp=NaN;r.num.reachSync=NaN;r.main.cav+=' 가장 높이 떴을 때 손이 화면 위로 나가서 팔 뻗기와 벽 찍는 타이밍은 재지 않았어요. 손끝까지 다 보이게 조금 더 멀리서 찍으면 같이 봐 드려요.'}}
     r.num.drift=Math.abs(s.hipX[la]-s.hipX[to])*sc.cmPx;
     r.num.hFlight=hFlight;
   }
@@ -2178,7 +2237,7 @@ function showResults(again){
 // Where to send (config.js). The web key is not a secret: what may be written is decided by the
 // database rules (create only, these fields, size limited).
 const CFG=window.PEC_CFG||{},FB=CFG.fb||{},CLIP_URL=CFG.clipUrl||'',FB_BASE=CFG.fbBase||'https://firestore.googleapis.com/v1';
-const FB_VER='2026-12-15';
+const FB_VER='2026-12-16';
 let fbFix={},anaId=null,clipSent=null;
 const fbReady=()=>!!(FB.projectId&&FB.apiKey);
 function fbOn(){return fbReady()||location.hash==='#debug'}
