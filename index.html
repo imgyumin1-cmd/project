@@ -246,6 +246,7 @@ textarea{min-height:76px;resize:vertical}
 .fbk button{border:1px solid var(--line);background:var(--sf2);border-radius:999px;min-height:34px;padding:0 12px;font-size:13px;font-weight:700}
 .fbl{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
 .fbc textarea{margin-top:10px;min-height:64px}
+.fbc .terms{font-size:12.5px;line-height:1.55;margin-top:10px}
 .fbc .chk{margin-top:10px;align-items:flex-start!important;line-height:1.45}
 .share{margin-top:14px;padding:12px 14px;border-radius:12px;background:linear-gradient(135deg,#fff4ee,#eefaf3);display:grid;gap:8px}
 .share .chk,.fbc .chk{align-items:flex-start!important;line-height:1.45;color:#4a4d54}
@@ -395,8 +396,9 @@ button:active:not(:disabled){transform:scale(.97)}
     <label class="fbl" for="fbVal" id="fbValL">실제 값</label>
     <input id="fbVal" type="number" inputmode="decimal" step="any" placeholder="잰 기록이 있으면 적어 주세요">
     <textarea id="fbMemo" maxlength="400" placeholder="무엇이 틀렸는지 (이름, 학교 같은 개인정보는 쓰지 마세요)"></textarea>
-    <label class="chk"><input type="checkbox" id="fbOk"><span>관절 위치 숫자와 고친 내용을 익명으로 보내는 데 동의해요</span></label>
-    <label class="chk hidden" id="fbClipL"><input type="checkbox" id="fbClip"><span>동작 구간 영상도 함께 보내요 (만 14세 이상만, 1년 보관 후 삭제, <a href="privacy.html" target="_blank" rel="noopener">자세히</a>). 영상이 있으면 틀린 이유를 훨씬 정확히 찾을 수 있어요.</span></label>
+    <p class="note terms">보내는 것: 관절 위치 숫자, 사이트가 낸 결과, 고친 장면·실제 기록·메모 (이름과 원본 영상은 보내지 않아요. 짧은 동작 영상은 아래에 따로 체크할 때만) · 쓰는 곳: 분석 오류 고치기 · 보관: 운영자만 볼 수 있는 구글 드라이브(국외 서버일 수 있어요)에 1년, 그 뒤 자동 삭제 · 동의하지 않아도 모든 기능을 그대로 쓸 수 있고, 보낸 뒤에도 언제든 지울 수 있어요 (<a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a>)</p>
+    <label class="chk"><input type="checkbox" id="fbOk"><span>만 14세 이상이에요. 위 내용을 보내고, 위처럼 보관하는 데(국외 보관 포함) 동의해요</span></label>
+    <label class="chk hidden" id="fbClipL"><input type="checkbox" id="fbClip"><span>동작 구간 영상(약 2~8초, 작게 줄인 것, 소리 없음)도 함께 보내요. 같은 곳에 1년 보관 후 삭제. 영상이 있으면 틀린 이유를 훨씬 정확히 찾을 수 있어요.</span></label>
     <button type="button" class="btn2 fbs" id="fbSend">고친 내용 보내기</button>
     </div>
     <p class="st" id="fbSt" role="status"></p>
@@ -417,8 +419,8 @@ button:active:not(:disabled){transform:scale(.97)}
     <label for="memo">코치에게 하고 싶은 말 (선택)</label>
     <textarea id="memo" placeholder="예: 착지할 때 자꾸 뒤로 손을 짚어요"></textarea>
     <div class="share hidden" id="shareBox">
-      <label class="chk"><input type="checkbox" id="shareOn"><span><b>분석 개선에 참여하기 (선택)</b> 분석이 끝나면 관절 위치 숫자와, 동작 구간만 작게 줄인 영상을 보내요. 영상은 1년 뒤 지워요. <a href="privacy.html" target="_blank" rel="noopener">자세히 보기</a></span></label>
-      <label class="chk"><input type="checkbox" id="age14"><span>만 14세 이상이에요</span></label>
+      <label class="chk"><input type="checkbox" id="shareOn"><span><b>분석 개선에 참여하기 (선택)</b> 분석이 끝날 때마다 관절 위치 숫자, 사이트가 낸 결과, 동작 구간만 작게 줄인 영상(약 2~8초, 소리 없음)을 보내요. 분석 오류를 고치는 데만 쓰고, 운영자만 볼 수 있는 구글 드라이브(국외 서버일 수 있어요)에 1년 보관 후 자동 삭제해요. 안 켜도 모든 기능을 쓸 수 있고, 보낸 것은 언제든 지울 수 있어요. <a href="privacy.html" target="_blank" rel="noopener">자세히 보기</a></span></label>
+      <label class="chk"><input type="checkbox" id="age14"><span>만 14세 이상이에요 (14세 미만은 보낼 수 없어요)</span></label>
     </div>
     <details class="adv">
       <summary>고급 설정 · 분석 구간, 정밀도, 모델</summary>
@@ -2375,12 +2377,12 @@ function showResults(again){
 }
 
 // ---- "분석이 틀렸나요?": corrections come back, with the joint numbers only (no video, no picture) ----
-// Where to send (config.js). The web key is not a secret: what may be written is decided by the
-// database rules (create only, these fields, size limited).
-const CFG=window.PEC_CFG||{},FB=CFG.fb||{},CLIP_URL=CFG.clipUrl||'',FB_BASE=CFG.fbBase||'https://firestore.googleapis.com/v1';
-const FB_VER='2026-12-16';
-let fbFix={},anaId=null,clipSent=null;
-const fbReady=()=>!!(FB.projectId&&FB.apiKey);
+// Where to send (config.js clipUrl): the owner's Apps Script web app, which keeps what visitors choose to
+// send in a private Google Drive folder and deletes it after a year (tools/apps-script/Code.gs).
+const CFG=window.PEC_CFG||{},CLIP_URL=CFG.clipUrl||'';
+const FB_VER='2026-12-19';
+let fbFix={},anaId=null,clipSent=null,sendKey=null;
+const fbReady=()=>!!CLIP_URL;
 function fbOn(){return fbReady()||location.hash==='#debug'}
 function fbDraw(){
   const d=data;$('fbBox').classList.toggle('hidden',!d);if(!d)return;
@@ -2416,11 +2418,30 @@ function fbPayload(){
   const fix={keys:{...(KEYFIX||{}),...fbFix},val:Number.isFinite(val)?val:null,memo:$('fbMemo').value.trim().slice(0,400)};
   return {ev:d.ev,ver:FB_VER,fps,auto,fix,fr};
 }
+// Contact details typed into the memo never leave the device (the store removes them again).
+function scrubMemo(s){return String(s).replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g,'[지움]').replace(/\d{6}\s*-?\s*[1-8]\d{6}/g,'[지움]')
+  .replace(/(\+?82[\s.-]?)?0?1[016789][\s.-]?\d{3,4}[\s.-]?\d{4}/g,'[지움]').replace(/\b0\d{1,2}[\s.-]\d{3,4}[\s.-]\d{4}\b/g,'[지움]').replace(/@[A-Za-z0-9_.]{2,}/g,'[지움]')}
 // The opt-in for every analysis (remembered on this device)
 {const sh=store.get('pec.share',{});$('shareOn').checked=!!sh.on;$('age14').checked=!!sh.age;
- $('shareBox').classList.toggle('hidden',!(fbReady()||CLIP_URL||location.hash==='#debug'));
+ $('shareBox').classList.toggle('hidden',!fbOn());
  const keep=()=>store.set('pec.share',{on:$('shareOn').checked,age:$('age14').checked});$('shareOn').addEventListener('change',keep);$('age14').addEventListener('change',keep)}
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+// One delete code per analysis, for everything sent from it. Only its hash leaves this device; the code
+// stays here (the privacy page lists it, and the full reset keeps it) so the visitor can delete what they sent.
+async function anaKey(){
+  if(sendKey&&sendKey.id===anaId)return sendKey;
+  const code=hex(crypto.getRandomValues(new Uint8Array(8)).buffer);
+  return sendKey={id:anaId,code,h:hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code)))};
+}
+function keepKey(k,what){
+  const sent=store.get('pec.sent',[]);let e=sent.find(x=>x.id===k.id);
+  if(!e){e={id:k.id,code:k.code,ev:data.ev,at:Date.now(),name:String(curFile?.name||'').slice(0,40)};sent.unshift(e)}
+  e[what]=1;store.set('pec.sent',sent.slice(0,200));
+}
+async function storePost(q){
+  const r=await fetch(CLIP_URL,{method:'POST',body:JSON.stringify(q)});const j=await r.json().catch(()=>({}));
+  if(!j.ok)throw new Error(j.err||('http '+r.status));return j;
+}
 const blobB64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=no;r.readAsDataURL(b)});
 // The movement only (first key scene - 0.5 s to last + 0.5 s), without black bars, short side 480 px,
 // re-recorded from a second, hidden copy of the video so the one on screen is left alone.
@@ -2450,43 +2471,39 @@ async function sendClip(){
   if(clipSent)return clipSent;if(!CLIP_URL||!data)return null;
   const ks=data.keys.map(k=>data.fr[k.i].t),t0=Math.max(0,Math.min(...ks)-.5),t1=Math.min(v.duration||1e9,Math.max(...ks)+.5,t0+8);
   const c=await makeClip(t0,t1);if(!c)return null;
-  const code=hex(crypto.getRandomValues(new Uint8Array(8)).buffer),h=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code)));
-  const q={id:anaId,h,ev:data.ev,mime:c.mime,b64:await blobB64(c.blob),t0:+t0.toFixed(3),t1:+t1.toFixed(3),vw:v.videoWidth,vh:v.videoHeight,cw:c.cw,ch:c.ch,crop:c.crop,ver:FB_VER,agree:true,age14:true};
-  const r=await fetch(CLIP_URL,{method:'POST',body:JSON.stringify(q)});const j=await r.json().catch(()=>({}));
-  if(!j.ok)throw new Error('clip '+(j.err||r.status));
-  const sent=store.get('pec.sent',[]);sent.unshift({id:anaId,code,ev:data.ev,at:Date.now(),name:String(curFile?.name||'').slice(0,40)});store.set('pec.sent',sent.slice(0,200));
-  clipSent=anaId;return anaId;
+  const k=await anaKey();
+  await storePost({action:'clip',id:k.id,h:k.h,ev:data.ev,mime:c.mime,b64:await blobB64(c.blob),t0:+t0.toFixed(3),t1:+t1.toFixed(3),vw:v.videoWidth,vh:v.videoHeight,cw:c.cw,ch:c.ch,crop:c.crop,ver:FB_VER,agree:true,age14:true});
+  keepKey(k,'clip');clipSent=anaId;return anaId;
 }
 async function sendDoc(P,kind){
-  const body={fields:{ev:{stringValue:P.ev},ver:{stringValue:P.ver},at:{timestampValue:new Date().toISOString()},fps:{doubleValue:P.fps},
-    auto:{stringValue:JSON.stringify(P.auto)},fix:{stringValue:JSON.stringify(P.fix)},fr:{stringValue:JSON.stringify(P.fr)},
-    ref:{stringValue:anaId||''},kind:{stringValue:kind},clip:{booleanValue:!!clipSent}}};
-  if(body.fields.fr.stringValue.length>900000)throw new Error('big');
-  const r=await fetch(`${FB_BASE}/projects/${encodeURIComponent(FB.projectId)}/databases/(default)/documents/feedback?documentId=${crypto.randomUUID()}&key=${encodeURIComponent(FB.apiKey)}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
-  if(!r.ok)throw new Error('fb '+r.status);
+  if(JSON.stringify(P.fr).length>900000)throw new Error('size');
+  const k=await anaKey();
+  await storePost({action:'fb',id:k.id,h:k.h,ev:P.ev,kind,ver:P.ver,fps:P.fps,clip:!!clipSent,agree:true,age14:true,auto:P.auto,fix:{...P.fix,memo:scrubMemo(P.fix.memo||'')},fr:P.fr});
+  keepKey(k,'doc');
 }
+const sendErr=e=>({busy:'오늘은 받을 수 있는 양이 다 찼어요. 내일 다시 보내 주세요.',full:'저장 공간이 가득 차서 지금은 받지 않아요.',size:'영상 구간이 너무 길어서 보낼 수 없어요. 동작 부분만 잘라서 다시 분석해 주세요.'})[e.message]||'보내지 못했어요. 잠시 뒤 다시 눌러 주세요.';
 // with the opt-in: every finished analysis, in the background
 async function autoShare(){
-  if(!$('shareOn').checked||!$('age14').checked||!(fbReady()||CLIP_URL))return;
+  if(!$('shareOn').checked||!$('age14').checked||!fbReady())return;
   if(location.hash==='#debug'&&!window.__shareTest)return;
   const id=anaId;
-  try{if(CLIP_URL)await sendClip();if(id!==anaId)return;if(fbReady()){const P=fbPayload();P.fix={keys:{},val:null,memo:''};await sendDoc(P,'auto')}
+  try{await sendClip();if(id!==anaId)return;{const P=fbPayload();P.fix={keys:{},val:null,memo:''};await sendDoc(P,'auto')}
     if(id===anaId)st($('st').textContent.replace(/ 분석 개선용 데이터를 보냈어요\.$/,'')+' 분석 개선용 데이터를 보냈어요.')}
   catch(e){console.log('share',e.message)}
 }
 $('fbSend').addEventListener('click',async()=>{
   if(!data)return;const P=fbPayload(),S=$('fbSt'),withClip=$('fbClip').checked;
   if(!Object.keys(P.fix.keys).length&&P.fix.val==null&&!P.fix.memo){S.textContent='고친 장면이나 실제 값, 설명 중 하나는 있어야 해요.';return}
-  if(!$('fbOk').checked){S.textContent='보내기 전에 동의에 체크해 주세요.';return}
+  if(!$('fbOk').checked){S.textContent='보내기 전에 만 14세 이상인지와 동의를 확인하고 체크해 주세요.';return}
   if(!fbReady()){console.log('FB',JSON.stringify(P).length,'bytes');S.textContent='아직 수집 저장소가 연결되지 않았어요.';return}
   if(JSON.stringify(P.fr).length>900000){S.textContent='영상 구간이 너무 길어서 보낼 수 없어요. 동작 부분만 잘라서 다시 분석해 주세요.';return}
   $('fbSend').disabled=true;
   try{
     let clipNote='';
-    if(withClip&&CLIP_URL){S.textContent='동작 구간 영상을 준비하는 중… (몇 초 걸려요)';try{if(await sendClip())clipNote=' 영상 삭제는 개인정보 처리방침 페이지에서 언제든 할 수 있어요.'}catch(e){console.log('clip',e.message);clipNote=' 영상은 보내지 못했어요.'}}
+    if(withClip){S.textContent='동작 구간 영상을 준비하는 중… (몇 초 걸려요)';try{await sendClip()}catch(e){console.log('clip',e.message);clipNote=' 영상은 보내지 못했어요.'}}
     S.textContent='보내는 중…';await sendDoc(P,'fix');
-    S.textContent='고마워요! 보내 주신 내용은 매주 분석 규칙을 점검할 때 쓰여요.'+clipNote;
-  }catch(e){S.textContent='보내지 못했어요. 잠시 뒤 다시 눌러 주세요.';$('fbSend').disabled=false}
+    S.textContent='고마워요! 보내 주신 내용은 매주 분석 규칙을 점검할 때 쓰여요. 보낸 자료는 개인정보 처리방침 페이지에서 언제든 지울 수 있어요.'+clipNote;
+  }catch(e){S.textContent=sendErr(e);$('fbSend').disabled=false}
 });
 $('keys').addEventListener('click',e=>{const f=e.target.closest('figure');if(!f)return;const k=keyBlobs[+f.dataset.j];v.pause();v.currentTime=data.fr[k.i].t;$('stage').scrollIntoView({block:'center'})});
 
@@ -2596,9 +2613,11 @@ $('newBtn2').addEventListener('click',()=>$('newBtn').click());
 // everything back to a first visit: saved analyses, records, settings, distance reference, cached files
 $('wipeBtn').addEventListener('click',async()=>{
   if(busyRun){st('분석이 끝난 뒤에 눌러 주세요.');return}
-  if(!confirm('라이브러리의 저장된 분석, 기록, 설정을 모두 지우고 처음 상태로 돌려요. 되돌릴 수 없어요. 계속할까요?'))return;
+  if(!confirm('라이브러리의 저장된 분석, 기록, 설정을 모두 지우고 처음 상태로 돌려요. 되돌릴 수 없어요. (분석 개선용으로 보낸 자료를 지울 때 쓰는 삭제 코드는 남겨 둬요.) 계속할까요?'))return;
   try{(await libDB()).close()}catch{}libDBp=null;
+  let sentCodes=null;try{sentCodes=localStorage.getItem('pec.sent')}catch{}
   try{localStorage.clear()}catch{}try{sessionStorage.clear()}catch{}
+  try{if(sentCodes)localStorage.setItem('pec.sent',sentCodes)}catch{}
   await new Promise(r=>{try{const q=indexedDB.deleteDatabase('pec-lib');q.onsuccess=q.onerror=q.onblocked=()=>r()}catch{r()}});
   try{for(const k of await caches.keys())await caches.delete(k)}catch{}
   try{for(const g of await navigator.serviceWorker.getRegistrations())await g.unregister()}catch{}
