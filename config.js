@@ -3,5 +3,5 @@
 // numbers and short clips in a private Google Drive folder, deletes them after a year, and forwards questions
 // from the privacy page's form to the owner.
 window.PEC_CFG = {
-  clipUrl: 'https://script.google.com/macros/s/AKfycbwJfYVeyvqjFT4wwvsUEreASF02mGz8Y0PHmo_UPe1JZqzxxkdfO8iGHo-KjV852Ns4Gw/exec',
+  clipUrl: 'https://script.google.com/macros/s/AKfycbzpA5GXiU2JI7aG622mYlaDnHq1gHuF8D4YA6nY_8Q2g6UfiWt7F8BPmEvJiiti9l_FcA/exec',
 };
