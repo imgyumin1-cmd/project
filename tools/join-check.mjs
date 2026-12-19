@@ -1,6 +1,7 @@
-// Checks the "분석 개선에 참여할까요?" screen that comes before the first analysis on a device:
-// both answers start the analysis, joining needs the 14+ box, the answer is remembered, closing the
-// screen starts nothing, and a visitor who already joined is not asked again. Nothing is sent.
+// Checks the "분석 개선에 참여할까요?" screen, the one place where visitors choose to send anything:
+// before the first analysis both answers start it, joining needs the 14+ box, the answer is remembered,
+// closing the screen starts nothing, a visitor who already joined is not asked again, 「바꾸기」 changes
+// the answer, and 「고친 내용 보내기」 asks first and sends nothing when the answer is no. Nothing is sent.
 //   node tools/join-check.mjs            (needs ffmpeg and playwright with chromium)
 import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';import os from 'os';import {execFileSync} from 'child_process';
 const {chromium}=createRequire(import.meta.url)('playwright');
@@ -46,7 +47,7 @@ await check('처음 분석 → 14세 체크 없이 참여 → 체크하고 참�
   if(await isOpen(p))miss.push('참여 뒤에도 화면이 열려 있어요');
   if(!await started(p))miss.push('참여하고 분석을 눌렀는데 분석이 시작되지 않았어요');
   const s=await share(p);if(!(s?.on&&s?.age&&s?.asked))miss.push('참여 선택이 저장되지 않았어요: '+JSON.stringify(s));
-  if(!await p.evaluate(()=>document.getElementById('shareOn').checked&&document.getElementById('age14').checked))miss.push('입력 화면의 참여 체크가 켜지지 않았어요');
+  if(!/참여 중/.test(await p.textContent('#joinS')))miss.push('입력 화면에 참여 중이라고 나오지 않아요');
   await finished(p);
 });
 await check('처음 분석 → 참여 없이 분석 → 두 번째 분석은 묻지 않기',async(p,miss)=>{
@@ -56,7 +57,7 @@ await check('처음 분석 → 참여 없이 분석 → 두 번째 분석은 묻
   if(await isOpen(p))miss.push('참여 없이 분석 뒤에도 화면이 열려 있어요');
   if(!await started(p))miss.push('참여 없이 분석을 눌렀는데 분석이 시작되지 않았어요');
   const s=await share(p);if(!(s&&!s.on&&s.asked))miss.push('참여 안 함이 저장되지 않았어요: '+JSON.stringify(s));
-  if(await p.evaluate(()=>document.getElementById('shareOn').checked))miss.push('입력 화면의 참여 체크가 켜져 있어요');
+  if(!/참여 안 함/.test(await p.textContent('#joinS')))miss.push('입력 화면에 참여 안 함이라고 나오지 않아요');
   await finished(p);
   await p.click('#go');
   if(await isOpen(p))miss.push('두 번째 분석에서 또 물어요');
@@ -80,6 +81,29 @@ await check('이미 참여를 켜 둔 기기',async(p,miss)=>{
   if(!await started(p))miss.push('분석이 시작되지 않았어요');
   await finished(p);
 },{on:true,age:true});
+await check('「바꾸기」로 참여 켜고 끄기',async(p,miss)=>{
+  await p.click('#joinChg');
+  if(!await isOpen(p)){miss.push('바꾸기를 눌러도 화면이 안 떠요');return}
+  if(await p.textContent('#joinYes')!=='참여하기')miss.push('버튼 이름이 바꾸기용이 아니에요');
+  await p.check('#joinAge');await p.click('#joinYes');
+  if(!/참여 중/.test(await p.textContent('#joinS')))miss.push('참여로 바뀌지 않았어요');
+  await p.click('#joinChg');await p.click('#joinNo');
+  const s=await share(p);if(!(s&&!s.on&&s.asked))miss.push('참여 안 함으로 바뀌지 않았어요: '+JSON.stringify(s));
+  if(await p.evaluate(()=>document.getElementById('go').disabled))miss.push('바꾸기만 했는데 분석이 시작됐어요');
+},{on:false,age:false,asked:true});
+await check('참여 안 한 사람이 「고친 내용 보내기」',async(p,miss)=>{
+  const P=JSON.parse(fs.readFileSync(path.join(root,'tests/fixtures/lj_302cm_side.json'),'utf8'));
+  const FR=typeof P.fr==='string'?JSON.parse(P.fr):P.fr;
+  const fr=FR.map(([tt,pp,ww,u])=>({t:tt,...(u?{bad:1}:{}),p:pp?Array.from({length:pp.length/3},(_,i)=>({x:pp[3*i],y:pp[3*i+1],z:0,visibility:pp[3*i+2]})):null,w:ww?Array.from({length:ww.length/4},(_,i)=>({x:ww[4*i],y:ww[4*i+1],z:ww[4*i+2],visibility:ww[4*i+3]})):null}));
+  await p.evaluate(([fr,e,f])=>window.__inject(fr,e,f),[fr,P.ev,P.fps]);
+  if(!/참여해야/.test(await p.textContent('#fbJoinN')))miss.push('고친 내용 카드에 참여 안내가 없어요');
+  await p.fill('#fbMemo','착지가 늦어요');await p.click('#fbSend');
+  if(!await isOpen(p)){miss.push('보내기 전에 참여할지 묻지 않아요');return}
+  if(await p.textContent('#joinYes')!=='참여하고 보내기')miss.push('버튼 이름이 보내기용이 아니에요');
+  await p.click('#joinNo');await p.waitForTimeout(300);
+  if(!/보내지 않았어요/.test(await p.textContent('#fbSt')))miss.push('보내지 않았다는 안내가 없어요');
+  if(!/참여 안 함/.test(await p.textContent('#joinS')))miss.push('참여 안 함이 기억되지 않았어요');
+},{on:false,age:false,asked:true});
 if(sent){bad++;console.log(`# 저장소로 나간 요청이 ${sent}개 있어요 (없어야 해요)`)}
-console.log(`\n요약: 4개 중 ${bad}개 실패`);
+console.log(`\n요약: 6개 중 ${bad}개 실패`);
 await b.close();srv.close();fs.rmSync(tmp,{recursive:true,force:true});process.exit(bad?1:0);

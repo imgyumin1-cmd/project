@@ -111,6 +111,8 @@ dialog#joinDlg[open]{display:flex;flex-direction:column}
 #joinDlg .jbody{overflow:auto;padding:22px 20px 4px;min-height:0}
 #joinDlg .jf{padding:12px 20px 6px;border-top:1px solid var(--line)}
 #joinDlg #joinSt{min-height:0;margin:8px 0}
+.jstat{margin:0;font-size:14px;color:#4a4d54;line-height:1.5}.jstat b{color:var(--ink)}
+.lnk{border:0;background:none;padding:0 2px;color:var(--coral);font-weight:800;font-size:14px;text-decoration:underline;min-height:0}
 dialog#joinDlg::backdrop{background:rgba(30,25,20,.45);backdrop-filter:blur(3px)}
 #joinDlg h2{margin:0;font-size:20px}
 #joinDlg .note{margin-top:6px;max-width:none}
@@ -363,15 +365,15 @@ button:active:not(:disabled){transform:scale(.97)}
 <dialog id="joinDlg" aria-labelledby="joinT" aria-describedby="joinD">
  <div class="jbody">
   <h2 id="joinT">분석 개선에 참여할까요?</h2>
-  <p class="note" id="joinD">처음 한 번만 골라 주세요. 어느 쪽을 골라도 분석, 3D, 코칭, 라이브러리를 똑같이 쓸 수 있어요.</p>
+  <p class="note" id="joinD"></p>
   <dl class="jd">
-    <dt>보내는 것</dt><dd>분석이 끝날 때마다 관절 위치 숫자, 사이트가 낸 결과, 동작 구간만 작게 줄인 영상(약 2~8초, 소리 없음). 이름은 보내지 않고, 원본 영상도 보내지 않아요.</dd>
+    <dt>보내는 것</dt><dd>분석이 끝날 때마다 관절 위치 숫자, 사이트가 낸 결과, 동작 구간만 작게 줄인 영상(약 2~8초, 소리 없음). 「분석이 틀렸나요?」에서 「고친 내용 보내기」를 누르면 고친 장면, 실제 기록, 메모도 함께 보내요. 이름은 보내지 않고, 원본 영상도 보내지 않아요.</dd>
     <dt>쓰는 곳</dt><dd>분석 오류를 고치는 데만 써요.</dd>
     <dt>보관</dt><dd>운영자만 볼 수 있는 구글 드라이브에 1년, 그 뒤 자동 삭제해요. 구글 서버는 국외(미국 등)에 있을 수 있어요.</dd>
     <dt>안 해도 돼요</dt><dd>참여하지 않아도 아무 불이익이 없어요. 참여해도 언제든 끌 수 있고, 보낸 것은 지울 수 있어요.</dd>
   </dl>
-  <label class="chk"><input type="checkbox" id="joinAge"><span>만 14세 이상이에요 (참여할 때만 필요해요. 14세 미만은 「참여 없이 분석」을 눌러 주세요)</span></label>
-  <p class="note">「참여하고 분석」을 누르면 위 내용을 보내고 보관하는 데(국외 보관 포함) 동의하는 거예요. 고른 것은 이 기기에만 기억하고, 「영상 분석하기」 버튼 위의 「분석 개선에 참여하기」에서 언제든 바꿀 수 있어요. <a href="privacy.html" target="_blank" rel="noopener">자세히 보기</a></p>
+  <label class="chk"><input type="checkbox" id="joinAge"><span>만 14세 이상이에요 (참여할 때만 필요해요. 14세 미만은 <span id="joinNoN">「참여 없이 분석」</span>을 눌러 주세요)</span></label>
+  <p class="note"><span id="joinYesN">「참여하고 분석」</span>을 누르면 위 내용을 보내고 보관하는 데(국외 보관 포함) 동의하는 거예요. 고른 것은 이 기기에만 기억하고, 「영상 분석하기」 버튼 위의 「바꾸기」로 언제든 바꿀 수 있어요. <a href="privacy.html" target="_blank" rel="noopener">자세히 보기</a></p>
  </div>
  <div class="jf">
   <div class="jb"><button type="button" class="jy" id="joinYes">참여하고 분석</button><button type="button" class="jn" id="joinNo">참여 없이 분석</button></div>
@@ -436,9 +438,7 @@ button:active:not(:disabled){transform:scale(.97)}
     <label class="fbl" for="fbVal" id="fbValL">실제 값</label>
     <input id="fbVal" type="number" inputmode="decimal" step="any" placeholder="잰 기록이 있으면 적어 주세요">
     <textarea id="fbMemo" maxlength="400" placeholder="무엇이 틀렸는지 (이름, 학교 같은 개인정보는 쓰지 마세요)"></textarea>
-    <p class="note terms">보내는 것: 관절 위치 숫자, 사이트가 낸 결과, 고친 장면·실제 기록·메모 (이름과 원본 영상은 보내지 않아요. 짧은 동작 영상은 아래에 따로 체크할 때만) · 쓰는 곳: 분석 오류 고치기 · 보관: 운영자만 볼 수 있는 구글 드라이브(국외 서버일 수 있어요)에 1년, 그 뒤 자동 삭제 · 동의하지 않아도 모든 기능을 그대로 쓸 수 있고, 보낸 뒤에도 언제든 지울 수 있어요 (<a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a>)</p>
-    <label class="chk"><input type="checkbox" id="fbOk"><span>만 14세 이상이에요. 위 내용을 보내고, 위처럼 보관하는 데(국외 보관 포함) 동의해요</span></label>
-    <label class="chk hidden" id="fbClipL"><input type="checkbox" id="fbClip"><span>동작 구간 영상(약 2~8초, 작게 줄인 것, 소리 없음)도 함께 보내요. 같은 곳에 1년 보관 후 삭제. 영상이 있으면 틀린 이유를 훨씬 정확히 찾을 수 있어요.</span></label>
+    <p class="note" id="fbJoinN"></p>
     <button type="button" class="btn2 fbs" id="fbSend">고친 내용 보내기</button>
     </div>
     <p class="st" id="fbSt" role="status"></p>
@@ -459,8 +459,7 @@ button:active:not(:disabled){transform:scale(.97)}
     <label for="memo">코치에게 하고 싶은 말 (선택)</label>
     <textarea id="memo" placeholder="예: 착지할 때 자꾸 뒤로 손을 짚어요"></textarea>
     <div class="share hidden" id="shareBox">
-      <label class="chk"><input type="checkbox" id="shareOn"><span><b>분석 개선에 참여하기 (선택)</b> 분석이 끝날 때마다 관절 위치 숫자, 사이트가 낸 결과, 동작 구간만 작게 줄인 영상(약 2~8초, 소리 없음)을 보내요. 분석 오류를 고치는 데만 쓰고, 운영자만 볼 수 있는 구글 드라이브(국외 서버일 수 있어요)에 1년 보관 후 자동 삭제해요. 안 켜도 모든 기능을 쓸 수 있고, 보낸 것은 언제든 지울 수 있어요. <a href="privacy.html" target="_blank" rel="noopener">자세히 보기</a></span></label>
-      <label class="chk"><input type="checkbox" id="age14"><span>만 14세 이상이에요 (14세 미만은 보낼 수 없어요)</span></label>
+      <p class="jstat"><span id="joinS"></span> <button type="button" class="lnk" id="joinChg">바꾸기</button></p>
     </div>
     <details class="adv">
       <summary>고급 설정 · 분석 구간, 정밀도, 모델</summary>
@@ -2640,8 +2639,7 @@ function fbDraw(){
   {const how={lj:'모든 장면을 고칠 수 있어요. 고친 장면은 그대로 쓰고, 나머지 장면과 각도, 타이밍, 점수, 고칠 점을 그 장면에 맞춰 다시 찾아요.',sj:'모든 장면을 고칠 수 있어요. 고친 장면은 그대로 쓰고, 나머지 장면과 각도, 타이밍, 점수, 고칠 점을 그 장면에 맞춰 다시 찾아요.',mb:'모든 장면을 고칠 수 있어요. 고친 장면은 그대로 쓰고, 각도와 점수, 고칠 점을 그 장면에 맞춰 다시 재요.'}[d.ev];
    $('fbHow').textContent=how||'횟수 판정은 고친 장면으로 다시 세지 않아요. 고친 장면과 실제 횟수를 보내 주시면 다음 업데이트에 반영해요.';$('fbApply').classList.toggle('hidden',!how)}
   $('fbUndo').classList.toggle('hidden',!(KEYFIX&&Object.keys(KEYFIX).length));
-  fbFix={};$('fbSt').textContent='';if(!fbDraw.keep){fbAsked={};$('fbVal').value='';$('fbMemo').value='';$('fbOk').checked=false;$('fbClip').checked=false}fbDraw.keep=false;
-  $('fbClipL').classList.toggle('hidden',!(CLIP_URL||location.hash==='#debug'));
+  fbFix={};$('fbSt').textContent='';if(!fbDraw.keep){fbAsked={};$('fbVal').value='';$('fbMemo').value='';}fbDraw.keep=false;joinShow();
   $('fbValL').textContent=d.ev==='lj'||d.ev==='sj'?'실제로 잰 기록 (cm, 선택)':`실제 값 · ${d.main.lab}${d.main.unit?' ('+d.main.unit+')':''}`;
   $('fbKeys').innerHTML=d.keys.map((k,j)=>`<div><span>${esc(k.n)}</span><b id="fbT${j}"${KEYFIX?.[k.n]!=null?' class="kept"':''}>${d.fr[k.i].t.toFixed(2)}초</b><button type="button" data-j="${j}">지금 화면</button></div>`).join('');
 }
@@ -2742,24 +2740,36 @@ function fbPayload(){
 // Contact details typed into the memo never leave the device (the store removes them again).
 function scrubMemo(s){return String(s).replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g,'[지움]').replace(/\d{6}\s*-?\s*[1-8]\d{6}/g,'[지움]')
   .replace(/(\+?82[\s.-]?)?0?1[016789][\s.-]?\d{3,4}[\s.-]?\d{4}/g,'[지움]').replace(/\b0\d{1,2}[\s.-]\d{3,4}[\s.-]\d{4}\b/g,'[지움]').replace(/@[A-Za-z0-9_.]{2,}/g,'[지움]')}
-// The opt-in for every analysis (remembered on this device). `asked`: the visitor has answered the
-// choice screen, or turned the opt-in on themselves, so the screen is not shown again.
-{const sh=store.get('pec.share',{});$('shareOn').checked=!!sh.on;$('age14').checked=!!sh.age;
- $('shareBox').classList.toggle('hidden',!fbOn());
- const keep=()=>{const on=$('shareOn').checked,age=$('age14').checked;store.set('pec.share',{on,age,asked:!!store.get('pec.share',{}).asked||(on&&age)})};$('shareOn').addEventListener('change',keep);$('age14').addEventListener('change',keep)}
-// Asked once before the first analysis on this device. Joining is optional (PIPA art. 16(3), 22(5)):
-// both buttons look alike and both start the same analysis. Resolves false only if the screen is closed.
-function joinAsk(){
-  const sh=store.get('pec.share',{});
-  if(!fbReady()||sh.asked||(sh.on&&sh.age)||(location.hash==='#debug'&&!window.__joinTest))return Promise.resolve(true);
-  const D=$('joinDlg');$('joinAge').checked=!!sh.age;$('joinSt').textContent='';D.returnValue='';D.showModal();
-  return new Promise(res=>D.addEventListener('close',()=>res(D.returnValue==='go'),{once:true}));
+// One choice covers everything sent to the store: the data after every analysis and "고친 내용 보내기".
+// pec.share = {on, age, asked}; asked: the visitor has answered the screen, so it is not shown before analyses again.
+const joined=()=>{const sh=store.get('pec.share',{});return !!(sh.on&&sh.age)};
+function joinShow(){
+  const sh=store.get('pec.share',{});$('shareBox').classList.toggle('hidden',!fbOn());
+  $('joinS').innerHTML=joined()?'분석 개선: <b>참여 중</b>':sh.asked?'분석 개선: <b>참여 안 함</b>':'분석 개선: 처음 분석할 때 참여할지 물어봐요.';
+  $('joinChg').textContent=sh.asked||joined()?'바꾸기':'지금 고르기';
+  $('fbJoinN').textContent=joined()?'분석 개선에 참여 중이라 바로 보낼 수 있어요. 고친 장면, 실제 기록, 메모와 함께 동작 구간 영상도 보내요. 메모에 이름, 학교 같은 개인정보는 쓰지 마세요.':'보내려면 분석 개선에 참여해야 해요. 「고친 내용 보내기」를 누르면 참여할지 물어봐요. 참여하지 않아도 모든 기능을 그대로 쓸 수 있어요.';
 }
-function joinSet(on,age){$('shareOn').checked=on;$('age14').checked=age;store.set('pec.share',{on,age,asked:true})}
+// mode run: before an analysis (once per device; both answers start it), set: from 「바꾸기」, fix: before
+// sending fixes. Joining is optional (PIPA art. 16(3), 22(5)): both buttons look alike.
+// Resolves 'yes', 'no', or '' when the screen is closed without an answer (run mode: true/false).
+const JOIN_WORDS={run:['처음 한 번만 골라 주세요. 어느 쪽을 골라도 분석, 3D, 코칭, 라이브러리를 똑같이 쓸 수 있어요.','참여하고 분석','참여 없이 분석'],
+  set:['참여할지 다시 골라 주세요. 어느 쪽이든 분석, 3D, 코칭, 라이브러리를 똑같이 쓸 수 있어요. 참여를 그만둬도 이미 보낸 것은 개인정보 처리방침 페이지에서 지울 수 있어요.','참여하기','참여 안 하기'],
+  fix:['고친 내용을 보내려면 분석 개선에 참여해야 해요. 참여하지 않아도 모든 기능을 그대로 쓸 수 있어요.','참여하고 보내기','보내지 않기']};
+function joinAsk(mode='run'){
+  const sh=store.get('pec.share',{});
+  if(mode==='run'&&(!fbReady()||sh.asked||joined()||(location.hash==='#debug'&&!window.__joinTest)))return Promise.resolve(true);
+  const D=$('joinDlg'),[t,y,n]=JOIN_WORDS[mode];
+  $('joinD').textContent=t;$('joinYes').textContent=y;$('joinNo').textContent=n;$('joinYesN').textContent=`「${y}」`;$('joinNoN').textContent=`「${n}」`;
+  $('joinAge').checked=!!sh.age;$('joinSt').textContent='';D.returnValue='';D.showModal();
+  return new Promise(res=>D.addEventListener('close',()=>res(mode==='run'?!!D.returnValue:D.returnValue),{once:true}));
+}
+function joinSet(on,age){store.set('pec.share',{on,age,asked:true});joinShow()}
 $('joinYes').addEventListener('click',()=>{
-  if(!$('joinAge').checked){$('joinSt').textContent='참여는 만 14세 이상만 할 수 있어요. 14세 이상이면 위에 체크해 주시고, 아니면 「참여 없이 분석」을 눌러 주세요.';$('joinAge').focus();return}
-  joinSet(true,true);$('joinDlg').close('go')});
-$('joinNo').addEventListener('click',()=>{joinSet(false,$('joinAge').checked);$('joinDlg').close('go')});
+  if(!$('joinAge').checked){$('joinSt').textContent=`참여는 만 14세 이상만 할 수 있어요. 14세 이상이면 위에 체크해 주시고, 아니면 「${$('joinNo').textContent}」를 눌러 주세요.`;$('joinAge').focus();return}
+  joinSet(true,true);$('joinDlg').close('yes')});
+$('joinNo').addEventListener('click',()=>{joinSet(false,$('joinAge').checked);$('joinDlg').close('no')});
+$('joinChg').addEventListener('click',()=>{if(!busyRun)joinAsk('set')});
+joinShow();
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 // One delete code per analysis, for everything sent from it. Only its hash leaves this device; the code
 // stays here (the privacy page lists it, and the full reset keeps it) so the visitor can delete what they sent.
@@ -2819,7 +2829,7 @@ async function sendDoc(P,kind){
 const sendErr=e=>({busy:'오늘은 받을 수 있는 양이 다 찼어요. 내일 다시 보내 주세요.',full:'저장 공간이 가득 차서 지금은 받지 않아요.',size:'영상 구간이 너무 길어서 보낼 수 없어요. 동작 부분만 잘라서 다시 분석해 주세요.'})[e.message]||'보내지 못했어요. 잠시 뒤 다시 눌러 주세요.';
 // with the opt-in: every finished analysis, in the background
 async function autoShare(){
-  if(!$('shareOn').checked||!$('age14').checked||!fbReady())return;
+  if(!joined()||!fbReady())return;
   if(location.hash==='#debug'&&!window.__shareTest)return;
   const id=anaId;
   try{await sendClip();if(id!==anaId)return;{const P=fbPayload();P.fix={keys:{},val:null,memo:''};await sendDoc(P,'auto')}
@@ -2827,15 +2837,15 @@ async function autoShare(){
   catch(e){console.log('share',e.message)}
 }
 $('fbSend').addEventListener('click',async()=>{
-  if(!data)return;const P=fbPayload(),S=$('fbSt'),withClip=$('fbClip').checked;
+  if(!data)return;const P=fbPayload(),S=$('fbSt');
   if(!Object.keys(P.fix.keys).length&&P.fix.val==null&&!P.fix.memo){S.textContent='고친 장면이나 실제 값, 설명 중 하나는 있어야 해요.';return}
-  if(!$('fbOk').checked){S.textContent='보내기 전에 만 14세 이상인지와 동의를 확인하고 체크해 주세요.';return}
+  if(!joined()&&await joinAsk('fix')!=='yes'){S.textContent='참여하지 않아서 보내지 않았어요. 분석 결과는 그대로 쓸 수 있어요.';return}
   if(!fbReady()){console.log('FB',JSON.stringify(P).length,'bytes');S.textContent='아직 수집 저장소가 연결되지 않았어요.';return}
   if(JSON.stringify(P.fr).length>900000){S.textContent='영상 구간이 너무 길어서 보낼 수 없어요. 동작 부분만 잘라서 다시 분석해 주세요.';return}
   $('fbSend').disabled=true;
   try{
     let clipNote='';
-    if(withClip){S.textContent='동작 구간 영상을 준비하는 중… (몇 초 걸려요)';try{await sendClip()}catch(e){console.log('clip',e.message);clipNote=' 영상은 보내지 못했어요.'}}
+    {S.textContent='동작 구간 영상을 준비하는 중… (몇 초 걸려요)';try{await sendClip()}catch(e){console.log('clip',e.message);clipNote=' 영상은 보내지 못했어요.'}}
     S.textContent='보내는 중…';await sendDoc(P,'fix');
     S.textContent='고마워요! 보내 주신 내용은 매주 분석 규칙을 점검할 때 쓰여요. 보낸 자료는 개인정보 처리방침 페이지에서 언제든 지울 수 있어요.'+clipNote;
   }catch(e){S.textContent=sendErr(e);$('fbSend').disabled=false}
