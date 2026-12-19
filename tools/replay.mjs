@@ -1,6 +1,6 @@
 // Re-run the site's analysis on saved joint data, without the video.
 //   node tools/replay.mjs <file.json|dir> ...      payloads sent from the site, or test fixtures
-// Each file is what the site's "분석이 틀렸나요?" card sends: {ev, fps, auto, fix, fr}. Fixtures add
+// Each file is what the site's "분석이 틀렸나요?" card sends: {ev, fps, auto, fix, fr}; a frame is [t, 2D, 3D, 1 if unsure]. Fixtures add
 // {truth:{keys:{name:seconds}, val, num:{name:true|false|[lo,hi]}}, tol:seconds}. A blank video of the same size stands in for the
 // real one (ball colours are lost, so the medicine-ball release falls back to the hands).
 // Prints, per file, the site's keys then, the keys now, and the corrections or the truth.
@@ -29,7 +29,7 @@ for(const file of files){
   await p.click(`#evs button[data-ev="${P.ev}"]`);
   await p.setInputFiles('#file',vid);
   await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:60000});
-  const fr=FR.map(([t,pp,ww])=>({t,p:pp?Array.from({length:pp.length/3},(_,i)=>({x:pp[3*i],y:pp[3*i+1],z:0,visibility:pp[3*i+2]})):null,w:ww?Array.from({length:ww.length/4},(_,i)=>({x:ww[4*i],y:ww[4*i+1],z:ww[4*i+2],visibility:ww[4*i+3]})):null}));
+  const fr=FR.map(([t,pp,ww,bad])=>({t,...(bad?{bad:1}:{}),p:pp?Array.from({length:pp.length/3},(_,i)=>({x:pp[3*i],y:pp[3*i+1],z:0,visibility:pp[3*i+2]})):null,w:ww?Array.from({length:ww.length/4},(_,i)=>({x:ww[4*i],y:ww[4*i+1],z:ww[4*i+2],visibility:ww[4*i+3]})):null}));
   const r=await p.evaluate(([fr,e,f])=>window.__inject(fr,e,f),[fr,P.ev,P.fps]);
   await p.close();
   const now=Object.fromEntries(r.keys),then=Object.fromEntries(A.keys||[]),want={...(F.keys||{}),...(P.truth?.keys||{})};
