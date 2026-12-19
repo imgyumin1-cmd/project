@@ -53,6 +53,7 @@ node tools/replay.mjs <피드백 폴더>                                # 지금
 node tools/replay.mjs tests/fixtures                              # 회귀 테스트 (정답을 아는 실제 영상들)
 node tools/fix-check.mjs                                          # 「고친 장면으로 다시 분석」 버튼 점검 (장면 옮기기 → 다시 분석 → 취소)
 node tools/join-check.mjs                                         # 첫 분석 전 「참여하고 분석 / 참여 없이 분석」 화면 점검 (아무것도 보내지 않음)
+node tools/menu-check.mjs                                         # 휴대폰에서 메뉴가 화면 밖으로 잘리지 않는지 점검
 node tools/analyze-video.mjs <clip.mp4> <ev> [모델]                # 드라이브 영상으로 자세 인식부터 전부 다시 (시간 + t0 = 원본 기준)
 node tools/apps-script/Code.test.mjs                              # 저장소 코드 시험
 ```
