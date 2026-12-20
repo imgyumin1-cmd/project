@@ -25,7 +25,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://imgyumin1-cmd.github.io/project/og.jpg?v=leap1">
 <meta name="claude:search" content="체대입시 실기 영상을 올리면 브라우저에서 자세를 인식해 관절 각도, 도약 각도, 체공 시간을 재서 자세 점수를 매기고 AI 코치가 개선점을 알려주는 도구. 제자리멀리뛰기, 서전트점프, 메디신볼 던지기, 윗몸일으키기를 지원한다. 영상 위에 뼈대와 각도를 겹쳐 보여주는 동작 분석기, 스포츠 코칭 앱과 비슷하다.">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="fonts/pretendard/pretendardvariable-dynamic-subset.css">
 <style>
 /* LEAP (리프) — Dark sports poster: matte black, halftone accents, chalk ink, volt lime tape for actions & hero number */
 :root{
@@ -493,10 +493,8 @@ textarea{min-height:76px;resize:vertical}
 .keys{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;-webkit-overflow-scrolling:touch}
 .keys figure{flex:0 0 min(200px,62%);margin:0;scroll-snap-align:start;cursor:pointer}
 .keys img{width:100%;border-radius:8px;display:block;background:#000;border:1px solid var(--line)}
+.keys .kbtn{display:block;width:100%;margin:0;padding:0;border:0;background:none;border-radius:8px;cursor:pointer;color:inherit}
 .keys figcaption{display:flex;justify-content:space-between;gap:6px;font-size:13px;font-weight:800;margin-top:8px;color:var(--ink)}
-.keys figure:nth-child(4n+2) figcaption{color:var(--good)}
-.keys figure:nth-child(4n+3) figcaption{color:var(--mid)}
-.keys figure:nth-child(4n) figcaption{color:var(--bad)}
 .keys figcaption span{font-weight:600;color:var(--mut);margin-left:6px;font-variant-numeric:tabular-nums}
 
 /* feedback correction card */
@@ -637,7 +635,7 @@ button:active:not(:disabled){transform:scale(.97)}
 </head>
 <body>
 <nav><div class="wrap">
-<a class="brand" href="#top" aria-label="LEAP 리프 처음으로"><svg viewBox="0 0 184 44" aria-hidden="true">
+<a class="brand" href="#top"><svg viewBox="0 0 184 44" aria-hidden="true">
   <path d="M13.5 9.5 L19 10.5 L13.8 29.8 L28.5 27 L29.5 32.8 L7 37.5 Z" fill="#F4F5F7" />
   <path d="M18 29.5 C20 18 28 11.5 36.2 10" fill="none" stroke="#F4F5F7" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3 4.8" />
   <circle cx="39.5" cy="9.5" r="3.9" fill="#C8F03C" />
@@ -652,7 +650,7 @@ button:active:not(:disabled){transform:scale(.97)}
 <div class="nl"><a href="#top" class="on">동작 분석</a><a href="#secMet" class="nr">세부 지표</a><a href="#sec3d" class="nr">3D 자세</a><a href="#secCh" class="nr">동작 그래프</a><a href="#secCoach" class="nr">AI 피드백</a><button type="button" id="navLib">나의 기록 보관소</button></div>
 <div class="mw"><button type="button" class="libb" id="menuBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>메뉴</button><div class="menu hidden" id="menu" role="menu"><button type="button" role="menuitem" id="libBtn"><b>라이브러리</b><span id="libN"></span><small>저장된 영상과 분석을 종목별로 봐요</small></button><button type="button" role="menuitem" id="newBtn"><b>새 영상 분석</b><small>지금 화면을 비우고 새로 올려요</small></button><button type="button" role="menuitem" id="instM" class="hidden"><b>홈 화면에 추가</b><small>다음부터 앱처럼 바로 열려요</small></button></div></div>
 <button type="button" class="inst hidden" id="inst">홈 화면에 추가</button>
-<button type="button" class="cta" id="ctaUp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>영상 올리기</span></button>
+<button type="button" class="cta" id="ctaUp" aria-label="영상 올리기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>영상 올리기</span></button>
 </div></nav>
 <dialog id="libDlg" aria-labelledby="libTitle">
   <div class="libh"><h2 id="libTitle">라이브러리</h2><button type="button" class="btn2" id="libClose">닫기</button></div>
@@ -700,7 +698,7 @@ button:active:not(:disabled){transform:scale(.97)}
  <div class="col">
   <div class="card stc o1">
     <div class="stage" id="stage">
-      <div class="drop" id="drop" tabindex="0" role="button" aria-label="영상 파일 선택">
+      <div class="drop" id="drop" tabindex="0" role="button">
         <div>
           <svg viewBox="0 0 260 150" aria-hidden="true">
   <defs>
@@ -1128,7 +1126,7 @@ function setRoi(cx,cy){
   $('pick').setAttribute('aria-pressed',String(!!roi));$('pick').textContent=roi?'선수 지정됨 (해제)':'선수 지정';
   drawRoi();
 }
-function drawRoi(){if(!roi||!vidReady)return;const u=Math.max(ov.width,ov.height)/600;oc.save();oc.setLineDash([10*u,7*u]);oc.strokeStyle='#ff6a3d';oc.lineWidth=3*u;oc.strokeRect(roi.x*ov.width,roi.y*ov.height,roi.w*ov.width,roi.h*ov.height);oc.restore()}
+function drawRoi(){if(!roi||!vidReady)return;const u=Math.max(ov.width,ov.height)/600;oc.save();oc.setLineDash([10*u,7*u]);oc.strokeStyle='#C8F03C';oc.lineWidth=3*u;oc.strokeRect(roi.x*ov.width,roi.y*ov.height,roi.w*ov.width,roi.h*ov.height);oc.restore()}
 let tsc=1000,lastW=null,lastC=null;
 function detect(){
   tsc+=17;
@@ -1369,6 +1367,13 @@ function cropDetect(L,cx,cy,S,deg){
   });
 }
 const RJ=[0,11,12,13,14,15,16,23,24,25,26,27,28,31,32];
+// A single frame that still jumps away and back is dropped (pick[i] = null). The frame after it is
+// then measured from the last frame that was kept: measuring it from the dropped one threw, and the
+// whole close-up step was thrown away with it. tools/refine-check.mjs tests this.
+function dropBlips(idx,pick,D,dn){
+  for(let k=1,a=idx[0];k<idx.length-1;k++){const i=idx[k],c=idx[k+1];
+    if(D(pick[a],pick[i])/dn(a,i)>.3&&D(pick[i],pick[c])/dn(i,c)>.3&&D(pick[a],pick[c])/dn(a,c)<.15)pick[i]=null;else a=i}
+}
 async function refinePose(fr,budget){
   const L=await imgModel();if(!L||fr.filter(f=>f.p).length<3)return fr;
   const W=v.videoWidth,H=v.videoHeight,n=fr.length,F=VFPS||30;
@@ -1389,22 +1394,25 @@ async function refinePose(fr,budget){
   const segs=[[11,23],[12,24],[23,25],[24,26],[25,27],[26,28],[11,13],[12,14],[13,15],[14,16]];
   const len=c=>{let a=0;for(const [i,j] of segs)a+=Math.hypot((c.p[i].x-c.p[j].x)*W,(c.p[i].y-c.p[j].y)*H);return a};
   const lenRef=med(fr.filter(f=>f.p).map(f=>len(f)));
-  const C=fr.map(()=>[]),T0=performance.now();let nDet=0,nRot=0,T1=0,d1=0;
+  const C=fr.map(()=>[]),T0=performance.now();let nDet=0,nRot=0,tOne=0,nOne=0,tDet=0;
   for(let i=0;i<n;i++){
-    const f=fr[i],cs=C[i];
+    const f=fr[i],cs=C[i],tf=performance.now();
     await seek(f.t+.2/F);
     const vc=f.p?{p:f.p,w:f.w,src:'v'}:null;if(vc)cs.push(vc);
-    const c0=cropDetect(L,cx[i],cy[i],S,0);nDet++;cs.push(...c0);
+    const td=performance.now(),c0=cropDetect(L,cx[i],cy[i],S,0);nDet++;cs.push(...c0);
     // the very first answer also warms the model up: the pace is measured from after it
-    if(!i){T1=performance.now();d1=nDet}
+    if(i){tOne+=performance.now()-tf;tDet+=performance.now()-td;nOne++}
     const near=c0.filter(c=>off(c,i)<.5).sort((a,b)=>vis(b)-vis(a))[0];
     const sus=!vc||!near||tilt(vc)>35||tilt(near)>35||D(vc,near)>.15||vis(near)<.6;
-    // the turned pictures only where they are needed, and only while the time budget lasts
-    const el=(performance.now()-T0)/1000,per=el/nDet;
-    // a slow phone would take far longer than planned for the close-ups alone: keep the first look
-    const pace=(performance.now()-T1)/1000/Math.max(1,nDet-d1);
-    if(i>=5&&el+pace*(n-i-1)>Math.max(1.5*budget,20)){if(location.hash==='#debug')console.log(`REFINE skipped at ${i}/${n}, ${pace.toFixed(2)}s each`);return fr}
-    if(sus&&el+per*(2+(n-i-1))<=budget){cs.push(...cropDetect(L,cx[i],cy[i],S,90),...cropDetect(L,cx[i],cy[i],S,-90));nDet+=2;nRot++}
+    // seconds per frame for its close-up (finding the frame included), and for one more detection
+    const el=(performance.now()-T0)/1000,one=tOne/Math.max(1,nOne)/1000,det=tDet/Math.max(1,nOne)/1000;
+    // A phone far too slow for even one close-up per frame keeps the first look. This is decided
+    // early: giving up later would throw away the close-ups already made, and mixing them with the
+    // first look moves the floor line between the standing frames and the jump.
+    if(i===5&&el+one*(n-i-1)>Math.max(3*budget,60)){if(location.hash==='#debug')console.log(`REFINE skipped at ${i}/${n}, ${one.toFixed(2)}s each`);return fr}
+    // the turned pictures only where they are needed, and only while the time budget still leaves
+    // every remaining frame its close-up
+    if(sus&&el+2*det+one*(n-i-1)<=budget){cs.push(...cropDetect(L,cx[i],cy[i],S,90),...cropDetect(L,cx[i],cy[i],S,-90));nDet+=2;nRot++}
     if(i%3===0){const q=(i+1)/n;pb(PH.a+(PH.b-PH.a)*q);const sub=`${i+1}/${n}장 확대해서 다시 보는 중`;st(`${PH.lab}: ${sub}`);if(loadOn){$('ldT').textContent=PH.lab;$('ldS').textContent=sub}await new Promise(r=>setTimeout(r,0))}
   }
   for(const cs of C){const k=cs.length;for(let a=0;a<k;a++){const c=cs[a];cs.push({p:swapLR(c.p),w:c.w&&swapLR(c.w),src:c.src,sw:1})}}
@@ -1428,9 +1436,7 @@ async function refinePose(fr,budget){
   });
   const pick=new Array(n).fill(null);
   for(let k=idx.length-1,b=argmin(cost[k],0,1e9);k>=0;k--){pick[idx[k]]=C[idx[k]][b];b=back[k][b]}
-  // a single frame that still jumps away and back is dropped
-  for(let k=1;k<idx.length-1;k++){const a=idx[k-1],i=idx[k],c=idx[k+1];
-    if(D(pick[a],pick[i])/dn(a,i)>.3&&D(pick[i],pick[c])/dn(i,c)>.3&&D(pick[a],pick[c])/dn(a,c)<.15)pick[i]=null}
+  dropBlips(idx,pick,D,dn);
   // bad: no candidate was believable (shrunk or low confidence); kept, but not used to pick a scene
   const out=fr.map((f,i)=>{const c=pick[i];return c?{...f,p:c.p.map(q=>({...q})),w:c.w?c.w.map(q=>({...q})):null,src:c.src+(c.sw?'s':''),bad:sz(c)<.6||vis(c)<.45?1:0}:{...f,p:null,w:null,src:'-',bad:1}});
   // the close-up answers carry no smoothing of their own: median of three, then a 1-2-1 average
@@ -1493,7 +1499,7 @@ async function run0(){
       let f1=fk.filter((f,i)=>i===0||Math.abs(f.t-fk[i-1].t)>1e-4);
       if(f1.filter(f=>f.p).length<f1.length*.4){err=err||new Error('사람을 잘 찾지 못했어요. 다른 사람이 같이 찍혔다면 "선수 지정"을 누르고 영상에서 선수를 눌러 다시 분석해 보세요. 아니면 전신이 크게 나오는 영상으로 다시 시도해 주세요.');continue}
       // every frame of the action once more, close up and turned where the body lies flat
-      if(ev!=='su'){PH.a=.8;PH.b=.97;PH.lab='3단계: 자세 다시 확인';try{f1=await refinePose(f1,(location.hash==='#debug'&&+new URLSearchParams(location.search).get('rb'))||({fast:15,fine:45,max:1e9}[Q]??45))}catch(e){console.warn(e)}}
+      if(ev!=='su'){PH.a=.8;PH.b=.97;PH.lab='3단계: 자세 다시 확인';try{f1=await refinePose(f1,(location.hash==='#debug'&&+new URLSearchParams(location.search).get('rb'))||({fast:15,fine:45,max:1e9}[Q]??45))}catch(e){console.warn('REFINE failed',e)}}
       const dts=f1.slice(1).map((f,i)=>f.t-f1[i].t);fps=Math.round(1/med(dts))||30;
       try{
         let fr2=f1;if(ev==='lj'||ev==='sj'){if(ev==='sj')fr2=dropGlitch(f1);fr2=fr2.slice(0,stableEnd(fr2)+1)}if(location.hash==="#debug")window.__fr=f1;
@@ -2011,7 +2017,12 @@ function anJump(r){
     Object.assign(r.num,{crouchKnee:s.knee[cr],toKnee:pkAround(s.knee2d,to),trunk:trunk(to),shA:s.shA[to],armLead,prop:(s.t[to]-s.t[cr])*1000,toAng,landKnee:s.knee[lm],back});
   // Arm swing vs leg drive (Yokozawa et al. 2016): the better jumper's arm drive peaked 0.15-0.10 s
   // before toe-off, together with knee extension; the weaker one's at 0.25-0.20 s, before it.
-  {let bi=-1,bv=-Infinity;for(let i=Math.max(1,cr-Math.round(.4*fps));i<=Math.min(n-2,to+2);i++){const v=(s.shA[i+1]-s.shA[i-1])/((s.t[i+1]-s.t[i-1])||1);if(v>bv){bv=v;bi=i}}
+  // The arm angle has no sign: it also grows while the arms swing BACK on the way down. The drive is the
+  // last rise, after the arms swing through the hanging position, so the search starts there.
+  {const i0=Math.max(1,cr-Math.round(.4*fps)),i1=Math.min(n-2,to+2);let lo=i0,m=Infinity;
+   for(let i=i0;i<=Math.min(to,n-1);i++)if(s.shA[i]<m)m=s.shA[i];
+   for(let i=i0;i<=Math.min(to,n-1);i++)if(s.shA[i]<=m+15)lo=i;
+   let bi=-1,bv=-Infinity;for(let i=Math.max(1,lo);i<=i1;i++){const v=(s.shA[i+1]-s.shA[i-1])/((s.t[i+1]-s.t[i-1])||1);if(v>bv){bv=v;bi=i}}
    r.num.armPeak=bi>=0?(s.t[bi]-s.t[to])*1000:NaN;r.num.armPeakI=bi}
   // knees bending forward instead of down (shank lengths), chest lifted at the bottom (2D hip angle)
   {const shank=med(s.nkY.slice(0,e).map((y,i)=>Math.hypot(s.nkX[i]-s.naX[i],y-s.naY[i])))||1;
@@ -2074,7 +2085,7 @@ function jumpMets(r,{cr,to,la,lm,dt,back,lj}){
   A('준비 (앉기)','상체 숙이기 (엉덩이 각도)',n.crHip,'°','앉았을 때 상체와 허벅지 사이 각도. 작을수록 가슴이 무릎에 가까워요.',lj?{txt:'100° 이하 (가슴이 무릎 가까이)',lo:0,hi:100,soft:10,src:'학원'}:null);
   A('준비 (앉기)','바닥에서 멈칫한 시간',ok(n.pause)?sec(n.pause):null,'초','가장 낮은 자세에 머문 시간. 짧을수록 용수철처럼 튀어 올라요.',{txt:'0.08초 이하',lo:0,hi:.085,soft:.07,src:'지도',num:n.pause/1000});
   A('도약 (밀기)','밀어내는 시간',ok(n.prop)?sec(n.prop):null,'초','가장 낮은 자세에서 발이 떨어질 때까지 걸린 시간.',lj?{txt:'0.15~0.25초',lo:.15,hi:.25,soft:.06,src:'연구',num:n.prop/1000}:null);
-  A('도약 (밀기)','팔과 무릎 박자',ok(n.armPeak)?(n.armPeak<=0?`${sec(-n.armPeak)}초 전`:`${sec(n.armPeak)}초 뒤`):null,'','팔이 가장 빠르게 휘둘러진 순간이 발이 떨어지기 몇 초 전인지. 무릎을 펼 때 같이 휘둘러야 힘이 합쳐져요.',lj?{txt:'0.10~0.15초 전',lo:-.15,hi:-.10,soft:.07,src:'연구',num:n.armPeak/1000}:{txt:'발 떨어지기 전',lo:-.3,hi:-.02,soft:.05,src:'지도',num:n.armPeak/1000});
+  A('도약 (밀기)','팔과 무릎 박자',ok(n.armPeak)?(n.armPeak<=0?`${sec(-n.armPeak)}초 전`:`${sec(n.armPeak)}초 뒤`):null,'','팔이 가장 빠르게 휘둘러진 순간이 발이 떨어지기 몇 초 전인지. 무릎을 펼 때 같이 휘둘러야 힘이 합쳐져요.',lj?{txt:'0.10~0.15초 전',lo:-.15,hi:-.10,soft:.07,src:'연구',num:n.armPeak/1000}:{txt:'0.02~0.30초 전',lo:-.3,hi:-.02,soft:.05,src:'지도',num:n.armPeak/1000});
   A('도약 (밀기)','발 떨어질 때 무릎 펴기',n.toKnee,'°','땅을 끝까지 밀었는지 봐요. 180°면 다리가 일자로 쭉 펴진 거예요.',{txt:'165° 이상',lo:165,hi:180,soft:15,src:'지도'});
   A('도약 (밀기)','발 떨어질 때 엉덩이 펴기',n.toHip,'°','엉덩이까지 다 폈는지 봐요. 180°면 상체와 다리가 일자예요.',{txt:'160° 이상',lo:160,hi:180,soft:12,src:'지도'});
   A('도약 (밀기)','발 떨어질 때 팔 높이',n.shA,'°','팔이 몸통에서 얼마나 올라갔는지. 180°면 팔이 귀 옆에 붙은 거예요.',lj?{txt:'140~175° (귀 높이)',lo:140,hi:175,soft:25,src:'학원'}:{txt:'140° 이상 (머리 위로)',lo:140,hi:181,soft:25,src:'지도'});
@@ -2341,10 +2352,10 @@ $('player').addEventListener('click',e=>{
   if(pickMode){pickMode=false;$('player').classList.remove('tap');const p=vidXY(e);setRoi(p.x/v.videoWidth,p.y/v.videoHeight);st('선수를 지정했어요. 파란 네모 안에서 분석해요. 분석 시작을 눌러 주세요.');return}
   if(!tapPts)return;
   const p=vidXY(e);tapPts.push(p);
-  oc.fillStyle='#ff6a3d';oc.strokeStyle='#fff';oc.lineWidth=3;
+  oc.fillStyle='#C8F03C';oc.strokeStyle='#0D0E10';oc.lineWidth=3;
   const u=Math.max(ov.width,ov.height)/600;oc.beginPath();oc.arc(p.x,p.y,7*u,0,7);oc.fill();oc.stroke();
   if(tapPts.length===2){
-    oc.strokeStyle='#ff6a3d';oc.lineWidth=3*u;oc.beginPath();oc.moveTo(tapPts[0].x,tapPts[0].y);oc.lineTo(tapPts[1].x,tapPts[1].y);oc.stroke();
+    oc.strokeStyle='#C8F03C';oc.lineWidth=3*u;oc.beginPath();oc.moveTo(tapPts[0].x,tapPts[0].y);oc.lineTo(tapPts[1].x,tapPts[1].y);oc.stroke();
     $('player').classList.remove('tap');$('matIn').classList.remove('hidden');$('matCm').focus();
     $('calMsg').textContent='두 지점 사이의 실제 거리를 cm로 넣어 주세요.';
   }
@@ -2945,7 +2956,7 @@ function showResults(again){
     return head+`<div class="met${id?.st?' '+id.st:''}"><div class="k">${esc(k)}</div><div class="v">${esc(val)}<small>${esc(u)}</small></div>${goal}${nt?`<div class="n">${esc(nt)}</div>`:''}</div>`}).join('')
     +(d.unsure?.length?`<p class="howto">이번 영상에서는 자세가 잘 안 보여서 ${esc(jo(d.unsure.join(', '),'은','는'))} 정확히 재지 못해 빼고 보여 줘요. 다른 각도에서 찍은 영상으로 다시 해 보세요.</p>`:'')
     +(d.armHid?`<p class="howto">발이 떨어질 때 팔이 잘 안 보여서 (화면 밖으로 나가거나 몸에 가려짐) 팔 높이와 팔 박자는 빼고 보여 줘요. 옆에서, 손끝까지 화면에 들어오게 찍으면 재요.</p>`:'');
-  $('keys').innerHTML=keyBlobs.map((k,j)=>`<figure data-j="${j}"><img src="${k.u}" alt="${esc(k.n)} 장면"><figcaption>${esc(k.n)}<span>${d.fr[k.i].t.toFixed(2)}초</span></figcaption></figure>`).join('');
+  $('keys').innerHTML=keyBlobs.map((k,j)=>`<figure data-j="${j}"><button type="button" class="kbtn"><img src="${k.u}" alt="${esc(k.n)} 장면 (${d.fr[k.i].t.toFixed(2)}초), 영상에서 보기"></button><figcaption>${esc(k.n)}<span>${d.fr[k.i].t.toFixed(2)}초</span></figcaption></figure>`).join('');
   if(!again)for(const id of ['mets','keys']){const el=$(id);[...el.children].forEach((c,j)=>c.style.setProperty('--i',Math.min(j,12)));el.classList.remove('reveal');void el.offsetWidth;el.classList.add('reveal')}
   $('chTitle').textContent=d.chart.title;
   $('leg').innerHTML=d.chart.lines.map(l=>`<span style="--c:${l.c}">${esc(l.n)}</span>`).join('');
@@ -2966,7 +2977,7 @@ function showResults(again){
 // Where to send (config.js clipUrl): the owner's Apps Script web app, which keeps what visitors choose to
 // send in a private Google Drive folder and deletes it after a year (tools/apps-script/Code.gs).
 const CFG=window.PEC_CFG||{},CLIP_URL=CFG.clipUrl||'';
-const FB_VER='2026-12-19';
+const FB_VER='2026-12-20';
 let fbFix={},fbAsked={},anaId=null,clipSent=null,sendKey=null;
 const fbReady=()=>!!CLIP_URL;
 function fbOn(){return fbReady()||location.hash==='#debug'}

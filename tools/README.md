@@ -54,6 +54,8 @@ node tools/replay.mjs tests/fixtures                              # 회귀 테�
 node tools/fix-check.mjs                                          # 「고친 장면으로 다시 분석」 버튼 점검 (장면 옮기기 → 다시 분석 → 취소)
 node tools/join-check.mjs                                         # 첫 분석 전 「참여하고 분석 / 참여 없이 분석」 화면 점검 (아무것도 보내지 않음)
 node tools/menu-check.mjs                                         # 휴대폰에서 메뉴가 화면 밖으로 잘리지 않는지 점검
+node tools/sw-check.mjs                                           # 다시 온 기기: 바뀐 앱 이름·아이콘이 바로 보이고, 새 sw.js가 엔진을 다시 받지 않고, 인터넷 없이도 열리는지 점검
+node tools/refine-check.mjs                                       # 「자세 다시 확인」 끝에서 혼자 튀는 장면만 빼고, 뺀 뒤에도 오류 없이 이어지는지 점검 (브라우저 필요 없음)
 node tools/analyze-video.mjs <clip.mp4> <ev> [모델]                # 드라이브 영상으로 자세 인식부터 전부 다시 (시간 + t0 = 원본 기준)
 node tools/apps-script/Code.test.mjs                              # 저장소 코드 시험
 ```

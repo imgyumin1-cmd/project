@@ -6,7 +6,7 @@
 <title>개인정보 처리방침 · LEAP (리프)</title>
 <meta name="theme-color" content="#0D0E10">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="fonts/pretendard/pretendardvariable-dynamic-subset.css">
 <style>
 /* LEAP (리프) — privacy.html dark sports poster theme */
 :root{
@@ -92,10 +92,10 @@ dt{color:var(--mut);font-weight:800}dd{margin:0;color:var(--ink)}
 </style>
 </head>
 <body>
-<div class="wrap">
+<main class="wrap">
 <a class="back" href="./">← LEAP 리프로 돌아가기</a>
 <h1>개인정보 처리방침</h1>
-<p class="date">시행일 2026년 12월 19일 · <a href="#hist">바뀐 내용 보기</a></p>
+<p class="date">시행일 2026년 12월 20일 · <a href="#hist">바뀐 내용 보기</a></p>
 
 <div class="card sum">
   <h2>한눈에 보기</h2>
@@ -110,7 +110,7 @@ dt{color:var(--mut);font-weight:800}dd{margin:0;color:var(--ink)}
 
 <div class="card">
   <h2>1. 받는 개인정보와 쓰는 곳</h2>
-  <table>
+  <table tabindex="0" aria-label="받는 개인정보와 쓰는 곳 (옆으로 밀어서 보기)">
     <tr><th>언제</th><th>받는 것</th><th>쓰는 곳</th><th>보관</th></tr>
     <tr><td>분석 개선에 참여한 사람이 「분석이 틀렸나요?」에서 「고친 내용 보내기」를 누를 때</td><td>프레임마다의 관절 위치 숫자(화면 위치, 3D 위치), 사이트가 낸 결과와 핵심 장면 시각, 입력한 이번 영상 기록, 고친 장면 시각, 실제로 잰 기록, 메모, 영상 가로·세로 크기, 분석 설정, 분석 번호, 받은 시각</td><td>분석 규칙이 틀린 곳을 찾아 고치기</td><td>받은 날부터 1년</td></tr>
     <tr><td>분석 개선에 참여했을 때 (분석이 끝날 때마다, 그리고 고친 내용을 보낼 때)</td><td>그 분석의 동작 구간 영상: 핵심 장면 앞뒤만(약 2~8초) 잘라 짧은 변 480픽셀로 줄인 것, 소리 없음. 그 구간의 시작·끝 시각과 자른 영역</td><td>자세 인식, 공 추적, 고친 장면이 맞는지 영상으로 확인하기</td><td>받은 날부터 1년</td></tr>
@@ -173,7 +173,7 @@ dt{color:var(--mut);font-weight:800}dd{margin:0;color:var(--ink)}
 
 <div class="card">
   <h2>7. 자동으로 모으는 것</h2>
-  <p>쿠키, 방문 분석 도구, 광고 추적을 쓰지 않아요. 사이트는 GitHub Pages(GitHub, Inc., 미국)에서 제공되고, 글꼴은 jsDelivr에서 받아요. 접속할 때 이 회사들의 서버에 IP 주소 같은 접속 기록이 남을 수 있지만, 운영자는 그 기록을 받거나 보지 않아요.</p>
+  <p>쿠키, 방문 분석 도구, 광고 추적을 쓰지 않아요. 사이트와 글꼴은 GitHub Pages(GitHub, Inc., 미국)에서 제공돼요. 접속할 때 이 회사의 서버에 IP 주소 같은 접속 기록이 남을 수 있지만, 운영자는 그 기록을 받거나 보지 않아요.</p>
 </div>
 
 <div class="card">
@@ -236,11 +236,12 @@ dt{color:var(--mut);font-weight:800}dd{margin:0;color:var(--ink)}
   <h2>13. 처리방침이 바뀔 때</h2>
   <p>바뀌는 내용은 시행 7일 전부터 이 페이지에 알려요. 여러분에게 불리하게 바뀌면 30일 전부터 알리고, 보내기 전에 다시 동의를 받아요.</p>
   <ul>
+    <li><b>2026년 12월 20일</b>: 글꼴을 사이트에서 직접 제공해서, 글꼴을 받으려고 jsDelivr에 접속하지 않아요. 받는 개인정보는 그대로예요.</li>
     <li><b>2026년 12월 19일</b>: 관절 숫자와 고친 내용도 영상처럼 비공개 저장소에 두고 1년 뒤 지우도록 바꿨어요. 만 14세 이상 확인을 모든 보내기로 넓혔고, 메모의 연락처를 자동으로 지워요. 보관 기간과 지우는 방법, 국외 이전, 권리와 행사 방법, 안전 조치, 문의 양식을 더했어요. 처음 분석할 때 참여할지 고르는 화면을 넣고, 동의를 이 화면 한 곳으로 합쳤어요 (어느 쪽을 골라도 똑같이 분석해요).</li>
     <li><b>2026년 12월 15일</b>: 처음 시행.</li>
   </ul>
 </div>
-</div>
+</main>
 <script src="config.js"></script>
 <script>
 (()=>{

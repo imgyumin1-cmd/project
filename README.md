@@ -1,6 +1,6 @@
-# 체대입시 실기 영상 코치
+# LEAP (리프) · 체대입시 실기 동작 코치
 
-실기 영상을 올리면 브라우저 안에서 자세를 인식해 관절 각도, 타이밍, 추정 기록을 재고 코칭해 주는 정적 웹사이트입니다.
+실기 영상을 올리면 브라우저 안에서 자세를 인식해 관절 각도와 타이밍을 재고 고칠 점을 코칭해 주는 정적 웹사이트입니다. 기록은 짐작하지 않고 방문자가 직접 잰 값을 넣습니다.
 
 - 지원 종목: 제자리멀리뛰기, 서전트점프, 메디신볼 던지기, 윗몸일으키기
 - 영상은 서버로 올라가지 않고 방문자 브라우저에서만 분석됩니다.
@@ -11,9 +11,12 @@
 | --- | --- |
 | `index.html` | 화면, 분석 로직, 코칭 |
 | `vision_bundle.mjs`, `wasm/` | MediaPipe Tasks Vision 0.10.21 (Apache-2.0) |
-| `pose.task`, `pose_lite.task` | MediaPipe Pose Landmarker full / lite 모델 (Apache-2.0) |
+| `pose.task`, `pose_lite.task`, `pose_heavy.task` | MediaPipe Pose Landmarker full / lite / heavy 모델 (Apache-2.0) |
 | `lib/` | three.js 0.170.0 (MIT, `lib/THREE-LICENSE`): 3D 마네킹 애니메이션 |
-| `manifest.webmanifest`, `sw.js`, `icon-*.png` | 홈 화면 앱 설치와 엔진 저장(두 번째 접속부터 다운로드 없이 시작). 엔진이나 모델 파일을 바꾸면 `sw.js`의 `VERSION`을 올려야 합니다. |
+| `fonts/pretendard/` | Pretendard Variable 1.3.9 웹 글꼴 (SIL OFL 1.1, `fonts/pretendard/LICENSE.txt`). 외부 CDN 없이 사이트에서 직접 제공 |
+| `privacy.html` | 개인정보 처리방침 |
+| `tools/`, `tests/fixtures/` | 분석 점검 도구와 회귀 테스트 (`tools/README.md`) |
+| `manifest.webmanifest`, `sw.js`, `icon-*.png` | 홈 화면 앱 설치와 엔진 저장(두 번째 접속부터 다운로드 없이 시작). 엔진, 모델, 글꼴 파일을 바꾸면 `sw.js`의 `VERSION`을 올려야 합니다. 앱 이름과 아이콘은 버전을 올리지 않아도 다음 방문에 바뀝니다. |
 | `.claude/skills/` | anthropics/skills에서 가져온 관련 스킬 (Apache-2.0) |
 
 ## 배포
