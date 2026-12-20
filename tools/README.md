@@ -52,7 +52,7 @@ npm i playwright           # 크롬은 이미 깔려 있으면 그대로 씀; ff
 node tools/replay.mjs <피드백 폴더>                                # 지금 코드로 다시 분석해서 고친 값과 비교
 node tools/replay.mjs tests/fixtures                              # 회귀 테스트 (정답을 아는 실제 영상들)
 node tools/fix-check.mjs                                          # 「고친 장면으로 다시 분석」 버튼 점검 (장면 옮기기 → 다시 분석 → 취소)
-node tools/join-check.mjs                                         # 첫 분석 전 「참여하고 분석 / 참여 없이 분석」 화면 점검 (아무것도 보내지 않음)
+node tools/join-check.mjs                                         # 분석 전 「참여하고 분석 / 참여 없이 분석」 화면 점검: 처음 분석 때 묻고, 참여 안 함이면 7일 뒤에만 다시 묻기 (아무것도 보내지 않음)
 node tools/menu-check.mjs                                         # 휴대폰에서 메뉴가 화면 밖으로 잘리지 않는지 점검
 node tools/sw-check.mjs                                           # 다시 온 기기: 바뀐 앱 이름·아이콘이 바로 보이고, 새 sw.js가 엔진을 다시 받지 않고, 인터넷 없이도 열리는지 점검
 node tools/refine-check.mjs                                       # 「자세 다시 확인」 끝에서 혼자 튀는 장면만 빼고, 뺀 뒤에도 오류 없이 이어지는지 점검 (브라우저 필요 없음)

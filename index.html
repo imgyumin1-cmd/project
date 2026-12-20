@@ -3089,7 +3089,11 @@ function fbPayload(){
 function scrubMemo(s){return String(s).replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g,'[지움]').replace(/\d{6}\s*-?\s*[1-8]\d{6}/g,'[지움]')
   .replace(/(\+?82[\s.-]?)?0?1[016789][\s.-]?\d{3,4}[\s.-]?\d{4}/g,'[지움]').replace(/\b0\d{1,2}[\s.-]\d{3,4}[\s.-]\d{4}\b/g,'[지움]').replace(/@[A-Za-z0-9_.]{2,}/g,'[지움]')}
 // One choice covers everything sent to the store: the data after every analysis and "고친 내용 보내기".
-// pec.share = {on, age, asked}; asked: the visitor has answered the screen, so it is not shown before analyses again.
+// pec.share = {on, age, asked, at}; asked: the visitor has answered the screen; at: when.
+// A visitor who said no is asked again on an analysis at least 7 days later, never sooner: asking again and
+// again after a no is a banned dark pattern unless the visitor can rest from it for 7 days (전자상거래법
+// 제21조의2 제1항 제5호, 시행령 제27조의2).
+const JOIN_REST=7*864e5;
 const joined=()=>{const sh=store.get('pec.share',{});return !!(sh.on&&sh.age)};
 function joinShow(){
   const sh=store.get('pec.share',{});$('shareBox').classList.toggle('hidden',!fbOn());
@@ -3097,21 +3101,25 @@ function joinShow(){
   $('joinChg').textContent=sh.asked||joined()?'바꾸기':'지금 고르기';
   $('fbJoinN').textContent=joined()?'분석 개선에 참여 중이라 바로 보낼 수 있어요. 고친 장면, 실제 기록, 메모와 함께 동작 구간 영상도 보내요. 메모에 이름, 학교 같은 개인정보는 쓰지 마세요.':'보내려면 분석 개선에 참여해야 해요. 「고친 내용 보내기」를 누르면 참여할지 물어봐요. 참여하지 않아도 모든 기능을 그대로 쓸 수 있어요.';
 }
-// mode run: before an analysis (once per device; both answers start it), set: from 「바꾸기」, fix: before
+// mode run: before an analysis (until answered, then after a no at most once every 7 days; both answers
+// start it), set: from 「바꾸기」, fix: before
 // sending fixes. Joining is optional (PIPA art. 16(3), 22(5)): both buttons look alike.
 // Resolves 'yes', 'no', or '' when the screen is closed without an answer (run mode: true/false).
-const JOIN_WORDS={run:['처음 한 번만 골라 주세요. 어느 쪽을 골라도 분석, 3D, 코칭, 라이브러리를 똑같이 쓸 수 있어요.','참여하고 분석','참여 없이 분석'],
+const JOIN_WORDS={run:['분석하기 전에 골라 주세요. 어느 쪽을 골라도 분석, 3D, 코칭, 라이브러리를 똑같이 쓸 수 있어요. 참여하지 않으면 7일 동안 다시 묻지 않아요.','참여하고 분석','참여 없이 분석'],
+  again:['지난번에는 참여하지 않았어요. 이번 영상부터 참여할까요? 어느 쪽을 골라도 분석, 3D, 코칭, 라이브러리를 똑같이 쓸 수 있어요. 참여하지 않으면 7일 동안 다시 묻지 않아요.','참여하고 분석','참여 없이 분석'],
   set:['참여할지 다시 골라 주세요. 어느 쪽이든 분석, 3D, 코칭, 라이브러리를 똑같이 쓸 수 있어요. 참여를 그만둬도 이미 보낸 것은 개인정보 처리방침 페이지에서 지울 수 있어요.','참여하기','참여 안 하기'],
   fix:['고친 내용을 보내려면 분석 개선에 참여해야 해요. 참여하지 않아도 모든 기능을 그대로 쓸 수 있어요.','참여하고 보내기','보내지 않기']};
 function joinAsk(mode='run'){
   const sh=store.get('pec.share',{});
-  if(mode==='run'&&(!fbReady()||sh.asked||joined()||(location.hash==='#debug'&&!window.__joinTest)))return Promise.resolve(true);
-  const D=$('joinDlg'),[t,y,n]=JOIN_WORDS[mode];
+  if(mode==='run'&&(!fbReady()||joined()||(sh.asked&&Date.now()-(sh.at||0)<JOIN_REST)||(location.hash==='#debug'&&!window.__joinTest)))return Promise.resolve(true);
+  const D=$('joinDlg'),[t,y,n]=JOIN_WORDS[mode==='run'&&sh.asked?'again':mode];
   $('joinD').textContent=t;$('joinYes').textContent=y;$('joinNo').textContent=n;$('joinYesN').textContent=`「${y}」`;$('joinNoN').textContent=`「${n}」`;
   $('joinAge').checked=!!sh.age;$('joinSt').textContent='';D.returnValue='';D.showModal();
   return new Promise(res=>D.addEventListener('close',()=>res(mode==='run'?!!D.returnValue:D.returnValue),{once:true}));
 }
-function joinSet(on,age){store.set('pec.share',{on,age,asked:true});joinShow()}
+function joinSet(on,age){store.set('pec.share',{on,age,asked:true,at:Date.now()});joinShow()}
+// answers given before the date was kept: the 7 days start now
+{const sh=store.get('pec.share',{});if(sh.asked&&!sh.at)store.set('pec.share',{...sh,at:Date.now()})}
 $('joinYes').addEventListener('click',()=>{
   if(!$('joinAge').checked){$('joinSt').textContent=`참여는 만 14세 이상만 할 수 있어요. 14세 이상이면 위에 체크해 주시고, 아니면 「${$('joinNo').textContent}」를 눌러 주세요.`;$('joinAge').focus();return}
   joinSet(true,true);$('joinDlg').close('yes')});
