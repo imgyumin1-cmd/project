@@ -2939,7 +2939,7 @@ function showResults(again){
     const gap=g.filter(m=>m[4].st!=='good').slice(0,3).map(m=>`${m[0]} ${m[1]}${m[2]} → ${m[4].txt}`);
     const top=rr.fix[0]||rr.tune[0];
     d.main={lab:'자세 점수 (목표 기준)',val:g.length?Math.round(pts/g.length*100):'–',unit:'점',
-      cav:g.length?(gap.length?`목표 안에 든 항목 ${g.filter(m=>m[4].st==='good').length}/${g.length}개. 더 좋아질 수 있는 곳: ${gap.join(', ')}.`:'모든 항목이 목표 안이에요.')+(top?` 가장 먼저 고칠 점: ${top.msg}.`:'')+(d.ev==='sj'&&d.num?.topOut?' 최고점에서 손이 화면 위로 나가서 팔 뻗기와 벽 찍는 타이밍은 재지 않았어요. 손끝까지 보이게 찍으면 같이 봐 드려요.':''):''};
+      cav:g.length?(gap.length?`목표 안에 든 항목 ${g.filter(m=>m[4].st==='good').length}/${g.length}개. 더 좋아질 수 있는 곳: ${gap.join(', ')}.`:'모든 항목이 목표 안이에요.')+(top?` 가장 먼저 고칠 점: ${top.msg}.`:'')+(d.ev==='sj'&&d.num?.topOut?' 최고점에서 손이 화면 위로 나가서 팔 뻗기와 벽 찍는 타이밍은 재지 않았어요. 손끝까지 보이게 찍으면 같이 봐 드려요.':'')+(d.armHid?' 팔이 잘 안 보여서 팔 높이와 팔 박자는 점수에 넣지 않았어요.':''):''};
   }
   {const rv=recVal();d.rec=Number.isFinite(rv)?{v:rv,u:REC[d.ev][0]}:d.rec||null}
   $('mainLab').textContent=d.main.lab;

@@ -37,6 +37,8 @@ for(const file of files){
   for(const [n,t] of Object.entries(want)){const got=now[n];if(!(Math.abs(got-t)<=tol))miss.push(`${n}: ${got??'없음'} (맞는 값 ${t})`)}
   // truth.num: {name: true|false} must match exactly, {name: [lo, hi]} must fall in the range
   for(const [k,w] of Object.entries(P.truth?.num||{})){const g=r.num?.[k];if(Array.isArray(w)?!(g>=w[0]&&g<=w[1]):g!==w)miss.push(`${k}: ${g??'없음'} (맞는 값 ${JSON.stringify(w)})`)}
+  // truth.cav: words the caption under the score must contain
+  if(P.truth?.cav&&!String(r.main.cav||'').includes(P.truth.cav))miss.push(`점수 설명에 "${P.truth.cav}" 없음`);
   if(P.truth?.val!=null&&P.truth.valTol!=null&&!(Math.abs(r.main.val-P.truth.val)<=P.truth.valTol))miss.push(`값: ${r.main.val} (맞는 값 ${P.truth.val})`);
   if(P.truth&&miss.length)bad++;
   const row={file:path.basename(file),ev:P.ev,valThen:A.main,valNow:r.main.val,valTrue:P.truth?.val??F.val??null,then,now,want,miss,memo:F.memo||''};out.push(row);
