@@ -1,8 +1,10 @@
 // Checks the "분석 개선에 참여할까요?" screen, the one place where visitors choose to send anything:
 // before the first analysis both answers start it, joining needs the 14+ box, the answer is remembered,
 // closing the screen starts nothing, a visitor who already joined is not asked again, a visitor who said
-// no is asked again only after 7 days (and an old no without a date waits 7 days from now), 「바꾸기」 changes
-// the answer, and 「고친 내용 보내기」 asks first and sends nothing when the answer is no. Nothing is sent.
+// no is asked again only after 7 days (and an old no without a date waits 7 days from now), a visitor who
+// joined under the old terms (movement only) is told of the change and asked again from 2027-01-19,
+// 「바꾸기」 changes the answer, and 「고친 내용 보내기」 asks first and sends nothing when the answer is no.
+// Nothing is sent.
 //   node tools/join-check.mjs            (needs ffmpeg and playwright with chromium)
 import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';import os from 'os';import {execFileSync} from 'child_process';
 const {chromium}=createRequire(import.meta.url)('playwright');
@@ -17,8 +19,9 @@ const isOpen=p=>p.evaluate(()=>document.getElementById('joinDlg').open);
 const share=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('pec.share')||'null'));
 const started=p=>p.waitForFunction(()=>document.getElementById('go').disabled||!document.getElementById('load').classList.contains('hidden'),null,{timeout:5000}).then(()=>true,()=>false);
 const finished=p=>p.waitForFunction(()=>!document.getElementById('go').disabled&&document.getElementById('load').classList.contains('hidden'),null,{timeout:180000});
-async function page(saved){
+async function page(saved,now){
   const p=await (await b.newContext({serviceWorkers:'block',viewport:{width:390,height:844}})).newPage();
+  if(now)await p.clock.setFixedTime(now);
   p.on('pageerror',e=>console.log('  page error:',e.message));
   // the store must never be reached from a check
   await p.route(/script\.google(usercontent)?\.com/,r=>{sent++;r.abort()});
@@ -29,8 +32,8 @@ async function page(saved){
   await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:60000});
   return p;
 }
-async function check(name,fn,saved){
-  cases++;const p=await page(saved),miss=[];
+async function check(name,fn,saved,now){
+  cases++;const p=await page(saved,now),miss=[];
   try{await fn(p,miss)}catch(e){miss.push('오류: '+e.message)}
   await p.context().close();
   console.log(`# ${name}: ${miss.length?'틀림: '+miss.join(' / '):'통과'}`);if(miss.length)bad++;
@@ -47,8 +50,9 @@ await check('처음 분석 → 14세 체크 없이 참여 → 체크하고 참�
   await p.check('#joinAge');await p.click('#joinYes');
   if(await isOpen(p))miss.push('참여 뒤에도 화면이 열려 있어요');
   if(!await started(p))miss.push('참여하고 분석을 눌렀는데 분석이 시작되지 않았어요');
-  const s=await share(p);if(!(s?.on&&s?.age&&s?.asked))miss.push('참여 선택이 저장되지 않았어요: '+JSON.stringify(s));
+  const s=await share(p);if(!(s?.on&&s?.age&&s?.asked&&s?.v===2))miss.push('참여 선택이 저장되지 않았어요: '+JSON.stringify(s));
   if(!/참여 중/.test(await p.textContent('#joinS')))miss.push('입력 화면에 참여 중이라고 나오지 않아요');
+  if(/1월 19일/.test(await p.textContent('#joinS')))miss.push('새로 참여했는데 바뀐다는 안내가 나와요');
   await finished(p);
 });
 await check('처음 분석 → 참여 없이 분석 → 두 번째 분석은 묻지 않기',async(p,miss)=>{
@@ -81,7 +85,39 @@ await check('이미 참여를 켜 둔 기기',async(p,miss)=>{
   if(await isOpen(p))miss.push('이미 참여했는데 또 물어요');
   if(!await started(p))miss.push('분석이 시작되지 않았어요');
   await finished(p);
+},{on:true,age:true,asked:true,at:Date.now()-DAY,v:2});
+await check('예전 조건(동작 구간만)으로 참여 중, 1월 19일 전 → 묻지 않고 바뀐다고 알리기',async(p,miss)=>{
+  if(!/참여 중.*2027년 1월 19일부터/.test(await p.textContent('#joinS')))miss.push('바뀐다는 안내가 없어요: '+await p.textContent('#joinS'));
+  await p.click('#go');
+  if(await isOpen(p))miss.push('1월 19일 전인데 다시 물어요');
+  if(!await started(p))miss.push('분석이 시작되지 않았어요');
+  await finished(p);
 },{on:true,age:true});
+await check('예전 조건으로 참여 중, 1월 19일 뒤 → 다시 묻고, 거절하면 그만두고 7일 쉬기',async(p,miss)=>{
+  if(!/다시 물어봐요/.test(await p.textContent('#joinS')))miss.push('다시 묻는다는 안내가 없어요: '+await p.textContent('#joinS'));
+  await p.click('#go');
+  if(!await isOpen(p)){miss.push('1월 19일이 지났는데 다시 묻지 않아요');return}
+  if(!/보내는 영상이 바뀌었어요/.test(await p.textContent('#joinD')))miss.push('바뀐 내용 안내가 없어요');
+  if(!/분석한 구간의 영상\(최대 1분/.test(await p.textContent('#joinDlg')))miss.push('보내는 것에 바뀐 영상이 적혀 있지 않아요');
+  const [y,n]=[await p.locator('#joinYes').boundingBox(),await p.locator('#joinNo').boundingBox()];
+  if(Math.abs(y.width-n.width)>1||Math.abs(y.height-n.height)>1)miss.push(`두 버튼 크기가 달라요 (${y.width}x${y.height} / ${n.width}x${n.height})`);
+  await p.click('#joinNo');
+  if(!await started(p))miss.push('참여 없이 분석을 눌렀는데 분석이 시작되지 않았어요');
+  const s=await share(p);if(!(s&&!s.on&&s.asked&&s.v===2))miss.push('참여 안 함이 저장되지 않았어요: '+JSON.stringify(s));
+  await finished(p);
+  await p.click('#go');
+  if(await isOpen(p))miss.push('방금 거절했는데 또 물어요');
+  await finished(p);
+},{on:true,age:true,asked:true,at:Date.parse('2026-12-01T09:00:00+09:00')},new Date('2027-01-20T09:00:00+09:00'));
+await check('예전 조건으로 참여 중, 1월 19일 뒤 → 다시 참여하면 새 조건으로',async(p,miss)=>{
+  await p.click('#go');
+  if(!await isOpen(p)){miss.push('1월 19일이 지났는데 다시 묻지 않아요');return}
+  await p.check('#joinAge');await p.click('#joinYes');
+  if(!await started(p))miss.push('참여하고 분석을 눌렀는데 분석이 시작되지 않았어요');
+  const s=await share(p);if(!(s?.on&&s.age&&s.v===2))miss.push('새 조건 참여가 저장되지 않았어요: '+JSON.stringify(s));
+  if(!/참여 중/.test(await p.textContent('#joinS'))||/1월 19일/.test(await p.textContent('#joinS')))miss.push('입력 화면 안내가 이상해요: '+await p.textContent('#joinS'));
+  await finished(p);
+},{on:true,age:true,asked:true,at:Date.parse('2026-12-01T09:00:00+09:00')},new Date('2027-01-20T09:00:00+09:00'));
 await check('참여 안 함을 고른 지 6일 → 묻지 않고 분석',async(p,miss)=>{
   await p.click('#go');
   if(await isOpen(p))miss.push('7일이 안 됐는데 또 물어요');
