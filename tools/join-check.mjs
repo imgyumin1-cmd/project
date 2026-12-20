@@ -23,9 +23,9 @@ async function page(saved){
   // the store must never be reached from a check
   await p.route(/script\.google(usercontent)?\.com/,r=>{sent++;r.abort()});
   await p.addInitScript(s=>{window.__joinTest=true;if(s)localStorage.setItem('pec.share',s)},saved?JSON.stringify(saved):'');
-  await p.goto(`http://localhost:${srv.address().port}/#debug`);
+  await p.goto(`http://localhost:${srv.address().port}/?prec=fast#debug`);
   await p.waitForFunction(()=>/준비 완료/.test(document.getElementById('st').textContent),null,{timeout:120000});
-  await p.evaluate(()=>{document.getElementById('prec').value='fast'});await p.fill('#rec','250');await p.setInputFiles('#file',vid);
+  await p.fill('#rec','250');await p.setInputFiles('#file',vid);
   await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:60000});
   return p;
 }

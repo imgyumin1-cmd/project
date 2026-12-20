@@ -56,7 +56,7 @@ node tools/join-check.mjs                                         # 분석 전 �
 node tools/menu-check.mjs                                         # 휴대폰에서 메뉴가 화면 밖으로 잘리지 않는지 점검
 node tools/sw-check.mjs                                           # 다시 온 기기: 바뀐 앱 이름·아이콘이 바로 보이고, 새 sw.js가 엔진을 다시 받지 않고, 인터넷 없이도 열리는지 점검
 node tools/refine-check.mjs                                       # 「자세 다시 확인」 끝에서 혼자 튀는 장면만 빼고, 뺀 뒤에도 오류 없이 이어지는지 점검 (브라우저 필요 없음)
-node tools/analyze-video.mjs <clip.mp4> <ev> [모델]                # 드라이브 영상으로 자세 인식부터 전부 다시 (시간 + t0 = 원본 기준)
+node tools/analyze-video.mjs <clip.mp4> <ev>                       # 드라이브 영상으로 자세 인식부터 전부 다시 (시간 + t0 = 원본 기준)
 node tools/apps-script/Code.test.mjs                              # 저장소 코드 시험
 ```
 
@@ -70,7 +70,7 @@ node tools/apps-script/Code.test.mjs                              # 저장소 �
 
 1. 피드백을 내려받고 `replay.mjs feedback`으로 지금 코드가 고친 값과 얼마나 다른지 표로 만든다.
    `clip`이 있는 건 구글 드라이브 폴더에서 `<ref>` 영상을 받아 직접 보고(프레임 추출), 고친 값이 맞는지, 공·발·손이 어디 있는지 확인한다.
-   필요하면 `analyze-video.mjs`로 자세 인식부터 다시 돌린다 (공 추적, 다른 모델 비교).
+   필요하면 `analyze-video.mjs`로 자세 인식부터 다시 돌린다 (공 추적).
 2. 같은 종류의 틀림을 묶는다 (예: "착지를 0.1초 늦게 잡음, 12건"). 한두 건짜리 이상한 값, 장난, 동작과 안 맞는 메모는 빼고 이유를 적는다.
 3. 원인이 되는 규칙을 `index.html`에서 찾아 고친다. 숫자 하나 맞추는 땜질 말고, 왜 틀렸는지 설명되는 고침만.
 4. `replay.mjs tests/fixtures`가 통과하고, 피드백 재분석의 오차가 줄었는지 확인한다. 나빠진 게 있으면 되돌린다.

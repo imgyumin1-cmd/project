@@ -11,7 +11,7 @@
 | --- | --- |
 | `index.html` | 화면, 분석 로직, 코칭 |
 | `vision_bundle.mjs`, `wasm/` | MediaPipe Tasks Vision 0.10.21 (Apache-2.0) |
-| `pose.task`, `pose_lite.task`, `pose_heavy.task` | MediaPipe Pose Landmarker full / lite / heavy 모델 (Apache-2.0) |
+| `pose.task` | MediaPipe Pose Landmarker full 모델 (Apache-2.0) |
 | `lib/` | three.js 0.170.0 (MIT, `lib/THREE-LICENSE`): 3D 마네킹 애니메이션 |
 | `fonts/pretendard/` | Pretendard Variable 1.3.9 웹 글꼴 (SIL OFL 1.1, `fonts/pretendard/LICENSE.txt`). 외부 CDN 없이 사이트에서 직접 제공 |
 | `privacy.html` | 개인정보 처리방침 |

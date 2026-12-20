@@ -797,21 +797,9 @@ button:active:not(:disabled){transform:scale(.97)}
       <p class="jstat"><span id="joinS"></span> <button type="button" class="lnk" id="joinChg">바꾸기</button></p>
     </div>
     <details class="adv">
-      <summary>고급 설정 · 분석 구간, 정밀도, 모델</summary>
+      <summary>고급 설정 · 분석 구간</summary>
       <label for="from">분석 구간 (초, 비우면 전체)</label>
       <div class="row"><input id="from" type="number" step="0.1" min="0" placeholder="시작"><input id="to" type="number" step="0.1" min="0" placeholder="끝"><button class="btn2" id="mark" type="button">지금부터</button></div>
-      <label for="prec">분석 정밀도</label>
-      <select id="prec">
-        <option value="fine">정밀 (기본) · 1~2분</option>
-        <option value="max">최고 · 모든 장면, 더 오래 걸려요</option>
-        <option value="fast">빠르게 · 1분 안쪽</option>
-      </select>
-      <label for="model">자세 인식 모델</label>
-      <select id="model">
-        <option value="full">기본 · 빠르고 정확 (9MB)</option>
-        <option value="heavy">정밀 (실험) · 1.5배 느림 (31MB)</option>
-        <option value="lite">가벼움 · 오래된 폰용 (6MB)</option>
-      </select>
     </details>
     <div class="resetRow"><button type="button" class="btn2" id="newBtn2">새로 만들기</button><button type="button" class="btn2 danger" id="wipeBtn">완전 초기화</button></div>
     <button class="go" id="go" disabled>영상 분석하기</button>
@@ -956,17 +944,16 @@ function newSession(msg){
 for(const k of ['sex','gr','best'])$(k).addEventListener('change',saveProf);
 
 /* ---------- model ---------- */
-{const m=store.get('pec.model',store.get('pec.fast',false)?'lite':'full');if(['full','heavy','lite'].includes(m))$('model').value=m}
-{const q=store.get('pec.prec','fine');if(['fine','max','fast'].includes(q))$('prec').value=q}
-$('prec').addEventListener('change',()=>store.set('pec.prec',$('prec').value));
-$('model').addEventListener('change',()=>{if(busyRun)return;store.set('pec.model',$('model').value);modelReady=false;upd();loadModel()});
+// One model and one precision for everyone. The full model gave the right take-off and landing on the
+// test clips; the heavy one put a 250 cm jump's landing in mid-air (3.58 s, not 3.82 s) and was 1.5x
+// slower, 2026-12-20. 'fine' is the precision; #debug can still ask for ?prec=fast|max in checks.
+const PREC=(()=>{const q=location.hash==='#debug'&&new URLSearchParams(location.search).get('prec');return q==='fast'||q==='max'?q:'fine'})();
 let pose=null,modelReady=false;
 async function loadModel(){
   try{
     if(typeof WebAssembly!=='object'){st('이 브라우저는 영상 분석(WebAssembly)을 지원하지 않아요. 크롬, 사파리, 삼성 인터넷 최신 버전으로 열어 주세요.');return}
-    const M=$('model').value||'full',FILE={full:'pose.task',heavy:'pose_heavy.task',lite:'pose_lite.task'}[M]||'pose.task';
-    const r=await fetch(FILE);if(!r.ok)throw new Error('모델 파일 '+r.status);
-    const total=+r.headers.get('content-length')||({full:9400000,heavy:30700000,lite:5800000}[M]);
+    const r=await fetch('pose.task');if(!r.ok)throw new Error('모델 파일 '+r.status);
+    const total=+r.headers.get('content-length')||9400000;
     const rd=r.body.getReader();const parts=[];let got=0;
     for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;st(`자세 인식 모델을 불러오는 중… ${Math.min(100,Math.floor(got/total*100))}% (${(got/1e6).toFixed(1)} / ${(total/1e6).toFixed(1)}MB)`);pb(Math.min(got/total,1)*.9)}
     const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
@@ -1467,7 +1454,7 @@ async function run0(){
   const per=Math.max(.008,(performance.now()-c)/3000);PER=per;
   // More frames = steadier keys and angles. 'fine' spends about two minutes, 'max' takes every
   // frame of the action whatever it costs, 'fast' keeps the old one-minute budget.
-  const Q=$('prec').value||'fine',SEC={fast:45,fine:110,max:1e9}[Q]||110;
+  const Q=PREC,SEC={fast:45,fine:110,max:1e9}[Q]||110;
   const N=SEC/per/1.15;            // detections we can afford (15% overhead for decoding)
   const dur=t1-t0,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   const LIM={fast:{su:[6,15],sk:[2.5,8],d:[12,30],sj:60},fine:{su:[12,30],sk:[6,15],d:[30,60],sj:60},max:{su:[30,240],sk:[15,15],d:[240,240],sj:240}}[Q]||{};
@@ -3080,7 +3067,7 @@ const r4=x=>Math.round(x*1e4)/1e4;
 function fbPayload(){
   const d=data,fr=d.fr.map(f=>[r4(f.t),f.p?f.p.flatMap(q=>[r4(q.x),r4(q.y),r4(q.visibility??1)]):null,f.w?f.w.flatMap(q=>[r4(q.x),r4(q.y),r4(q.z),r4(q.visibility??1)]):null,...(f.bad?[1]:[])]);
   const auto={main:d.main.val,unit:d.main.unit,keys:d.keys.map(k=>[k.n,+d.fr[k.i].t.toFixed(3)]),vw:v.videoWidth,vh:v.videoHeight,h:null,rec:data.rec?.v??null,cal:false,
-    model:$('model').value,prec:$('prec').value,rel:d.ev==='mb'&&d.num?.i?+d.fr[d.num.i.rel].t.toFixed(3):null};
+    model:'full',prec:PREC,rel:d.ev==='mb'&&d.num?.i?+d.fr[d.num.i.rel].t.toFixed(3):null};
   const val=parseFloat($('fbVal').value);
   const fix={keys:{...fbAsked,...(KEYFIX||{}),...fbFix},val:Number.isFinite(val)?val:null,memo:$('fbMemo').value.trim().slice(0,400)};
   return {ev:d.ev,ver:FB_VER,fps,auto,fix,fr};
