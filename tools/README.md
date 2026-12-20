@@ -60,6 +60,7 @@ node tools/share-check.mjs                                        # 참여자가
 node tools/menu-check.mjs                                         # 휴대폰에서 메뉴가 화면 밖으로 잘리지 않는지 점검
 node tools/sw-check.mjs                                           # 다시 온 기기: 바뀐 앱 이름·아이콘이 바로 보이고, 새 sw.js가 엔진을 다시 받지 않고, 인터넷 없이도 열리는지 점검
 node tools/refine-check.mjs                                       # 「자세 다시 확인」 끝에서 혼자 튀는 장면만 빼고, 뺀 뒤에도 오류 없이 이어지는지 점검 (브라우저 필요 없음)
+node tools/plan-check.mjs                                         # 같은 영상은 빠른 폰, 느린 폰, 같은 페이지에서 다시 분석해도 같은 장면을 보고 같은 결과인지 점검 (가짜 자세 엔진), 초당 장면 수를 영상 파일에서 읽는지 점검
 node tools/analyze-video.mjs <clip.mp4> <ev>                       # 드라이브 영상으로 자세 인식부터 전부 다시 (시간 + t0 = 원본 기준)
 node tools/apps-script/Code.test.mjs                              # 저장소 코드 시험
 ```

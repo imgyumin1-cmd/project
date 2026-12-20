@@ -1071,7 +1071,17 @@ $('mark').addEventListener('click',()=>{$('from').value=v.currentTime.toFixed(1)
 v.addEventListener('seeked',render);
 v.addEventListener('timeupdate',()=>{$('tm').textContent=v.currentTime.toFixed(2)+'s';if(v.duration)$('seek').value=Math.round(v.currentTime/v.duration*1000)});
 function loop(){render();if(!v.paused&&!v.ended)requestAnimationFrame(loop)}
-const seek=t=>new Promise(r=>{const f=()=>{v.removeEventListener('seeked',f);r()};v.addEventListener('seeked',f);v.currentTime=t});
+// After 'seeked' a phone can still hand out the previous picture for a moment, and then the analysis
+// would see a different picture on each run. Where the browser reports each picture it shows, wait
+// for the new one as well. Where it never reports one after a seek (three misses in a row), 'seeked'
+// alone counts again.
+let rvfMiss=0;
+const seek=t=>new Promise(r=>{
+  const rv=rvfMiss<3&&'requestVideoFrameCallback' in v;let shown=!rv,sk=false,to=0,h=0;
+  const fin=()=>{if(shown&&sk){clearTimeout(to);r()}};
+  if(rv)h=v.requestVideoFrameCallback(()=>{shown=true;rvfMiss=0;fin()});
+  const f=()=>{v.removeEventListener('seeked',f);sk=true;if(!shown)to=setTimeout(()=>{try{v.cancelVideoFrameCallback(h)}catch{}rvfMiss++;shown=true;fin()},500);fin()};
+  v.addEventListener('seeked',f);v.currentTime=t});
 
 /* ---------- geometry ---------- */
 const SIDE={L:{sh:11,el:13,wr:15,hip:23,kn:25,an:27,he:29,to:31},R:{sh:12,el:14,wr:16,hip:24,kn:26,an:28,he:30,to:32}};
@@ -1251,13 +1261,50 @@ function actionWindow(fr,t0,t1){
 }
 let PER=0,VFPS=0;
 // The clip's own frame rate: asking for more frames than it has only repeats pictures.
+// Read from the file itself where it says (MP4 and MOV: the video track's time scale and how long
+// each frame lasts), so it is the same on every phone and every run. Measured while playing only
+// where the file does not say: a busy phone drops pictures while playing, and a rate read off a
+// half-shown clip was half the real one.
+async function fileFps(file){
+  if(!file?.size)return 0;
+  try{
+    // the top-level boxes: only their 8 to 16 byte headers are read, whatever the file's size
+    let moov=null;
+    for(let o=0,n=0;o+8<=file.size&&n<200;n++){
+      const d=new DataView(await file.slice(o,o+16).arrayBuffer());let s=d.getUint32(0),h=8;
+      if(s===1){s=Number(d.getBigUint64(8));h=16}else if(s===0)s=file.size-o;
+      if(s<h)break;if(d.getUint32(4)===0x6d6f6f76){moov={o,s,h};break}o+=s}
+    if(!moov||moov.s>64e6)return 0;
+    const M=new DataView(await file.slice(moov.o,moov.o+moov.s).arrayBuffer());
+    const tag=o=>String.fromCharCode(M.getUint8(o),M.getUint8(o+1),M.getUint8(o+2),M.getUint8(o+3));
+    const kids=(a,b)=>{const out=[];for(let o=a;o+8<=b;){let s=M.getUint32(o),h=8;if(s===1){s=Number(M.getBigUint64(o+8));h=16}else if(s===0)s=b-o;if(s<h||o+s>b)break;out.push({ty:tag(o+4),a:o+h,b:o+s});o+=s}return out};
+    const one=(arr,ty)=>arr.find(x=>x.ty===ty);
+    for(const trak of kids(moov.h,moov.s).filter(x=>x.ty==='trak')){
+      const mdia=one(kids(trak.a,trak.b),'mdia');if(!mdia)continue;
+      const mk=kids(mdia.a,mdia.b),hdlr=one(mk,'hdlr'),mdhd=one(mk,'mdhd'),minf=one(mk,'minf');
+      if(!hdlr||!mdhd||!minf||tag(hdlr.a+8)!=='vide')continue;
+      const ver=M.getUint8(mdhd.a),scale=M.getUint32(mdhd.a+(ver===1?20:12)),len=ver===1?Number(M.getBigUint64(mdhd.a+24)):M.getUint32(mdhd.a+16);
+      const stbl=one(kids(minf.a,minf.b),'stbl'),stts=stbl&&one(kids(stbl.a,stbl.b),'stts');
+      if(!scale||!stts)return 0;
+      // a slow-motion clip whose timeline is stretched on playback: the file's rate is not the one shown
+      if(v.duration&&Math.abs(len/scale-v.duration)>Math.max(.25,.05*v.duration))return 0;
+      // the frame length most frames have
+      const cnt=new Map(),n=Math.min(M.getUint32(stts.a+4),1e5);
+      for(let i=0;i<n;i++){const c=M.getUint32(stts.a+8+i*8),dl=M.getUint32(stts.a+12+i*8);if(dl)cnt.set(dl,(cnt.get(dl)||0)+c)}
+      let dl=0,best=0;for(const [k,c] of cnt)if(c>best){best=c;dl=k}
+      const f=dl?scale/dl:0;return f>=5&&f<=1000?f:0;
+    }
+  }catch(e){console.warn('fps',e)}
+  return 0;
+}
 async function nativeFps(){
   if(!('requestVideoFrameCallback' in HTMLVideoElement.prototype))return 30;
   const ts=[];const was=v.muted;v.muted=true;v.playbackRate=1;
-  await new Promise(res=>{let n=0;const cb=(_,md)=>{ts.push(md.mediaTime);if(++n<12)v.requestVideoFrameCallback(cb);else res()};v.requestVideoFrameCallback(cb);v.play().catch(res);setTimeout(res,1500)});
+  await new Promise(res=>{let n=0;const cb=(_,md)=>{ts.push(md.mediaTime);if(++n<20)v.requestVideoFrameCallback(cb);else res()};v.requestVideoFrameCallback(cb);v.play().catch(res);setTimeout(res,2000)});
   v.pause();v.muted=was;
+  // a dropped picture makes one gap twice as long, never shorter: the short gaps tell the rate
   const d=ts.slice(1).map((t,i)=>t-ts[i]).filter(x=>x>1e-4).sort((a,b)=>a-b);
-  const f=d.length?1/d[d.length>>1]:30;
+  const f=d.length?1/d[d.length>>2]:30;
   return [24,25,30,48,50,60,90,120,240].reduce((b,x)=>Math.abs(x-f)<Math.abs(b-f)?x:b,30);
 }
 async function collect(t0,t1,target,exact){
@@ -1306,10 +1353,12 @@ async function collect1(t0,t1,target){
   });
 }
 async function seekCollect(t0,t1,target,tStart){
-  const frames=[],step=1/target,F=VFPS||30;
-  // land in the middle of a frame so every step shows a different picture
-  for(let t=Math.floor(t0*F)/F+.5/F;t<=t1+1e-6;t+=step){
-    await seek(t);
+  const frames=[],F=VFPS||30,step=Math.max(1,F/target),i0=Math.floor(t0*F+1e-6),i1=Math.floor(t1*F+1e-6);
+  // every step-th frame, each looked at in its middle: every step shows a different picture, and the
+  // same pictures on every run
+  for(let k=0,last=-1;;k++){
+    const i=i0+Math.round(k*step);if(i>i1)break;if(i===last)continue;last=i;
+    const t=(i+.5)/F;await seek(t);
     const lm=detect();frames.push({t:v.currentTime,p:lm,w:lastW,c:lastC});
     if(frames.length%4===0){drawPose(lm);progress(frames.length,t,t0,t1);await new Promise(r=>setTimeout(r,0))}
   }
@@ -1361,7 +1410,7 @@ function dropBlips(idx,pick,D,dn){
   for(let k=1,a=idx[0];k<idx.length-1;k++){const i=idx[k],c=idx[k+1];
     if(D(pick[a],pick[i])/dn(a,i)>.3&&D(pick[i],pick[c])/dn(i,c)>.3&&D(pick[a],pick[c])/dn(a,c)<.15)pick[i]=null;else a=i}
 }
-async function refinePose(fr,budget){
+async function refinePose(fr){
   const L=await imgModel();if(!L||fr.filter(f=>f.p).length<3)return fr;
   const W=v.videoWidth,H=v.videoHeight,n=fr.length,F=VFPS||30;
   const hip=p=>[(p[23].x+p[24].x)/2*W,(p[23].y+p[24].y)/2*H],sho=p=>[(p[11].x+p[12].x)/2*W,(p[11].y+p[12].y)/2*H];
@@ -1381,25 +1430,18 @@ async function refinePose(fr,budget){
   const segs=[[11,23],[12,24],[23,25],[24,26],[25,27],[26,28],[11,13],[12,14],[13,15],[14,16]];
   const len=c=>{let a=0;for(const [i,j] of segs)a+=Math.hypot((c.p[i].x-c.p[j].x)*W,(c.p[i].y-c.p[j].y)*H);return a};
   const lenRef=med(fr.filter(f=>f.p).map(f=>len(f)));
-  const C=fr.map(()=>[]),T0=performance.now();let nDet=0,nRot=0,tOne=0,nOne=0,tDet=0;
+  const C=fr.map(()=>[]),T0=performance.now();let nDet=0,nRot=0;
   for(let i=0;i<n;i++){
-    const f=fr[i],cs=C[i],tf=performance.now();
+    const f=fr[i],cs=C[i];
     await seek(f.t+.2/F);
     const vc=f.p?{p:f.p,w:f.w,src:'v'}:null;if(vc)cs.push(vc);
-    const td=performance.now(),c0=cropDetect(L,cx[i],cy[i],S,0);nDet++;cs.push(...c0);
-    // the very first answer also warms the model up: the pace is measured from after it
-    if(i){tOne+=performance.now()-tf;tDet+=performance.now()-td;nOne++}
+    const c0=cropDetect(L,cx[i],cy[i],S,0);nDet++;cs.push(...c0);
     const near=c0.filter(c=>off(c,i)<.5).sort((a,b)=>vis(b)-vis(a))[0];
     const sus=!vc||!near||tilt(vc)>35||tilt(near)>35||D(vc,near)>.15||vis(near)<.6;
-    // seconds per frame for its close-up (finding the frame included), and for one more detection
-    const el=(performance.now()-T0)/1000,one=tOne/Math.max(1,nOne)/1000,det=tDet/Math.max(1,nOne)/1000;
-    // A phone far too slow for even one close-up per frame keeps the first look. This is decided
-    // early: giving up later would throw away the close-ups already made, and mixing them with the
-    // first look moves the floor line between the standing frames and the jump.
-    if(i===5&&el+one*(n-i-1)>Math.max(3*budget,60)){if(location.hash==='#debug')console.log(`REFINE skipped at ${i}/${n}, ${one.toFixed(2)}s each`);return fr}
-    // the turned pictures only where they are needed, and only while the time budget still leaves
-    // every remaining frame its close-up
-    if(sus&&el+2*det+one*(n-i-1)<=budget){cs.push(...cropDetect(L,cx[i],cy[i],S,90),...cropDetect(L,cx[i],cy[i],S,-90));nDet+=2;nRot++}
+    // the turned pictures wherever the body may not be upright, on every phone. This used to depend
+    // on a time budget: a slow, hot or busy phone skipped them for the later frames (the landing),
+    // or skipped this whole step, and the same video then gave a different result on each run.
+    if(sus){cs.push(...cropDetect(L,cx[i],cy[i],S,90),...cropDetect(L,cx[i],cy[i],S,-90));nDet+=2;nRot++}
     if(i%3===0){const q=(i+1)/n;pb(PH.a+(PH.b-PH.a)*q);const sub=`${i+1}/${n}장 확대해서 다시 보는 중`;st(`${PH.lab}: ${sub}`);if(loadOn){$('ldT').textContent=PH.lab;$('ldS').textContent=sub}await new Promise(r=>setTimeout(r,0))}
   }
   for(const cs of C){const k=cs.length;for(let a=0;a<k;a++){const c=cs[a];cs.push({p:swapLR(c.p),w:c.w&&swapLR(c.w),src:c.src,sw:1})}}
@@ -1433,7 +1475,7 @@ async function refinePose(fr,budget){
     const m=a.map((x,i)=>ok(i-1)&&ok(i)&&ok(i+1)?Math.max(Math.min(a[i-1],x),Math.min(Math.max(a[i-1],x),a[i+1])):x);
     out.forEach((f,i)=>{if(ok(i-1)&&ok(i)&&ok(i+1))f.p[j][ax]=(m[i-1]+2*m[i]+m[i+1])/4});
   }
-  if(location.hash==='#debug'){const cnt={};out.forEach(f=>cnt[f.src]=(cnt[f.src]||0)+1);console.log(`REFINE ${n} frames, turned ${nRot}, ${((performance.now()-T0)/1000).toFixed(1)}s, budget ${budget.toFixed(0)}s, body ${body.toFixed(0)}px`,JSON.stringify(cnt),out.map(f=>f.src==='v'?'.':f.src==='-'?'_':f.src[0]==='9'?'R':f.src[0]==='-'?'L':'0').join(''))}
+  if(location.hash==='#debug'){const cnt={};out.forEach(f=>cnt[f.src]=(cnt[f.src]||0)+1);console.log(`REFINE ${n} frames, turned ${nRot}, ${((performance.now()-T0)/1000).toFixed(1)}s, body ${body.toFixed(0)}px`,JSON.stringify(cnt),out.map(f=>f.src==='v'?'.':f.src==='-'?'_':f.src[0]==='9'?'R':f.src[0]==='-'?'L':'0').join(''))}
   return out;
 }
 async function run(){
@@ -1447,28 +1489,31 @@ async function run0(){
   if(t1-t0<0.3){st('분석 구간이 너무 짧아요.');upd();return}
   SPAN=[t0,t1];
   data=null;KEYFIX=null;clear();PH.start=performance.now();
-  // measure how long one detection takes on this device, then fit the work into the chosen budget
-  st('기기 속도 확인 중…');
-  if(!VFPS){st('영상 정보 확인 중…');VFPS=await nativeFps()}
+  // Which frames are analysed depends only on the video (its length and frame rate), never on how
+  // fast the phone is at that moment, so the same video gives the same result on every run. The plan
+  // used to shrink on a slow, hot or busy phone, and the result changed from run to run.
+  st('영상 정보 확인 중…');
+  if(!VFPS)VFPS=await fileFps(curFile)||await nativeFps();
+  // the model's first answers are slow: warm it up. The pace measured here only sets how fast a clip
+  // plays where its frames are taken while playing, never which frames are analysed.
   await seek(t0);detect();
   let c=performance.now();for(let i=0;i<3;i++)detect();
-  const per=Math.max(.008,(performance.now()-c)/3000);PER=per;
-  // More frames = steadier keys and angles. 'fine' spends about two minutes, 'max' takes every
-  // frame of the action whatever it costs, 'fast' keeps the old one-minute budget.
-  const Q=PREC,SEC={fast:45,fine:110,max:1e9}[Q]||110;
-  const N=SEC/per/1.15;            // detections we can afford (15% overhead for decoding)
-  const dur=t1-t0,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-  const LIM={fast:{su:[6,15],sk:[2.5,8],d:[12,30],sj:60},fine:{su:[12,30],sk:[6,15],d:[30,60],sj:60},max:{su:[30,240],sk:[15,15],d:[240,240],sj:240}}[Q]||{};
+  PER=Math.max(.008,(performance.now()-c)/3000);
+  const Q=PREC,dur=t1-t0,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+  // frames per second, each frame stepped to one by one: 윗몸일으키기 (the whole clip, 900 frames at
+  // most: 30 a second up to 30 s, 15 in a one-minute test), the skim that finds the jump or throw
+  // (about 180 frames), and the jump or throw itself (every frame, up to 60 a second)
+  const P={fast:{su:[450,6,12],sk:[100,3,8],d:30},fine:{su:[900,8,30],sk:[180,4,12],d:60},max:{su:[1800,15,30],sk:[300,6,15],d:240}}[Q];
+  if(location.hash==='#debug')console.log(`PLAN fps ${(+VFPS).toFixed(2)}, pace ${(PER*1000).toFixed(0)} ms`);
   let frames,wins=[];
   if(ev==='su'){
     PH.a=0;PH.b=1;PH.lab='분석 중';
-    frames=await collect(t0,t1,clamp(N/dur,...LIM.su));
+    frames=await collect(t0,t1,clamp(P.su[0]/dur,P.su[1],P.su[2]),true);
   }else{
-    const dense=ev==='sj'?LIM.sj:LIM.d[1];
     // pass 1: skim the whole clip to find the jump/throw (for the likeliest athlete first, then the others)
     if(dur>4.5){
       PH.a=0;PH.b=.45;PH.lab='1단계: 동작 찾는 중';
-      const coarse=await collect(t0,t1,clamp(N*.4/dur,...LIM.sk));
+      const coarse=await collect(t0,t1,clamp(P.sk[0]/dur,P.sk[1],P.sk[2]),true);
       for(let k=0;k<3;k++){const ck=pickAthlete(snapFr(coarse),k);if(!ck)break;const ww=actionWindow(ck,t0,t1);
         if(ww&&!wins.some(x=>Math.abs(x[0]-ww[0])<.5))wins.push(ww)}
     }
@@ -1478,16 +1523,17 @@ async function run0(){
   // person in the picture (a coach standing right behind the athlete), then the next window
   let fr=null,err=null;
   for(let wi=0;wi<Math.min(2,wins.length);wi++){
-    if(ev!=='su'){const w=wins[wi],[a,b]=w||[t0,t1],dense=ev==='sj'?LIM.sj:LIM.d[1];
+    if(ev!=='su'){const w=wins[wi],[a,b]=w||[t0,t1],short=b-a<=4.5;
       PH.a=w?.45:0;PH.b=.8;PH.lab=wi?'다른 구간 다시 보는 중':w?'2단계: 동작 구간 정밀 분석':'분석 중';
-      frames=await collect(a,b,clamp(N*(w?.6:1)/(b-a),LIM.d[0],dense),Q!=='fast'&&b-a<=4)}
+      // no jump or throw found in a long clip: all of it, 30 frames a second, taken while it plays
+      frames=await collect(a,b,short?P.d:30,short)}
     for(let k=0;k<3;k++){
       const fk=pickAthlete(snapFr(frames),k);if(!fk)break;
       // de-duplicate identical media times (low-fps sources)
       let f1=fk.filter((f,i)=>i===0||Math.abs(f.t-fk[i-1].t)>1e-4);
       if(f1.filter(f=>f.p).length<f1.length*.4){err=err||new Error('사람을 잘 찾지 못했어요. 다른 사람이 같이 찍혔다면 "선수 지정"을 누르고 영상에서 선수를 눌러 다시 분석해 보세요. 아니면 전신이 크게 나오는 영상으로 다시 시도해 주세요.');continue}
       // every frame of the action once more, close up and turned where the body lies flat
-      if(ev!=='su'){PH.a=.8;PH.b=.97;PH.lab='3단계: 자세 다시 확인';try{f1=await refinePose(f1,(location.hash==='#debug'&&+new URLSearchParams(location.search).get('rb'))||({fast:15,fine:45,max:1e9}[Q]??45))}catch(e){console.warn('REFINE failed',e)}}
+      if(ev!=='su'){PH.a=.8;PH.b=.97;PH.lab='3단계: 자세 다시 확인';try{f1=await refinePose(f1)}catch(e){console.warn('REFINE failed',e)}}
       const dts=f1.slice(1).map((f,i)=>f.t-f1[i].t);fps=Math.round(1/med(dts))||30;
       try{
         let fr2=f1;if(ev==='lj'||ev==='sj'){if(ev==='sj')fr2=dropGlitch(f1);fr2=fr2.slice(0,stableEnd(fr2)+1)}if(location.hash==="#debug")window.__fr=f1;
@@ -2965,7 +3011,7 @@ function showResults(again){
 // Where to send (config.js clipUrl): the owner's Apps Script web app, which keeps what visitors choose to
 // send in a private Google Drive folder and deletes it after a year (tools/apps-script/Code.gs).
 const CFG=window.PEC_CFG||{},CLIP_URL=CFG.clipUrl||'';
-const FB_VER='2026-12-20.2';
+const FB_VER='2026-12-20.3';
 let fbFix={},fbAsked={},anaId=null,clipSent=null,sendKey=null;
 const fbReady=()=>!!CLIP_URL;
 function fbOn(){return fbReady()||location.hash==='#debug'}
@@ -3160,21 +3206,26 @@ async function makeClip(o){
     await seekTo(t0);await wait(x.play(),15000,'play timeout');
     // a seek before the first play is lost on some phones: check, and seek again while it plays
     if(Math.abs(x.currentTime-t0)>.3)await seekTo(t0);
-    // about 1.2 Mbit/s (1.6 at 50-60 fps), less for a long span so a clip stays near 6 MB (the store takes 8)
-    const fps=o.fps>30?60:30,bps=Math.round(Math.min(fps>30?1.6e6:1.2e6,48e6/Math.max(1,t1-t0)));
+    // about 1.2 Mbit/s (1.6 at 50-60 fps), less for a long span so a clip stays under the store's 8 MB.
+    // An iPhone wrote about 2 Mbit/s when asked for 1.2-1.6 (2026-12-20), so a long span is planned at
+    // 4.5 MB: 1.6 times that still fits.
+    const fps=o.fps>30?60:30,bps=Math.round(Math.min(fps>30?1.6e6:1.2e6,36e6/Math.max(1,t1-t0)));
     const draw=()=>cx.drawImage(x,C.x,C.y,C.w,C.h,0,0,cw,ch);draw();
     rec=new MediaRecorder(cv.captureStream(fps),{mimeType:mt,videoBitsPerSecond:bps});const parts=[];
     rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};const stopped=new Promise(r=>rec.onstop=r);
     const a=x.currentTime,lim=performance.now()+(t1-a+5)*1000,rv='requestVideoFrameCallback' in x;let why=null;rec.start(250);
     await new Promise(res=>{
-      const over=()=>{if(why==null)why=document.hidden?'hidden':x.currentTime>=t1||x.ended?'':performance.now()>lim?'slow':null;if(why!=null)res();return why!=null};
+      // 'busy': the same video is being analysed again; the phone's full speed goes to that, and the
+      // clip is made after it. (A different video's analysis does not stop it: this video's link is
+      // gone by then, and the clip could not be made later.)
+      const over=()=>{if(why==null)why=document.hidden?'hidden':busyRun&&src===(v.currentSrc||v.src)?'busy':x.currentTime>=t1||x.ended?'':performance.now()>lim?'slow':null;if(why!=null)res();return why!=null};
       // every new picture where the browser says when one comes, else a quick timer; the timer also ends
       // the recording when no picture comes at all
       if(rv){const cb=()=>{draw();if(!over())x.requestVideoFrameCallback(cb)};x.requestVideoFrameCallback(cb)}
       const tick=()=>{if(!rv)draw();if(!over())setTimeout(tick,rv?100:15)};tick();
     });
     const b=Math.min(t1,x.currentTime);x.pause();rec.stop();await stopped;
-    if(why==='hidden')throw new Error('hidden');
+    if(why==='hidden'||why==='busy')throw new Error(why);
     const blob=new Blob(parts,{type:mt.split(';')[0]});
     if(!blob.size||b-a<.5)return null;
     if(blob.size>7.5e6)return {big:true};
@@ -3254,6 +3305,7 @@ async function shareClip(){
         // far too big for the store: the movement only, once
         if(c.big){c=null;if(j||w===1)break;j=1}
       }catch(e){
+        if(e.message==='busy'){await new Promise(r=>{const f=()=>busyRun?setTimeout(f,1000):r();f()});continue}
         if(e.message!=='hidden'){console.log('clip',e.message);break}
         // the page went to the background mid-way: start again once it is back
         await new Promise(r=>{const f=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',f);r()}};document.addEventListener('visibilitychange',f)});
