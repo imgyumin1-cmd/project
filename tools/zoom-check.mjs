@@ -40,7 +40,7 @@ async function look(vid,nobody){
   await p.addInitScript(n=>{window.__nobody=n},nobody);
   await p.goto(`http://localhost:${srv.address().port}/#debug`);
   await p.waitForFunction(()=>/준비 완료/.test(document.getElementById('st').textContent),null,{timeout:60000});
-  await p.click('#evs button[data-ev="mb"]');await p.fill('#rec','10');await p.setInputFiles('#file',vid);
+  await p.click('#evs button[data-ev="mb"]');await p.fill('#rec','10');await p.selectOption('#sex','남');await p.fill('#ht','172');await p.setInputFiles('#file',vid);
   await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:60000});
   const run=async()=>{
     await p.evaluate(()=>{window.__whole=window.__close=0;window.__pec=null;document.getElementById('st').textContent=''});await p.click('#go');

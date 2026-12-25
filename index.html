@@ -282,8 +282,8 @@ dialog#joinDlg[open]{display:flex;flex-direction:column}
 .col{display:grid;gap:14px;align-content:start}.col>.sec{margin:0}
 @media(max-width:1120px){
   .dash{display:flex;flex-direction:column;align-items:stretch;gap:14px}.col{display:contents}
-  .o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}.o5{order:5}.o6{order:6}.o7{order:7}.o8{order:8}
-  body.has-res .o2{order:9}body.has-res .o3{order:10}
+  .o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}.o5{order:5}.o6{order:6}.o7{order:7}.o8{order:8}.o9{order:9}.o10{order:10}
+  body.has-res .o2{order:11}body.has-res .o3{order:12}
 }
 body:not(.has-res) .rs{display:none!important}
 body.has-res .pre{display:none!important}
@@ -335,21 +335,13 @@ body.has-res .pre{display:none!important}
   background:var(--sf2);border:1px solid var(--line);border-radius:12px;
   padding:13px 14px;border-left:4px solid var(--line2);
 }
-.met.good{border-left-color:var(--good)}
-.met.mid{border-left-color:var(--mid)}
-.met.bad{border-left-color:var(--bad)}
 .met .k{font-size:13px;color:var(--mut);font-weight:600}
 .met .v{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.3;letter-spacing:-.02em;color:var(--ink)}
 .met .v small{font-size:14px;font-weight:600;margin-left:2px;color:var(--mut)}
-.met.bad .v{color:var(--bad)}
 .met .n{font-size:13px;color:var(--mut);line-height:1.45;margin-top:4px}
 .met .goal{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:13px;margin-top:4px}
 .met .goal span{color:var(--ink);font-weight:700}
 .met .goal em{font-style:normal;font-size:12px;color:var(--mut)}
-.goal .st{font-size:12px;font-weight:800;border-radius:4px;padding:1px 8px;margin:0;min-height:0;border:1px solid transparent}
-.goal .st.good{background:rgba(61,220,132,.14);color:var(--good);border-color:rgba(61,220,132,.35)}
-.goal .st.mid{background:rgba(255,176,32,.14);color:var(--mid);border-color:rgba(255,176,32,.35)}
-.goal .st.bad{background:rgba(255,107,133,.14);color:var(--bad);border-color:rgba(255,107,133,.35)}
 .mets .ph{grid-column:1/-1;font-size:12.5px;font-weight:900;letter-spacing:.05em;color:var(--ink);padding:10px 2px 0;text-transform:uppercase}
 .mets .howto{grid-column:1/-1;font-size:13px;color:var(--mut);margin:0;padding:10px 12px;background:var(--sf2);border:1px solid var(--line);border-radius:10px}
 
@@ -359,6 +351,7 @@ body.has-res .pre{display:none!important}
 .cnt{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
 .cs{display:inline-block;font-size:12.5px;font-weight:800;border-radius:4px;padding:2px 9px;border:1px solid transparent;white-space:nowrap}
 .cs.good{background:rgba(61,220,132,.14);color:var(--good);border-color:rgba(61,220,132,.35)}
+.cs.ok{background:rgba(244,245,247,.07);color:var(--ink);border-color:var(--line2)}
 .cs.mid{background:rgba(255,176,32,.14);color:var(--mid);border-color:rgba(255,176,32,.35)}
 .cs.bad{background:rgba(255,107,133,.14);color:var(--bad);border-color:rgba(255,107,133,.35)}
 .steps{display:grid;gap:26px}
@@ -369,6 +362,8 @@ body.has-res .pre{display:none!important}
 .okl li{position:relative;padding-left:26px;font-size:15px;line-height:1.55;color:var(--ink)}
 .okl li::before{content:"";position:absolute;left:3px;top:.5em;width:11px;height:6px;border-left:2.5px solid var(--good);border-bottom:2.5px solid var(--good);transform:rotate(-45deg)}
 .okl b{color:var(--mut);font-weight:700;margin-right:7px}
+.okl li.ok::before{left:2px;top:.72em;width:12px;height:0;border-left:0;border-bottom-color:var(--mut);transform:none}
+.okl li span{display:block;color:var(--mut);font-size:14.5px}
 .cq{background:var(--sf2);border:1px solid var(--line);border-left:4px solid var(--line2);border-radius:12px;padding:14px 16px;word-break:keep-all}
 .cq.mid{border-left-color:var(--mid)}.cq.bad{border-left-color:var(--bad)}
 .cq .h{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
@@ -381,6 +376,37 @@ body.has-res .pre{display:none!important}
 .stepn{font-size:14px;color:var(--mut);margin:18px 0 0;max-width:72ch;word-break:keep-all}
 .topfix .cw{font-size:17px;line-height:1.55;font-weight:700;color:var(--ink);margin:10px 0 12px;word-break:keep-all}
 .topfix .cn{font-size:14px;color:var(--mut);margin:12px 0 0;word-break:keep-all}
+/* a line written for this athlete: 여학생, 남학생, 작은 키, 큰 키 */
+.me{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:7px;max-width:62ch}
+.me li{font-size:14.5px;line-height:1.6;color:var(--ink);word-break:keep-all}
+.me b{display:inline-block;font-size:12px;font-weight:800;line-height:1.5;background:var(--line);border-radius:4px;padding:1px 8px;margin-right:8px;white-space:nowrap}
+.topfix .me{margin:0 0 12px}
+/* 냉정하게 보면: the record on an official scoring table, and what it comes down to */
+.frank{padding:20px}
+.frank .lab{font-weight:800;color:var(--mut);font-size:13.5px;letter-spacing:.02em}
+.frank .fw{font-size:17px;line-height:1.55;font-weight:700;margin:8px 0 0;word-break:keep-all}
+.frank .fr{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px;margin:16px 0 8px;font-size:15px;color:var(--mut);font-variant-numeric:tabular-nums}
+.frank .fr b{font-size:26px;font-weight:900;letter-spacing:-.03em;line-height:1.2;color:var(--ink)}
+.frank .fr small{font-size:15px;font-weight:700;margin-left:2px;letter-spacing:0}
+.frank .fr strong{color:var(--ink)}
+.ptb{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px}
+.ptb i{height:10px;border-radius:2px;background:var(--line)}
+.ptb i.on{background:var(--bad)}.ptb.mid i.on{background:var(--mid)}.ptb.high i.on,.ptb.full i.on{background:var(--good)}
+.frank .fg{font-size:15px;line-height:1.55;margin:10px 0 0;word-break:keep-all}
+/* 나에게 맞춘 설명: what is different for girls and boys, for the short and the tall */
+.fit{display:grid;gap:24px}
+.fit h3{font-size:17px;letter-spacing:-.02em}
+.fit h3+p{margin:3px 0 0;font-size:14px;color:var(--mut)}
+.fit ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:14px}
+.fit li{padding-left:13px;border-left:2px solid var(--line2);word-break:keep-all}
+.fit li b{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:14px;font-weight:700;color:var(--mut)}
+.fit li p{margin:4px 0 0;font-size:15px;line-height:1.6;max-width:62ch}
+.fit .btn2{margin-top:10px}
+.fitn{font-size:14px;color:var(--mut);margin:18px 0 0;max-width:72ch}
+.fits{margin-top:6px;font-size:13.5px;color:var(--mut)}
+.fits summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;color:var(--ink)}
+.fits p{margin:0 0 6px;max-width:72ch;line-height:1.6}
+@media(min-width:760px){.fit.two{grid-template-columns:1fr 1fr}}
 @media(min-width:900px){.steps{grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:26px 22px}}
 /* the measures behind it, folded away for teachers */
 .nums>summary{cursor:pointer;font-weight:800;font-size:17px;min-height:44px;display:flex;align-items:center;color:var(--ink)}
@@ -458,6 +484,10 @@ body.has-res .pre{display:none!important}
 .panel label{display:block;font-weight:700;font-size:14px;margin:16px 0 7px;color:var(--ink)}
 .panel>label:first-of-type{margin-top:0}
 .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.who label{margin-top:0}
+input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--bad)}
+.panel label.need{color:var(--bad)}
 input,select,textarea{
   width:100%;border:1px solid var(--line2);background:var(--sf2);color:var(--ink);
   border-radius:8px;min-height:46px;padding:8px 12px;
@@ -704,7 +734,7 @@ button:active:not(:disabled){transform:scale(.97)}
 <div class="ios hidden" id="ios" role="dialog" aria-labelledby="iosT"><div class="wrap"><b id="iosT">아이폰 홈 화면에 추가하기</b><ol><li>사파리 아래쪽(또는 위쪽)의 공유 버튼을 누르세요. 네모에서 화살표가 위로 나온 모양이에요.</li><li>목록을 내려서 <b>홈 화면에 추가</b>를 누르세요.</li><li>오른쪽 위 <b>추가</b>를 누르면 끝이에요.</li></ol><p>카카오톡이나 인스타 안에서 열었다면, 먼저 사파리로 열어 주세요.</p><button type="button" class="btn2" id="iosX">닫기</button></div></div>
 <main class="wrap" id="top">
 <div class="ttl" id="resTop"><h1 id="pgT">실기 종목 분석: 제자리멀리뛰기</h1><span class="pill" id="pgPill">영상 대기 중</span></div>
-<p class="lead">어제보다 한 뼘 더 멀리. 옆에서 찍은 영상을 올리면 실기 선생님이 옆에서 봐 주듯이 고칠 점을 말로 알려줘요.</p>
+<p class="lead">어제보다 한 뼘 더 멀리. 옆에서 찍은 영상을 올리면 실기 선생님이 옆에서 봐 주듯이, 고칠 점을 성별과 키에 맞춰 냉정하게 말해 줘요.</p>
 <div class="dash">
  <div class="col">
   <div class="evs o2" id="evs" role="group" aria-label="종목"></div>
@@ -718,7 +748,8 @@ button:active:not(:disabled){transform:scale(.97)}
           <button type="button" class="btn2 hidden" id="calDel">저장된 기준 지우기</button>
         </div>
   </div>
-  <div class="card topfix rs hidden o5" id="topFix"></div>
+  <section class="card frank rs o5" id="frank" aria-labelledby="frankL"><div class="lab" id="frankL">냉정하게 보면</div><div id="frankB"></div></section>
+  <div class="card topfix rs hidden o6" id="topFix"></div>
   <div class="card guide pre o8"><p class="cap">촬영 체크</p><ul><li>정측면에서 삼각대로 고정해요.</li><li>머리부터 발끝까지 전부 나오게 찍어요.</li><li>가능하면 60fps로 찍으면 순간을 더 정확히 잡아요.</li><li>동작 앞뒤를 잘라 5~10초로 올리면 훨씬 빨라요.</li><li>영상은 이 브라우저 안에서만 분석돼요.</li></ul></div>
  </div>
  <div class="col">
@@ -786,8 +817,17 @@ button:active:not(:disabled){transform:scale(.97)}
     </div>
     <input type="file" id="file" accept="video/*" class="hidden">
   </div>
-  <div class="card keyc rs o6"><p class="cap">핵심 장면 <small>누르면 영상이 그 순간으로 가요</small></p><div class="keys" id="keys"></div></div>
-  <section class="card sec rs o7" id="secMet">
+  <section class="card sec rs o7" id="secFit">
+   <h2>나에게 맞춘 설명 <small class="h2s">성별과 키에 따라 달라지는 것</small></h2>
+   <div class="fit" id="fit"></div>
+   <p class="fitn" id="fitN">평균이 그렇다는 말이에요. 사람마다 달라서, 내 영상에서 보인 게 먼저예요.</p>
+   <details class="fits"><summary>어디서 나온 말이에요?</summary>
+    <p>남녀 차이는 평균을 비교한 연구에서 가져왔어요. 위로 많이 뜨는 동작일수록 남녀 차이가 커진다 (Haag, Weyand 2025), 팔 스윙으로 버는 힘은 남자가 더 크다 (Walsh 등 2007), 근육 차이는 다리보다 팔과 어깨에서 더 크다 (Janssen 등 2000), 허벅지 뒤는 여자가 더 유연하다 (Nuzzo 2026), 앉을 때 여자의 무릎이 안쪽으로 더 모인다 (Weeks 등 2015).</p>
+    <p>키에 따른 방법은 연구로 다 확인된 게 아니라, 체대입시 강사들의 지도와 몸의 원리로 정리한 거예요. 평균 키는 교육부 2025년 학생 건강검사 표본통계의 고1 평균이에요 (남 173.0cm, 여 161.3cm).</p>
+   </details>
+  </section>
+  <div class="card keyc rs o8"><p class="cap">핵심 장면 <small>누르면 영상이 그 순간으로 가요</small></p><div class="keys" id="keys"></div></div>
+  <section class="card sec rs o9" id="secMet">
    <h2>코치가 본 동작 <small class="h2s">앞에서부터 순서대로 봤어요</small></h2>
    <div class="steps" id="steps"></div>
    <p class="stepn" id="stepN"></p>
@@ -797,12 +837,14 @@ button:active:not(:disabled){transform:scale(.97)}
   <div class="card panel o3">
     <label for="rec" id="recL">이번 영상 기록 (필수)</label>
     <div class="ask" style="margin:0"><input id="rec" type="number" inputmode="decimal" step="any" required aria-required="true" aria-describedby="recN"><span class="unit" id="recU">cm</span></div>
-    <p class="note" id="recN" style="margin:4px 0 0">실제로 잰 기록을 넣어야 시작해요. 기록은 짐작하지 않고 자세만 봐요. 넣은 기록은 내 기록 추이에 쌓여요.</p>
-    <label for="sex">성별, 학년</label>
-    <div class="row">
-      <select id="sex" aria-label="성별"><option value="">성별</option><option>남</option><option>여</option></select>
-      <select id="gr" aria-label="학년"><option value="">학년</option><option>고1</option><option>고2</option><option>고3</option><option>N수</option></select>
+    <p class="note" id="recN" style="margin:4px 0 0">실제로 잰 기록을 넣어야 시작해요. 공식 배점표와 비교해서 지금 실력을 냉정하게 봐 줘요. 내 기록 추이에도 쌓여요.</p>
+    <div class="who">
+      <div><label for="sex">성별 (필수)</label><select id="sex" required aria-required="true" aria-describedby="whoN"><option value="">고르기</option><option>남</option><option>여</option><option value="-">안 고를래요</option></select></div>
+      <div><label for="ht">키 (필수)</label><div class="ask"><input id="ht" type="number" inputmode="decimal" step="any" min="130" max="210" placeholder="예: 168" required aria-required="true" aria-describedby="whoN"><span class="unit">cm</span></div></div>
     </div>
+    <p class="note" id="whoN" style="margin:4px 0 0">성별과 키에 맞춰서 설명해 줘요. 이 기기에만 저장되고, 분석 개선에 참여해도 보내지 않아요.</p>
+    <label for="gr">학년 (선택)</label>
+    <select id="gr"><option value="">고르기</option><option>고1</option><option>고2</option><option>고3</option><option>N수</option></select>
     <label for="best">현재 기록 / 목표 기록 (선택)</label>
     <input id="best" placeholder="예: 현재 255cm, 목표 270cm">
     <label for="memo">코치에게 하고 싶은 말 (선택)</label>
@@ -820,7 +862,7 @@ button:active:not(:disabled){transform:scale(.97)}
     <div class="bar"><i id="pb"></i></div>
     <p class="st" id="st" aria-live="polite">자세 인식 모델을 불러오는 중…</p>
   </div>
-  <div class="card fbc rs o8 hidden" id="fbBox">
+  <div class="card fbc rs o10 hidden" id="fbBox">
     <p class="cap">분석이 틀렸나요? <small>장면을 고치면 그 순간으로 다시 분석해요</small></p>
     <p class="note" style="margin-top:0">영상을 맞는 순간에 멈추고, 그 장면 옆의 「지금 화면」을 누르세요.</p>
     <div class="fbk" id="fbKeys"></div>
@@ -858,7 +900,7 @@ button:active:not(:disabled){transform:scale(.97)}
     <h2>AI 코치에게 더 물어보기</h2>
     <div class="coach">
       <button class="go" id="coachBtn" style="margin-top:0">AI 코치에게 자세한 피드백 받기</button>
-      <p class="note" id="coachNote">핵심 장면 사진, 위에 나온 코치 말, 직접 적은 기록·성별·학년·메모만 AI에게 보내요. 영상 원본은 보내지 않아요.</p>
+      <p class="note" id="coachNote">핵심 장면 사진, 위에 나온 코치 말, 직접 적은 기록·성별·학년·메모만 AI에게 보내요. 영상 원본과 키는 보내지 않아요.</p>
       <details class="cfg" id="cfg">
         <summary>AI 설정 (처음 한 번만)</summary>
         <p class="note">Google AI Studio(aistudio.google.com)에서 무료 Gemini API 키를 받아 붙여 넣으세요. 카드 등록 없이 받을 수 있어요. 키는 이 기기 브라우저에만 저장되고, AI 회사 서버로만 직접 보내져요.</p>
@@ -889,7 +931,7 @@ button:active:not(:disabled){transform:scale(.97)}
   </section>
   <details class="card sec nums" id="secNum">
     <summary>측정값 자세히 보기 (선생님용)</summary>
-    <p class="note">코치 말은 이 값으로 판단한 거예요. 학생은 안 봐도 돼요.</p>
+    <p class="note">참고용 숫자예요. 코치 말은 이 표가 아니라 영상 전체의 움직임을 보고 판단해요. 그래서 표의 기준과 코치 말이 다를 수 있어요. 학생은 안 봐도 돼요.</p>
     <div class="mets" id="mets"></div>
     <h3 id="chTitle">동작 그래프</h3>
     <div class="legend" id="leg"></div>
@@ -929,9 +971,13 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{re
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const prof=store.get('pec.prof',{});
-for(const k of ['sex','gr','best'])if(prof[k])$(k).value=prof[k];
+for(const k of ['sex','ht','gr','best'])if(prof[k])$(k).value=prof[k];
 if(prof.ev&&EVS.some(e=>e.id===prof.ev))ev=prof.ev;
-function saveProf(){store.set('pec.prof',{sex:$('sex').value,gr:$('gr').value,best:$('best').value,ev})}
+// An analysis opened from the library brings the sex and height it was made for (a teacher keeps several
+// athletes): they show in the form, but the visitor's own are kept and come back with the next new video.
+let libWho=false;
+function saveProf(){const o=libWho?store.get('pec.prof',{}):{sex:$('sex').value,ht:$('ht').value};store.set('pec.prof',{sex:o.sex||'',ht:o.ht||'',gr:$('gr').value,best:$('best').value,ev})}
+function ownWho(){if(!libWho)return;libWho=false;const o=store.get('pec.prof',{});for(const k of ['sex','ht'])$(k).value=o[k]||''}
 const EVI={
  lj:['#1db870','<circle cx="15" cy="4.5" r="2"/><path d="M13.5 8 10 13l3 3-1 5M10 13l-4 1.5M14 9l3 3h3M5 21h4"/>'],
  mb:['#ff6a3d','<circle cx="12" cy="12" r="8"/><path d="M4.5 9.5c5 2 10 2 15 0M4.5 14.5c5-2 10-2 15 0"/>']};
@@ -950,7 +996,24 @@ drawEvs();recUI();
 let recEv=ev;
 $('evs').addEventListener('click',()=>setTimeout(()=>{if(ev!==recEv){recEv=ev;$('rec').value=''}recUI()}));
 // a record typed in (or fixed) after the analysis shows up right away
-$('rec').addEventListener('change',()=>{if(data&&!busyRun&&Number.isFinite(recVal())){data.rec=null;showResults(true)}});
+$('rec').addEventListener('change',()=>{if(data&&!busyRun&&Number.isFinite(recVal())){data.rec=null;fbDraw.keep=true;showResults(true);libPatch()}});
+// sex ('-' = would rather not say) and height: what the coach says, and how to fix it, depends on them. They
+// stay on this device: never in what participants send (fbPayload), and the height not in the AI text either.
+const htVal=()=>{const x=parseFloat($('ht').value);return x>=130&&x<=210?x:NaN};
+const whoVal=()=>({sex:/^[남여]$/.test($('sex').value)?$('sex').value:'',ht:Number.isFinite(htVal())?htVal():null});
+$('sex').addEventListener('change',()=>{saveProf();if(data&&!busyRun){data.who=whoVal();drawCoach();libPatch()}});
+$('ht').addEventListener('change',()=>{saveProf();if(data&&!busyRun&&Number.isFinite(htVal())){fbDraw.keep=true;recalc();libPatch()}});
+// what has to be typed in before an analysis can start
+const NEED=['rec','sex','ht'];
+const needMark=(k,on)=>{const l=document.querySelector(`label[for="${k}"]`);if(on)$(k).setAttribute('aria-invalid','true');else $(k).removeAttribute('aria-invalid');l.classList.toggle('need',on)};
+for(const k of NEED)$(k).addEventListener('input',()=>needMark(k,false));
+function askNeed(){
+  const q=REC[ev],no=NEED.filter(k=>!(k==='rec'?recVal()>0:k==='ht'?htVal()>0:$('sex').value));
+  if(!no.length)return false;
+  for(const k of NEED)needMark(k,no.includes(k));
+  st(`먼저 ${jo(no.map(k=>({rec:`이번 영상의 기록(${q[1]}~${q[2]}${q[0]})`,sex:'성별',ht:'키(130~210cm)'})[k]).join(', '),'을','를')} 넣어 주세요.`);
+  $(no[0]).focus();$(no[0]).scrollIntoView({block:'center',behavior:'smooth'});return true;
+}
 $('evs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busyRun)return;const was=ev;ev=b.dataset.ev;drawEvs();saveProf();if(data&&was!==ev)newSession()});
 // after switching events the finished analysis stays in the library and the page starts fresh
 function newSession(msg){
@@ -961,14 +1024,14 @@ function newSession(msg){
   $('drop').style.display='';$('player').style.display='none';$('stage').classList.remove('on');$('ctrl').style.display='none';
   $('file').value='';
   for(const k of ['best','memo','from','to'])$(k).value='';
-  saveProf();
-  for(const k of ['mainVal','mainLab','mainCav','mainCnt','topFix','steps','stepN','mets','keys','out','calMsg'])$(k).textContent='';
+  ownWho();saveProf();
+  for(const k of ['mainVal','mainLab','mainCav','mainCnt','frankB','topFix','fit','steps','stepN','mets','keys','out','calMsg'])$(k).textContent='';
   $('out').classList.add('hidden');$('ask').classList.add('hidden');chat=[];
   keyBlobs.forEach(k=>k.u&&URL.revokeObjectURL(k.u));keyBlobs=[];
   $('pb').style.width='0%';
   st(msg||'앞에서 분석한 영상은 라이브러리에 저장돼 있어요. 새 영상을 올려 주세요.');
 }
-for(const k of ['sex','gr','best'])$(k).addEventListener('change',saveProf);
+for(const k of ['gr','best'])$(k).addEventListener('change',saveProf);
 
 /* ---------- model ---------- */
 // One model and one precision for everyone. The full model gave the right take-off and landing on the
@@ -1003,7 +1066,7 @@ function upd(){$('go').disabled=!(modelReady&&vidReady)}
 function openFile(f,keep){CROP=null;barsTried=0;
   roi=null;pickMode=false;VFPS=0;try{setRoi(null)}catch{}
   if(!f||!(f.type.startsWith('video')||/\.(mp4|mov|m4v|webm|avi|3gp)$/i.test(f.name)))return st('영상 파일을 골라 주세요.');
-  if(!keep){curFile=f;curLib=null;pendingLib=null}
+  if(!keep){curFile=f;curLib=null;pendingLib=null;ownWho()}
   if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);
   vidLoaded=false;
   showLoad('영상 불러오는 중',`${(f.size/1048576).toFixed(1)}MB`);
@@ -1579,7 +1642,7 @@ async function refinePose(fr){
   return out;
 }
 async function run(){
-  if(!Number.isFinite(recVal())){const q=REC[ev];st(`먼저 이번 영상의 기록을 넣어 주세요 (${q[1]}~${q[2]}${q[0]}).`);$('rec').focus();$('rec').scrollIntoView({block:'center',behavior:'smooth'});return}
+  if(askNeed())return;
   if(!await joinAsk()){st('참여할지 고르면 분석을 시작해요. 「영상 분석하기」를 다시 눌러 주세요.');return}
   busyRun=true;v.loop=false;v.pause();showLoad('분석 준비 중');try{await run0()}finally{busyRun=false;hideLoad()}}
 async function run0(){
@@ -1710,11 +1773,10 @@ function series(fr){
   s.t=fr.map(f=>f.t);s.n=fr.length;
   return s;
 }
+// The athlete's own height gives the measures in cm. Where it is missing (saved data analysed again, a clip
+// from before the height was asked for) a standard one does: no verdict turns on a few % of size.
 const H_GUESS=172;
-// No height is asked for: a standard body size gives the few measures in cm. Only the posture is
-// judged, and none of the advice turns on a few % of size.
 function scale(s){
-  const h=NaN;
   const n=s.n,early=Math.max(5,Math.floor(n*.25));
   // Body size in pixels from shoulder-hip + hip-knee + knee-ankle along the limbs. Unlike
   // head-to-heel height it does not shrink when the athlete bends over to swing the arms.
@@ -1722,10 +1784,9 @@ function scale(s){
   const seg=s.seg.filter(Number.isFinite).sort((a,b)=>a-b);
   const segPx=seg.length?seg[Math.floor(seg.length*.85)]:NaN;
   const bodyPx=segPx/.78;
-  // no height typed in: guess with a typical height so a record still comes out (and say so)
-  const hOk=false,hUse=H_GUESS;
-  const cmPx=segPx>0?hUse*.78/segPx:NaN;
-  return {bodyPx,cmPx,h,hGuess:!hOk,early,segPx};
+  const hCm=Number.isFinite(htVal())?htVal():H_GUESS;
+  const cmPx=segPx>0?hCm*.78/segPx:NaN;
+  return {bodyPx,cmPx,hCm,early,segPx};
 }
 // The ball itself. The hands blur as they whip the ball away, so the pose alone can put the
 // release a frame or two off. A medicine ball is one solid colour: learn that colour while the ball
@@ -2157,34 +2218,32 @@ function anJump(r){
   r.num.look=lookJump(r,{cr,to,la,tTo,tLa,open,dir});r.num.open=open;
   r.mets=jumpMets(r,{cr,to,la,lm,dt,back});
 }
-// Measures in plain words, each with its target. A target names its source kind:
-// 연구 = a paper's measured value, 학원 = entrance-exam academy model, 지도 = coaching rule of thumb.
-// [name, value, unit, plain explanation, {txt,lo,hi,soft,src} or null, phase]
+// The table for teachers: measures in plain words, most with a figure to compare them with. It says where
+// the figure is from: 연구 = a paper's measured value, 학원 = entrance-exam academy model, 지도 = coaching rule
+// of thumb. It does not judge: the coach does, on the movement as a whole (until 2026-12-25 both judged, and
+// contradicted each other on good jumps).
+// [name, value, unit, plain explanation, {txt,src} or null, phase]
 function jumpMets(r,{cr,to,la,lm,dt,back}){
   const s=r.s,n=r.num,ok=Number.isFinite,out=[];
-  const A=(ph,k,v,u,plain,ideal)=>{if(v==null||(typeof v==='number'&&!ok(v)))return;out.push([k,typeof v==='number'?r0(v):v,u,plain,ideal?{...ideal,v:typeof v==='number'?v:null}:null,ph])};
+  const A=(ph,k,v,u,plain,ideal)=>{if(v==null||(typeof v==='number'&&!ok(v)))return;out.push([k,typeof v==='number'?r0(v):v,u,plain,ideal||null,ph])};
   const sec=ms=>(ms/1000).toFixed(2);
-  A('준비 (앉기)','앉은 깊이 (무릎 각도)',n.crouchKnee,'°','가장 낮게 앉았을 때 무릎이 접힌 정도. 숫자가 작을수록 깊이 앉은 거예요.',{txt:'86~101°',lo:86,hi:101,soft:12,src:'연구'});
-  A('준비 (앉기)','상체 숙이기 (엉덩이 각도)',n.crHip,'°','앉았을 때 상체와 허벅지 사이 각도. 작을수록 가슴이 무릎에 가까워요.',{txt:'100° 이하 (가슴이 무릎 가까이)',lo:0,hi:100,soft:10,src:'학원'});
-  A('준비 (앉기)','바닥에서 멈칫한 시간',ok(n.pause)?sec(n.pause):null,'초','가장 낮은 자세에 머문 시간. 짧을수록 용수철처럼 튀어 올라요.',{txt:'0.08초 이하',lo:0,hi:.085,soft:.07,src:'지도',num:n.pause/1000});
-  A('도약 (밀기)','밀어내는 시간',ok(n.prop)?sec(n.prop):null,'초','가장 낮은 자세에서 발이 떨어질 때까지 걸린 시간.',{txt:'0.15~0.25초',lo:.15,hi:.25,soft:.06,src:'연구',num:n.prop/1000});
-  A('도약 (밀기)','팔과 무릎 박자',ok(n.armPeak)?(n.armPeak<=0?`${sec(-n.armPeak)}초 전`:`${sec(n.armPeak)}초 뒤`):null,'','팔이 가장 빠르게 휘둘러진 순간이 발이 떨어지기 몇 초 전인지. 무릎을 펼 때 같이 휘둘러야 힘이 합쳐져요.',{txt:'0.10~0.15초 전',lo:-.15,hi:-.10,soft:.07,src:'연구',num:n.armPeak/1000});
-  A('도약 (밀기)','발 떨어질 때 무릎 펴기',n.toKnee,'°','땅을 끝까지 밀었는지 봐요. 180°면 다리가 일자로 쭉 펴진 거예요.',{txt:'165° 이상',lo:165,hi:180,soft:15,src:'지도'});
-  A('도약 (밀기)','발 떨어질 때 엉덩이 펴기',n.toHip,'°','엉덩이까지 다 폈는지 봐요. 180°면 상체와 다리가 일자예요.',{txt:'160° 이상',lo:160,hi:180,soft:12,src:'지도'});
-  A('도약 (밀기)','발 떨어질 때 팔 높이',n.shA,'°','팔이 몸통에서 얼마나 올라갔는지. 180°면 팔이 귀 옆에 붙은 거예요.',{txt:'140~175° (귀 높이)',lo:140,hi:175,soft:25,src:'학원'});
-  A('도약 (밀기)','날아가는 몸 각도',n.bodyAng,'°','발이 떨어질 때 발목에서 어깨까지 이은 선이 바닥과 이루는 각도.',{txt:'약 45° (40~50°)',lo:40,hi:50,soft:12,src:'학원'});
-  A('공중','무릎 당기기 (허벅지 각도)',n.thigh,'°','공중에서 허벅지가 바닥과 이루는 각도. 0°면 허벅지가 바닥과 나란해요 (끝까지 당긴 것).',{txt:'0~12°',lo:0,hi:12,soft:18,src:'학원'});
+  A('준비 (앉기)','앉은 깊이 (무릎 각도)',n.crouchKnee,'°','가장 낮게 앉았을 때 무릎이 접힌 정도. 숫자가 작을수록 깊이 앉은 거예요.',{txt:'86~101°',src:'연구'});
+  A('준비 (앉기)','상체 숙이기 (엉덩이 각도)',n.crHip,'°','앉았을 때 상체와 허벅지 사이 각도. 작을수록 가슴이 무릎에 가까워요.',{txt:'100° 이하 (가슴이 무릎 가까이)',src:'학원'});
+  A('준비 (앉기)','바닥에서 멈칫한 시간',ok(n.pause)?sec(n.pause):null,'초','가장 낮은 자세에 머문 시간. 짧을수록 용수철처럼 튀어 올라요.',{txt:'0.08초 이하',src:'지도'});
+  A('도약 (밀기)','밀어내는 시간',ok(n.prop)?sec(n.prop):null,'초','가장 낮은 자세에서 발이 떨어질 때까지 걸린 시간.',{txt:'0.15~0.25초',src:'연구'});
+  A('도약 (밀기)','팔과 무릎 박자',ok(n.armPeak)?(n.armPeak<=0?`${sec(-n.armPeak)}초 전`:`${sec(n.armPeak)}초 뒤`):null,'','팔이 가장 빠르게 휘둘러진 순간이 발이 떨어지기 몇 초 전인지. 무릎을 펼 때 같이 휘둘러야 힘이 합쳐져요.',{txt:'0.10~0.15초 전',src:'연구'});
+  A('도약 (밀기)','발 떨어질 때 무릎 펴기',n.toKnee,'°','땅을 끝까지 밀었는지 봐요. 180°면 다리가 일자로 쭉 펴진 거예요.',{txt:'165° 이상',src:'지도'});
+  A('도약 (밀기)','발 떨어질 때 엉덩이 펴기',n.toHip,'°','엉덩이까지 다 폈는지 봐요. 180°면 상체와 다리가 일자예요.',{txt:'160° 이상',src:'지도'});
+  A('도약 (밀기)','발 떨어질 때 팔 높이',n.shA,'°','팔이 몸통에서 얼마나 올라갔는지. 180°면 팔이 귀 옆에 붙은 거예요.',{txt:'140~175° (귀 높이)',src:'학원'});
+  A('도약 (밀기)','날아가는 몸 각도',n.bodyAng,'°','발이 떨어질 때 발목에서 어깨까지 이은 선이 바닥과 이루는 각도.',{txt:'약 45° (40~50°)',src:'학원'});
+  A('공중','무릎 당기기 (허벅지 각도)',n.thigh,'°','공중에서 허벅지가 바닥과 이루는 각도. 0°면 허벅지가 바닥과 나란해요 (끝까지 당긴 것).',{txt:'0~12°',src:'학원'});
   A('공중','공중에 떠 있던 시간',sec(dt*1000),'초','발이 떨어져서 다시 닿을 때까지.',null);
-  A('착지','발 뻗기',ok(n.reach)?n.reach*100:null,'%','착지 때 뒤꿈치가 엉덩이보다 얼마나 앞에 있는지 (다리 길이를 100%로).',{txt:'60% 이상',lo:60,hi:999,soft:25,src:'연구'});
-  A('착지','착지 무릎 굽히기',n.landKnee,'°','착지 후 무릎을 가장 많이 굽혔을 때. 작을수록 충격을 잘 받아낸 거예요.',{txt:'140° 이하',lo:0,hi:140,soft:15,src:'지도'});
-  A('착지','착지 후 몸 방향',back?'뒤로 쏠림':'앞으로','','착지하고 나서 엉덩이가 앞으로 가는지, 뒤로 돌아오는지.',{txt:'앞으로',src:'지도',pass:!back});
-  A('착지','뒤로 짚어서 깎인 거리',n.lossCm>=8?`약 ${r0(n.lossCm)}`:'0','cm','손이나 엉덩이가 뒤꿈치보다 뒤에 닿으면 그만큼 기록이 줄어요.',{txt:'0cm',src:'지도',pass:!(n.lossCm>=8)});
-  if(typeof n.floorCheck==='boolean')A('기타','3D 바닥으로 다시 확인',n.floorCheck?'맞음':'확인 필요','','영상 속 바닥을 3D 평면으로 세우고, 찾은 도약 직전과 착지 직후에 발이 정말 바닥에 닿아 있는지, 그 사이에 정말 떠 있는지 다시 봤어요.'+(Number.isFinite(n.tilt)?` 카메라는 약 ${r0(n.tilt)}° 기울어져 있었고, 그만큼 바로잡았어요.`:''),{txt:'맞음',src:'지도',pass:n.floorCheck});
-  A('기타','양쪽 무릎 차이',n.sym,'°','도약 직전 양쪽 무릎 각도 차이. 가려진 쪽은 추정이라 참고만 하세요.',{txt:'10° 이하',lo:0,hi:10,soft:10,src:'지도'});
-  for(const m of out){const id=m[4];if(!id)continue;
-    if('pass' in id){id.st=id.pass?'good':'bad';continue}
-    const x=id.num??id.v;if(!ok(x)){id.st=null;continue}
-    const d=x<id.lo?id.lo-x:x>id.hi?x-id.hi:0;id.st=d===0?'good':d<=id.soft?'mid':'bad'}
+  A('착지','발 뻗기',ok(n.reach)?n.reach*100:null,'%','착지 때 뒤꿈치가 엉덩이보다 얼마나 앞에 있는지 (다리 길이를 100%로).',{txt:'60% 이상',src:'연구'});
+  A('착지','착지 무릎 굽히기',n.landKnee,'°','착지 후 무릎을 가장 많이 굽혔을 때. 작을수록 충격을 잘 받아낸 거예요.',{txt:'140° 이하',src:'지도'});
+  A('착지','착지 후 몸 방향',back?'뒤로 쏠림':'앞으로','','착지하고 나서 엉덩이가 앞으로 가는지, 뒤로 돌아오는지.',{txt:'앞으로',src:'지도'});
+  A('착지','뒤로 짚어서 깎인 거리',n.lossCm>=8?`약 ${r0(n.lossCm)}`:'0','cm','손이나 엉덩이가 뒤꿈치보다 뒤에 닿으면 그만큼 기록이 줄어요.',{txt:'0cm',src:'지도'});
+  if(typeof n.floorCheck==='boolean')A('기타','3D 바닥으로 다시 확인',n.floorCheck?'맞음':'확인 필요','','영상 속 바닥을 3D 평면으로 세우고, 찾은 도약 직전과 착지 직후에 발이 정말 바닥에 닿아 있는지, 그 사이에 정말 떠 있는지 다시 봤어요.'+(Number.isFinite(n.tilt)?` 카메라는 약 ${r0(n.tilt)}° 기울어져 있었고, 그만큼 바로잡았어요.`:''),null);
+  A('기타','양쪽 무릎 차이',n.sym,'°','도약 직전 양쪽 무릎 각도 차이. 가려진 쪽은 추정이라 참고만 하세요.',{txt:'10° 이하',src:'지도'});
   return out;
 }
 /* ---------- the coach's eye ---------- */
@@ -2242,7 +2301,7 @@ function lookJump(r,{cr,to,la,tTo,tLa,open,dir}){
   {const w=win(tTo-.1,tTo+.1);if(seen(w))put('push',Math.min(Math.max(...w.map(i=>knee[i]).filter(ok)),Math.max(...w.map(i=>hipA[i]).filter(ok))),to)}
   if(open||!(T>.2))return done();
   // the way the body flies off: its weight follows a thrown ball's path
-  {const w=win(tTo,tLa).filter(i=>good[i]),G=9.81/(H_GUESS/100);if(w.length>=5&&seen(win(tTo,tLa))){
+  {const w=win(tTo,tLa).filter(i=>good[i]),G=9.81/(sc.hCm/100);if(w.length>=5&&seen(win(tTo,tLa))){
     let N=0,sx=0,sy=0,sxx=0,sxy=0;for(const i of w){const x=t[i]-tTo,y=cy[i]+G/2*x*x;N++;sx+=x;sy+=y;sxx+=x*x;sxy+=x*y}
     const vy=(N*sxy-sx*sy)/((N*sxx-sx*sx)||1),a=w[0],b=w[w.length-1];put('angle',Math.atan2(vy,(cx[b]-cx[a])/(t[b]-t[a]))*R,Math.min(la-1,to+Math.round(.1*fps)))}}
   // in the air: how far the thighs come up, and when the heels pass under the body
@@ -2341,10 +2400,17 @@ function anBall(r){
   step=med(S1.slice(-3).map(x=>ok(x)?x:0));
   // feet of a body under ~30% of the frame height are a few pixels wide: too small to judge a foul
   const tiny=(sc.bodyPx||0)<.3*(v.videoHeight||0);
+  // The feet stay down until the ball has landed (한국체대: a foot off the floor before that is a foul, only the
+  // heels may come up). Any real throw is in the air longer than .9 s. A step after the throw lifts the toe,
+  // and puts the whole foot down further on; rolling forward onto the toes moves the toe point alone.
+  let after=0,afterI=-1;const aftT=s.t[n-1]-s.t[rel],cmLeg=legPx*sc.cmPx;
+  {const cm=sc.cmPx,end=s.t[rel]+.9,X=nearL?s.toL:s.toR,H=nearL?s.heL:s.heR,at=(a,lo,hi)=>med(s.t.map((t,i)=>t>s.t[rel]+lo&&t<=s.t[rel]+hi?a[i]:NaN).filter(ok));
+   for(let i=rel+1;i<n&&s.t[i]<=end;i++){let k=i,m=Infinity;while(k<n&&s.t[k]-s.t[i]<.15){m=Math.min(m,ok(toeUp[k])?toeUp[k]:0);k++}if(k<n&&m*cm>after){after=m*cm;afterI=i}}
+   const gone=Math.min(...[X,H].map(a=>Math.abs(at(a,.45,.9)-at(a,-.3,0))))*cm;
+   if(after<6&&gone>=20){after=gone;afterI=nearI(s.t,s.t[rel]+.45)}}
   if(tiny){lift=NaN;step=NaN;liftI=-1}
   const headTop=i=>s.noseY[i]-(s.shY[i]-s.noseY[i])*.6;
   const above=s.wrTop[rel]<headTop(rel);
-  const h=NaN;
   r.main={lab:'공을 놓는 각도',val:ok(relAng)?r0(relAng):'–',unit:ok(relAng)?'°':'',cav:ok(relAng)?(RELFIX?.hand?'직접 고친 놓는 순간에 손이 날아가는 방향을 쟀어요.':byBall&&Number.isFinite(RELFIX?.ang)?'영상에서 공을 직접 따라가서, 손을 떠난 공이 처음 날아가는 방향을 쟀어요.':byBall?'영상에서 공을 직접 따라가 놓는 순간을 찾고, 그 순간 손이 날아가는 방향을 쟀어요.':'공이 손을 떠나는 순간 손이 날아가는 방향이에요.')+' 목표는 30~45°. 던진 거리는 재지 않아요.'+(view==='angle'?' 대각선에서 찍은 영상이라 몸 방향을 3D로 계산해 보정했어요.':''):'정면이나 뒤에서 찍은 영상은 공이 앞으로 나가는 정도가 화면에 안 보여서 각도를 잴 수 없어요. 옆이나 대각선에서 찍으면 재요. 나머지 자세 분석은 그대로 했어요.'};
   r.extra={릴리스각도:r0(relAng)};
   let elRel=-Infinity;for(let i=Math.max(0,rel-2);i<=Math.min(n-1,rel+Math.round(.1*fps));i++)if(ok(s.elbow[i]))elRel=Math.max(elRel,s.elbow[i]);
@@ -2361,33 +2427,28 @@ function anBall(r){
   const headBend=view==='front'?NaN:ang2((s.earX[rel]-s.shX[rel])*dirT,s.earY[rel]-s.shY[rel])-lean;
   const he0=med(s.heelY.slice(0,e));
   const heelUp=Math.max(0,(he0-s.heelY[rel])*(sc.cmPx||NaN)),toeRel=toeUp[rel]*(sc.cmPx||NaN);
-  r.num={relAng,byBall:byBall&&ok(RELFIX?.ang),elbow:elRel,elbowMin:s.elbow[eb],hipMin:s.hipA[hp],hipRel:s.hipA[rel],knee:s.knee[kn],relH,relHr:h>0?relH/h:NaN,above,view,
-    seqOk:tiny?undefined:seqOk,order:tiny?null:order.join('→'),tiny,lift:lift*legPx*sc.cmPx,step:step*legPx*sc.cmPx,liftI,fx,
+  r.num={relAng,byBall:byBall&&ok(RELFIX?.ang),elbow:elRel,elbowMin:s.elbow[eb],hipMin:s.hipA[hp],hipRel:s.hipA[rel],knee:s.knee[kn],relH,above,view,
+    seqOk:tiny?undefined:seqOk,order:tiny?null:order.join('→'),tiny,lift:lift*cmLeg,step:step*cmLeg,liftI,after:tiny?NaN:after,afterI,aftT,fx,
     speed,kRel,hRel,lean,headBend,heelUp,toeRel,i:{kn,eb,hp,rel,fol,tK,tT,tE,back:hp}};
   saneNum(r);
-  const M=[],A=(ph,k,v,u,plain,ideal)=>{if(v==null||(typeof v==='number'&&!ok(v)))return;M.push([k,typeof v==='number'?r0(v):v,u,plain,ideal?{...ideal,v:typeof v==='number'?v:null}:null,ph])};
+  const M=[],A=(ph,k,v,u,plain,ideal)=>{if(v==null||(typeof v==='number'&&!ok(v)))return;M.push([k,typeof v==='number'?r0(v):v,u,plain,ideal||null,ph])};
   const N=r.num;
   A('준비 (힘 모으기)','가장 낮게 앉은 무릎 각도',N.knee,'°','던지기 전에 무릎을 가장 많이 굽힌 각도. 다리 힘을 모으는 자세예요. 사람마다 깊이가 달라서 목표 대신 참고로 봐요.',null);
   A('준비 (힘 모으기)','가장 접힌 엉덩이 각도',N.hipMin,'°','준비 때 상체와 허벅지 사이가 가장 많이 접힌 각도. 작을수록 많이 숙였거나 앉은 거예요.',null);
-  A('준비 (힘 모으기)','팔꿈치 굽히기',N.elbowMin,'°','준비 때 팔꿈치가 가장 많이 접힌 각도. 팔을 편 채로 감아 던지면 무효로 보는 대학이 있어요.',{txt:'120° 이하 (굽혔다 펴기)',lo:0,hi:120,soft:20,src:'규정'});
-  A('던지기 (힘 전달)','힘 전달 순서',N.order||'–','','무릎, 엉덩이(몸통), 팔꿈치가 가장 빨리 펴지는 순서. 채찍처럼 큰 데서 작은 데로 이어져야 공이 빨라요.',{txt:'다리→몸통→팔',src:'연구',pass:tiny?undefined:seqOk});
+  A('준비 (힘 모으기)','팔꿈치 굽히기',N.elbowMin,'°','준비 때 팔꿈치가 가장 많이 접힌 각도. 팔을 편 채로 감아 던지면 무효로 보는 대학이 있어요.',{txt:'120° 이하 (굽혔다 펴기)',src:'규정'});
+  A('던지기 (힘 전달)','힘 전달 순서',N.order||'–','','무릎, 엉덩이(몸통), 팔꿈치가 가장 빨리 펴지는 순서. 채찍처럼 큰 데서 작은 데로 이어져야 공이 빨라요.',{txt:'다리→몸통→팔',src:'연구'});
   A('던지기 (힘 전달)','몸 펴기 (엉덩이 각도 변화)',N.hipRel-N.hipMin>=3?N.hipRel-N.hipMin:null,'°','가장 접혔을 때부터 공을 놓을 때까지 몸이 펴진 각도. 몸 전체로 던졌는지 봐요.',null);
-  A('놓기 (릴리스)','공을 놓는 각도',N.relAng,'°','공이 손을 떠날 때 날아가는 방향과 바닥 사이 각도.',{txt:'30~45°',lo:30,hi:45,soft:10,src:'연구'});
-  A('놓기 (릴리스)','놓을 때 팔 펴기',N.elbow,'°','공이 손을 떠날 때 팔꿈치 각도. 180°면 쭉 편 거예요.',{txt:'160° 이상',lo:160,hi:181,soft:15,src:'지도'});
-  A('놓기 (릴리스)','놓는 위치',above?'머리 위':'머리 아래','','공을 놓을 때 손이 머리보다 위인지. 높은 데서 놓아야 공이 오래 날아가요.',{txt:'머리 위',src:'지도',pass:above});
+  A('놓기 (릴리스)','공을 놓는 각도',N.relAng,'°','공이 손을 떠날 때 날아가는 방향과 바닥 사이 각도.',{txt:'30~45°',src:'연구'});
+  A('놓기 (릴리스)','놓을 때 팔 펴기',N.elbow,'°','공이 손을 떠날 때 팔꿈치 각도. 180°면 쭉 편 거예요.',{txt:'160° 이상',src:'지도'});
+  A('놓기 (릴리스)','놓는 위치',above?'머리 위':'머리 아래','','공을 놓을 때 손이 머리보다 위인지. 높은 데서 놓아야 공이 오래 날아가요.',{txt:'머리 위',src:'지도'});
   A('놓기 (릴리스)','손 속도',ok(N.speed)&&view!=='front'?N.speed.toFixed(1):null,'m/s','공을 놓을 때 손이 움직인 빠르기 (추정). 같은 각도면 빠를수록 멀리 가요.',null);
-  A('공 놓는 순간 (온몸)','다리: 무릎 펴기',N.kRel,'°','공이 손을 떠나는 순간의 무릎 각도. 다리를 끝까지 밀어 펴면서 놓아야 다리 힘이 공까지 가요.',{txt:'160° 이상',lo:160,hi:181,soft:12,src:'지도'});
-  A('공 놓는 순간 (온몸)','엉덩이: 몸 펴기',N.hRel,'°','공을 놓는 순간 상체와 허벅지 사이 각도. 180°면 몸이 일자로 쭉 펴진 거예요.',{txt:'165° 이상',lo:165,hi:181,soft:12,src:'지도'});
+  A('공 놓는 순간 (온몸)','다리: 무릎 펴기',N.kRel,'°','공이 손을 떠나는 순간의 무릎 각도. 다리를 끝까지 밀어 펴면서 놓아야 다리 힘이 공까지 가요.',{txt:'160° 이상',src:'지도'});
+  A('공 놓는 순간 (온몸)','엉덩이: 몸 펴기',N.hRel,'°','공을 놓는 순간 상체와 허벅지 사이 각도. 180°면 몸이 일자로 쭉 펴진 거예요.',{txt:'165° 이상',src:'지도'});
   A('공 놓는 순간 (온몸)','등: 몸통 기울기',ok(N.lean)?`${N.lean>=0?'앞으로':'뒤로'} ${r0(Math.abs(N.lean))}°`:null,'','공을 놓는 순간 몸통이 똑바로 선 자세에서 얼마나 기울었는지. 앞으로 많이 숙이면 공이 낮게, 뒤로 많이 젖히면 공이 너무 높이 떠요. 사람마다 달라서 참고로 봐요.',null);
-  A('공 놓는 순간 (온몸)','머리',ok(N.headBend)?(N.headBend>35?`숙임 (${r0(N.headBend)}°)`:N.headBend<-5?'들고 있음':'곧게 세움'):null,'','공을 놓는 순간 고개가 몸통 선에서 얼마나 앞으로 숙여졌는지. 고개를 숙이면 몸이 따라 숙여져 공이 낮게 나가요.',{txt:'숙이지 않기',src:'지도',pass:ok(N.headBend)?!(N.headBend>35):undefined});
-  A('공 놓는 순간 (온몸)','발',ok(N.toeRel)?(N.toeRel>=5?`앞꿈치 ${r0(N.toeRel)}cm 뜸`:'앞꿈치 붙음')+(ok(N.heelUp)&&N.heelUp>=3?`, 뒤꿈치 ${r0(N.heelUp)}cm 들림`:''):null,'','공을 놓는 순간 발. 뒤꿈치는 들려도 괜찮고, 앞꿈치는 바닥에 붙어 있어야 해요.',{txt:'앞꿈치 붙음',src:'규정',pass:ok(N.toeRel)&&!tiny?!(N.toeRel>=5):undefined});
-  A('발','발 떨어짐',!ok(N.lift)?'–':N.lift>=5?`앞꿈치 ${r0(N.lift)}cm 들림`:'앞꿈치 붙어 있음','',(ok(N.lift)?'':'선수가 화면에 작게 찍혀 발은 판정하지 않았어요. ')+'공이 손을 떠나기 전에 앞꿈치가 바닥에서 떨어졌는지. 뒤꿈치는 들려도 괜찮아요. 앞꿈치까지 떨어져 선을 밟거나 넘으면 파울이에요.',{txt:'앞꿈치 붙어 있음',src:'규정',pass:ok(N.lift)?!(N.lift>=5):undefined});
-  A('발','발 밀림',!ok(N.step)?'–':N.step>=12?`${r0(N.step)}cm`:'없음','','공을 놓기 전까지 발이 바닥에서 미끄러지거나 옮겨진 거리. 선 가까이 서면 파울이 될 수 있어요.',{txt:'없음',src:'규정',pass:ok(N.step)?!(N.step>=12):undefined});
-  for(const m of M){const id=m[4];if(!id)continue;
-    if('pass' in id){id.st=id.pass===undefined?null:id.pass?'good':'bad';continue}
-    const x=id.v;if(!ok(x)){id.st=null;continue}
-    const d=x<id.lo?id.lo-x:x>id.hi?x-id.hi:0;id.st=d===0?'good':d<=id.soft?'mid':'bad'}
-  if(tiny)for(const m of M)if(m[1]==='팔꿈치 굽히기'&&m[4])m[4].st=null;
+  A('공 놓는 순간 (온몸)','머리',ok(N.headBend)?(N.headBend>35?`숙임 (${r0(N.headBend)}°)`:N.headBend<-5?'들고 있음':'곧게 세움'):null,'','공을 놓는 순간 고개가 몸통 선에서 얼마나 앞으로 숙여졌는지. 고개를 숙이면 몸이 따라 숙여져 공이 낮게 나가요.',{txt:'숙이지 않기',src:'지도'});
+  A('공 놓는 순간 (온몸)','발',ok(N.toeRel)?(N.toeRel>=5?`앞꿈치 ${r0(N.toeRel)}cm 뜸`:'앞꿈치 붙음')+(ok(N.heelUp)&&N.heelUp>=3?`, 뒤꿈치 ${r0(N.heelUp)}cm 들림`:''):null,'','공을 놓는 순간 발. 뒤꿈치는 들려도 괜찮고, 앞꿈치는 바닥에 붙어 있어야 해요.',{txt:'앞꿈치 붙음',src:'규정'});
+  A('발','발 떨어짐',!ok(N.lift)?'–':N.lift>=5?`앞꿈치 ${r0(N.lift)}cm 들림`:'앞꿈치 붙어 있음','',(ok(N.lift)?'':'선수가 화면에 작게 찍혀 발은 판정하지 않았어요. ')+'공이 손을 떠나기 전에 앞꿈치가 바닥에서 떨어졌는지. 뒤꿈치는 들려도 괜찮아요. 앞꿈치까지 떨어져 선을 밟거나 넘으면 파울이에요.',{txt:'앞꿈치 붙어 있음',src:'규정'});
+  A('발','발 밀림',!ok(N.step)?'–':N.step>=12?`${r0(N.step)}cm`:'없음','','공을 놓기 전까지 발이 바닥에서 미끄러지거나 옮겨진 거리. 선 가까이 서면 파울이 될 수 있어요.',{txt:'없음',src:'규정'});
   r.mets=M;
   r.keys=[{n:'공 놓는 순간',i:rel},{n:'준비 (가장 낮은 자세)',i:kn},{n:'팔꿈치 가장 굽힘',i:eb},{n:'팔로스루',i:fol}].filter((k,j,a)=>!a.slice(0,j).some(x=>x.i===k.i)).sort((x,y)=>x.i-y.i);
   r.chart={title:'손 속도와 무릎 각도',lines:[{n:'손 속도',a:sp,c:'var(--red)',norm:true},{n:'무릎 각도(°)',a:s.knee,c:'var(--blue)'}]};
@@ -2999,14 +3060,14 @@ function showResults(again){
   const d=data;
   setRes(true);
   // the coach's words come first; the measures stay folded away
-  {const rv=recVal();d.rec=Number.isFinite(rv)?{v:rv,u:REC[d.ev][0]}:d.rec||null}
+  {const rv=recVal();d.rec=Number.isFinite(rv)?{v:rv,u:REC[d.ev][0]}:d.rec||null;d.who=whoVal()}
   drawCoach();
-  const STL={good:'좋아요',mid:'조금 아쉬워요',bad:'고쳐요'},SRCL={연구:'논문 기준',학원:'학원 모범 동작',지도:'코치 기준',규정:'실기 규정'};
+  const SRCL={연구:'논문 기준',학원:'학원 모범 동작',지도:'코치 기준',규정:'실기 규정'};
   let lastPh=null;
   $('mets').innerHTML=(d.mets.some(m=>m[4])?'<p class="howto">각도 읽는 법: 180°는 쭉 편 일자, 90°는 ㄱ자 직각이에요. 숫자가 작을수록 많이 접힌 거예요.</p>':'')+d.mets.map(([k,val,u,nt,id,ph])=>{
     const head=ph&&ph!==lastPh?`<div class="ph">${esc(ph)}</div>`:'';lastPh=ph||lastPh;
-    const goal=id?`<div class="goal"><span>목표 ${esc(id.txt)}</span>${id.st?`<b class="st ${id.st}">${STL[id.st]}</b>`:''}<em>${esc(SRCL[id.src]||'')}</em></div>`:(ph?'<div class="goal"><em>참고용</em></div>':'');
-    return head+`<div class="met${id?.st?' '+id.st:''}"><div class="k">${esc(k)}</div><div class="v">${esc(val)}<small>${esc(u)}</small></div>${goal}${nt?`<div class="n">${esc(nt)}</div>`:''}</div>`}).join('')
+    const goal=id?`<div class="goal"><span>참고 기준 ${esc(id.txt)}</span><em>${esc(SRCL[id.src]||'')}</em></div>`:(ph?'<div class="goal"><em>참고용</em></div>':'');
+    return head+`<div class="met"><div class="k">${esc(k)}</div><div class="v">${esc(val)}<small>${esc(u)}</small></div>${goal}${nt?`<div class="n">${esc(nt)}</div>`:''}</div>`}).join('')
     +(d.unsure?.length?`<p class="howto">이번 영상에서는 자세가 잘 안 보여서 ${esc(jo(d.unsure.join(', '),'은','는'))} 정확히 재지 못해 빼고 보여 줘요. 다른 각도에서 찍은 영상으로 다시 해 보세요.</p>`:'')
     +(d.armHid?`<p class="howto">발이 떨어질 때 팔이 잘 안 보여서 (화면 밖으로 나가거나 몸에 가려짐) 팔 높이와 팔 박자는 빼고 보여 줘요. 옆에서, 손끝까지 화면에 들어오게 찍으면 재요.</p>`:'');
   $('keys').innerHTML=keyBlobs.map((k,j)=>`<figure data-j="${j}"><button type="button" class="kbtn"><img src="${k.u}" alt="${esc(k.n)} 장면 (${d.fr[k.i].t.toFixed(2)}초), 영상에서 보기"></button><figcaption>${esc(k.n)}<span>${d.fr[k.i].t.toFixed(2)}초</span></figcaption></figure>`).join('');
@@ -3029,7 +3090,7 @@ function showResults(again){
 // Where to send (config.js clipUrl): the owner's Apps Script web app, which keeps what visitors choose to
 // send in a private Google Drive folder and deletes it after a year (tools/apps-script/Code.gs).
 const CFG=window.PEC_CFG||{},CLIP_URL=CFG.clipUrl||'';
-const FB_VER='2026-12-25.1';
+const FB_VER='2026-12-25.2';
 let fbFix={},fbAsked={},anaId=null,clipSent=null,sendKey=null;
 const fbReady=()=>!!CLIP_URL;
 function fbOn(){return fbReady()||location.hash==='#debug'}
@@ -3071,7 +3132,7 @@ async function extendFr(full,times){
 const FIXNEED={'가장 낮은 자세 (밀기 직전)':['','도약 순간'],'도약 순간':['','착지'],'최고점':['도약 순간','착지'],'착지':['도약 순간',''],'착지 후 버티기':['착지',''],
   '준비 (가장 낮은 자세)':['','공 놓는 순간'],'팔꿈치 가장 굽힘':['','공 놓는 순간'],'팔로스루':['공 놓는 순간','']};
 const keyTimes=d=>Object.fromEntries(d.keys.map(k=>[k.n,d.fr[k.i].t]));
-const coachVals=d=>Object.fromEntries((d.coach||[]).map(c=>[c.n,[ST_W[c.st],c.say]]));
+const coachVals=d=>Object.fromEntries((d.coach||[]).map(c=>[c.n,[ST_W[c.lv],c.say]]));
 // josa by the last syllable of a word (a closing bracket looks at the word inside): 은/는
 const jo=(w,a,b)=>{const c=w.replace(/[^가-힣]+$/,'').slice(-1).charCodeAt(0)-0xAC00;return w+(c>=0&&c<11172&&c%28?a:b)};
 function fixReport(d0,d1,fixes){
@@ -3411,7 +3472,7 @@ async function libSave(){
   if(!data||!curFile)return;
   const top=coachSum(data).head;
   const item={id:curLib||('a'+Date.now()),at:Date.now(),ev:data.ev,name:curFile.name||'영상',main:{lab:data.main.lab,val:data.main.val,unit:data.main.unit},
-    fr:packFr(data.frFull||data.fr),ball:data.ballAuto||null,fps,rec:data.rec||null,thumb:(keyBlobs[1]||keyBlobs[0])?.b||null,top,video:curFile};
+    fr:packFr(data.frFull||data.fr),ball:data.ballAuto||null,fps,rec:data.rec||null,who:{sex:$('sex').value,ht:$('ht').value},thumb:(keyBlobs[1]||keyBlobs[0])?.b||null,top,video:curFile};
   try{await navigator.storage?.persist?.()}catch{}
   try{await libTx('readwrite',s=>s.put(item))}
   catch{
@@ -3420,6 +3481,12 @@ async function libSave(){
     catch{st('라이브러리에 저장하지 못했어요 (브라우저 저장 공간이 없거나 사생활 보호 모드예요).');return}
   }
   curLib=item.id;libCount();
+}
+// record, sex or height changed after the analysis: the saved one follows
+async function libPatch(){
+  if(!data||!curLib)return;
+  const p={rec:data.rec||null,who:{sex:$('sex').value,ht:$('ht').value},top:coachSum(data).head},id=curLib;
+  try{const it=await libTx('readonly',s=>s.get(id));if(it)await libTx('readwrite',s=>s.put({...it,...p}))}catch{}
 }
 async function libCount(){try{const n=await libTx('readonly',s=>s.count());$('libN').textContent=n?String(n):''}catch{$('libBtn').classList.add('hidden')}}
 let libUrls=[];
@@ -3444,6 +3511,8 @@ async function libOpen(id){
   const it=await libTx('readonly',s=>s.get(id));if(!it?.video||OLD_EVS[it.ev])return;
   $('libDlg').close();
   ev=it.ev;drawEvs();drawHist();recUI();recEv=ev;$('rec').value=it.rec?.v??'';
+  ownWho();
+  if(it.who){const own=store.get('pec.prof',{});libWho=it.who.sex!==(own.sex||'')||it.who.ht!==(own.ht||'');$('sex').value=it.who.sex;$('ht').value=it.who.ht}
   curLib=it.id;curFile=new File([it.video],it.name,{type:it.video.type||'video/mp4'});
   pendingLib={fr:unpackFr(it.fr),fps:it.fps||30,ball:it.ball||null};KEYFIX=null;
   data=null;setRes(false);
@@ -3497,114 +3566,250 @@ libCount();
 if(location.hash==='#debug')window.__fbPayload=()=>fbPayload();
 if(location.hash==='#debug')window.__inject=async(fr,e,f)=>{v.pause();SPAN=null;v.loop=false;ev=e;drawEvs();fps=f;data=analyze(fr);await grabKeys();showResults();return {main:data.main,num:data.num,coach:data.coach,keys:data.keys.map(k=>[k.n,+data.fr[k.i].t.toFixed(2)])}};
 
-/* ---------- basic (rule) coaching ---------- */
-// Evidence behind the jump checks, read in full on 2026-12-15 unless marked. Thresholds without a
-// study number come from coaching material and are labelled as such in the UI.
 /* ---------- what the coach says ---------- */
 // The result is told the way an entrance-exam coach tells a student: for each thing a coach looks at,
-// whether it is fine (good), nearly there (mid) or has to change (bad), what they see, and how to do
-// it. No degrees and no milliseconds: nobody can jump by numbers. The measures behind it come from
-// lookJump and anBall. The limits are wide on purpose. Four jumps of 250 to 302 cm, read frame by
-// frame, pass every one of them with room to spare (checked 2026-12-25); what could not be seen well
-// is left out, never guessed.
-// SAY: [what the coach sees when it has to change, when it is nearly there, how to do it]
+// whether it is good, over the line with nothing to spare (ok), short of it (mid) or plainly wrong (bad),
+// what they see, and how to do it. No degrees and no milliseconds: nobody can jump by numbers. The measures
+// behind it come from lookJump and anBall. What could not be seen well is left out, never guessed.
+//
+// The line is drawn where an exam coach draws it, on the strict side, but never inside what the picture can
+// tell: five jumps (one of 302 cm) and two throws, read frame by frame, were each analysed again with shaking
+// joints, lost frames and half the frame rate (2026-12-25), and a line lies outside what one and the same
+// good jump can read. Where the frames show no difference to the eye, the coach does not claim one.
+//
+// SAY: [what the coach sees when it has to change, when it is short, how to do it]. Plain about what is
+// wrong and what it costs, never about the person.
 const SAY={lj:{
  center:{n:'중심',ph:'앉기',w:62,good:'무게가 발 앞쪽에 잘 실려 있어요.',
-  fwd:['중심이 앞으로 너무 쏠려요. 발끝 앞으로 넘어지면서 뛰고 있어요.','중심이 조금 앞으로 쏠려요.','엉덩이를 뒤로 보내면서 앉고, 발바닥 앞쪽 전체로 바닥을 눌러요. 발끝으로만 버티지 않아요.'],
-  behind:['중심이 뒤꿈치에 남아 있어요. 위로만 뜨고 앞으로 못 나가요.','중심이 조금 뒤에 있어요.','앉으면서 무게를 발 앞쪽으로 옮겨요. 뒤꿈치가 살짝 가벼워지는 느낌이면 좋아요.']},
- depth:{n:'앉는 깊이',ph:'앉기',w:56,good:'앉는 깊이가 딱 좋아요.',
-  shallow:['너무 조금 앉았어요. 다리가 거의 펴진 채로 뛰어서 미는 힘을 못 써요.','조금 덜 앉았어요. 더 앉으면 더 세게 밀 수 있어요.','엉덩이가 무릎 높이에 가까워질 때까지 앉았다가, 내려가자마자 바로 튀어 올라와요.'],
-  deep:['너무 깊이 앉았어요. 올라오는 데 힘을 다 써요.','조금 깊이 앉았어요.','지금보다 주먹 하나만큼 덜 앉고 빠르게 튀어 올라와요.']},
+  fwd:['중심이 앞으로 너무 쏠려요. 바닥을 미는 게 아니라 넘어지면서 뛰고 있어요.','중심이 앞으로 쏠려요. 바닥을 다 밀기 전에 몸이 먼저 나가요.','엉덩이를 뒤로 보내면서 앉고, 발바닥 앞쪽 전체로 바닥을 눌러요. 발끝으로만 버티지 않아요.'],
+  behind:['중심이 뒤꿈치에 남아 있어요. 위로만 뜨고 앞으로 못 나가요.','중심이 뒤에 남아요. 앞으로 나갈 힘이 위로 새요.','앉으면서 무게를 발 앞쪽으로 옮겨요. 뒤꿈치가 살짝 가벼워지는 느낌이면 좋아요.']},
+ depth:{n:'앉는 깊이',ph:'앉기',w:56,good:'너무 깊지도 얕지도 않게 앉았어요.',
+  shallow:['너무 조금 앉았어요. 다리를 거의 편 채로 뛰어서 미는 힘을 못 써요.','덜 앉았어요. 쓸 수 있는 다리 힘을 남기고 뛰어요.','엉덩이가 무릎 높이에 가까워질 때까지 앉았다가, 내려가자마자 바로 튀어 올라와요.'],
+  deep:['너무 깊이 앉았어요. 올라오는 데 힘을 다 써요.','깊이 앉았어요. 올라오는 게 느려서 반동이 죽어요.','지금보다 주먹 하나만큼 덜 앉고 빠르게 튀어 올라와요.']},
  chest:{n:'상체 숙이기',ph:'앉기',w:44,good:'상체를 잘 숙여서 엉덩이 힘까지 쓰고 있어요.',
-  up:['상체가 서 있어요. 무릎만 굽혀 앉아서 엉덩이 힘을 못 써요.','상체를 조금 더 숙여도 좋아요.','등은 편 채로 엉덩이를 뒤로 빼면서 가슴을 허벅지 쪽으로 내려요.']},
+  up:['상체가 서 있어요. 무릎만 굽혀 앉아서 엉덩이 힘을 못 써요.','상체를 덜 숙였어요. 엉덩이 힘을 다 못 쓰고 있어요.','등은 편 채로 엉덩이를 뒤로 빼면서 가슴을 허벅지 쪽으로 내려요.']},
  pause:{n:'반동',ph:'앉기',w:48,good:'앉았다가 멈추지 않고 바로 튀어 올라왔어요.',
-  stop:['앉은 자리에서 한 번 멈췄다가 뛰어요. 모아 둔 반동이 빠져나가요.','앉은 자리에서 살짝 멈칫해요.','앉기와 뛰기를 한 동작으로 이어요. 내려가자마자 바로 올라와요.']},
+  stop:['앉은 자리에서 멈췄다가 뛰어요. 모아 둔 반동이 다 사라져요.','앉은 자리에서 멈칫해요. 그 사이에 반동이 새요.','앉기와 뛰기를 한 동작으로 이어요. 내려가자마자 바로 올라와요.']},
  back:{n:'팔 뒤로 빼기',ph:'팔 스윙',w:54,good:'팔을 뒤로 끝까지 빼서 스윙이 커요.',
-  small:['팔을 뒤로 거의 안 빼요. 스윙이 짧아서 힘이 안 실려요.','팔을 뒤로 조금 더 빼면 스윙이 더 커져요.','앉으면서 손이 등 높이까지 올라가게 팔을 뒤로 쭉 빼요.']},
+  small:['팔을 뒤로 거의 안 빼요. 스윙이 짧아서 힘이 안 실려요.','팔을 뒤로 덜 빼요. 스윙이 짧은 만큼 힘도 덜 실려요.','앉으면서 손이 등 높이까지 올라가게 팔을 뒤로 쭉 빼요.']},
  front:{n:'팔 올리기',ph:'팔 스윙',w:58,good:'발이 떨어질 때 팔이 귀 옆까지 잘 올라갔어요.',
-  low:['발이 떨어질 때 팔이 다 안 올라왔어요. 스윙 각도가 작아요.','팔을 조금 더 높이 올려도 좋아요.','손끝이 귀 옆을 지나 앞쪽 위를 찌르게 끝까지 올려요.']},
+  low:['발이 떨어질 때 팔이 다 안 올라왔어요. 스윙을 하다 말았어요.','팔이 끝까지 안 올라가요. 마지막에 끌어 주는 힘을 버리고 있어요.','손끝이 귀 옆을 지나 앞쪽 위를 찌르게 끝까지 올려요.']},
  power:{n:'팔 치는 힘',ph:'팔 스윙',w:64,good:'팔을 빠르고 힘 있게 쳐올렸어요.',
-  weak:['팔 스윙에 힘이 없어요. 팔이 몸에 끌려 올라가고 있어요.','팔을 더 세게 쳐도 좋아요.','팔을 든다고 생각하지 말고, 앞쪽 위로 던진다고 생각하면서 한 번에 확 쳐올려요.']},
+  weak:['팔 스윙에 힘이 없어요. 팔이 몸에 끌려 올라가고 있어요.','팔을 치긴 하는데 약해요. 더 빠르고 세게 쳐야 몸이 딸려 나가요.','팔을 든다고 생각하지 말고, 앞쪽 위로 던진다고 생각하면서 한 번에 확 쳐올려요.']},
  beat:{n:'팔과 다리 박자',ph:'팔 스윙',w:52,good:'팔을 치는 순간과 다리를 미는 순간이 잘 맞아요.',
-  early:['팔을 너무 일찍 쳐요. 다리를 밀 때는 팔이 이미 끝나 있어요.','팔이 다리보다 조금 빨라요.','팔을 조금 기다렸다가, 무릎을 펴는 순간에 같이 쳐올려요.'],
-  late:['팔이 다리보다 늦어요. 발이 떨어진 뒤에야 팔이 올라가요.','팔이 다리보다 조금 늦어요.','엉덩이가 올라오기 시작할 때 팔도 같이 출발해요.']},
+  early:['팔을 너무 일찍 쳐요. 다리를 밀 때는 팔이 이미 끝나 있어요.','팔이 다리보다 빨라요. 두 힘이 따로 놀아요.','팔을 조금 기다렸다가, 무릎을 펴는 순간에 같이 쳐올려요.'],
+  late:['팔이 다리보다 늦어요. 발이 떨어진 뒤에야 팔이 올라가요.','팔이 다리보다 늦어요. 두 힘이 따로 놀아요.','엉덩이가 올라오기 시작할 때 팔도 같이 출발해요.']},
  angle:{n:'도약 각도',ph:'도약',w:60,good:'너무 높지도 낮지도 않게 앞으로 잘 뛰어나갔어요.',
-  high:['도약 각도가 너무 높아요. 위로 떠서 앞으로 덜 나가요.','조금 높게 떠요.','몸을 앞으로 더 기울인 다음에 밀어요. 천장이 아니라 앞쪽 위를 보고 뛰어요.'],
-  low:['도약 각도가 너무 낮아요. 바닥에 깔려서 나가니까 다리를 가져올 틈이 없어요.','조금 낮게 나가요.','가슴과 시선을 들고, 팔을 앞쪽 위로 쳐올리면서 떠올라요.']},
+  high:['너무 높이 떠요. 위로 쓴 힘만큼 앞으로 못 나가요.','높이 뜨는 편이에요. 앞으로 나갈 힘이 위로 새고 있어요.','몸을 앞으로 더 기울인 다음에 밀어요. 천장이 아니라 앞쪽 위를 보고 뛰어요.'],
+  low:['너무 낮게 나가요. 바닥에 깔려서 다리를 가져올 틈이 없어요.','낮게 나가요. 다리를 가져올 시간이 모자라요.','가슴과 시선을 들고, 팔을 앞쪽 위로 쳐올리면서 떠올라요.']},
  push:{n:'끝까지 밀기',ph:'도약',w:53,good:'무릎과 엉덩이를 끝까지 펴면서 밀었어요.',
-  bent:['다리가 덜 펴진 채로 발이 떨어져요. 마지막에 미는 힘이 빠져나가요.','다리를 끝까지 조금 더 펴도 좋아요.','발끝이 떨어질 때까지 바닥을 쭉 밀어서 몸을 한 줄로 만들어요.']},
+  bent:['다리가 덜 펴진 채로 발이 떨어져요. 마지막에 미는 힘을 통째로 버려요.','끝까지 안 밀었어요. 다리가 다 펴지기 전에 발이 떨어져요.','발끝이 떨어질 때까지 바닥을 쭉 밀어서 몸을 한 줄로 만들어요.']},
  legs:{n:'다리 가져오기',ph:'공중',w:61,good:'공중에서 다리를 앞으로 잘 가져왔어요.',
-  behind:['다리가 뒤에 남아요. 앞으로 못 가져와서 발이 일찍 떨어져요.','다리를 조금 더 빨리, 더 높이 가져오면 좋아요.','몸이 쭉 펴졌다 싶으면 바로 뒤꿈치를 엉덩이 쪽으로 붙이고, 무릎을 가슴으로 끌어당겨요.']},
+  behind:['다리가 뒤에 남아요. 앞으로 못 가져와서 발이 일찍 떨어져요.','다리를 덜 끌어왔어요. 무릎이 더 빨리, 더 높이 올라와야 해요.','몸이 쭉 펴졌다 싶으면 바로 뒤꿈치를 엉덩이 쪽으로 붙이고, 무릎을 가슴으로 끌어당겨요.']},
  together:{n:'팔과 다리 같이 접기',ph:'착지',w:57,good:'팔과 다리가 한 번에 접혀요.',
-  armsFirst:['팔이 먼저 내려오고 몸은 나중에 접혀요. 팔과 다리가 따로 움직여요.','팔이 조금 먼저 내려와요.','공중에서 "접어!" 하는 순간 팔과 다리를 동시에 모아요. 손끝이 발끝을 만나러 간다고 생각해요.'],
-  armsLate:['다리는 접히는데 팔이 늦게 내려와요. 팔과 다리가 따로 움직여요.','팔이 조금 늦게 내려와요.','공중에서 "접어!" 하는 순간 팔과 다리를 동시에 모아요. 손끝이 발끝을 만나러 간다고 생각해요.'],
-  armsUp:['몸이 접힐 때 팔이 위에 남아 있어요.','팔을 더 밑으로 내려도 좋아요.','공중에서 "접어!" 하는 순간 팔을 무릎 앞으로 확 내려요. 손끝이 발끝을 만나러 간다고 생각해요.']},
+  armsFirst:['팔이 먼저 내려오고 몸은 나중에 접혀요. 팔과 다리가 따로 움직여요.','팔이 먼저 내려와요. 접는 힘이 둘로 나뉘어요.','공중에서 "접어!" 하는 순간 팔과 다리를 동시에 모아요. 손끝이 발끝을 만나러 간다고 생각해요.'],
+  armsLate:['다리는 접히는데 팔이 늦게 내려와요. 팔과 다리가 따로 움직여요.','팔이 늦게 내려와요. 접는 힘이 둘로 나뉘어요.','공중에서 "접어!" 하는 순간 팔과 다리를 동시에 모아요. 손끝이 발끝을 만나러 간다고 생각해요.'],
+  armsUp:['몸이 접힐 때 팔이 위에 남아 있어요. 팔을 안 쓰고 접고 있어요.','팔이 덜 내려와요. 무릎 앞까지 와야 해요.','공중에서 "접어!" 하는 순간 팔을 무릎 앞으로 확 내려요. 손끝이 발끝을 만나러 간다고 생각해요.']},
  fold:{n:'몸 접기',ph:'착지',w:59,good:'몸이 깊게 접혀서 가슴이 허벅지까지 내려갔어요.',
-  open:['몸이 잘 안 접혀요. 상체가 서 있는 채로 떨어져요.','몸이 접히긴 하는데, 상체가 더 밑으로 들어가야 해요.','가슴을 허벅지 쪽으로 눌러 넣고, 고개도 같이 숙여요.']},
+  open:['몸이 안 접혀요. 상체가 서 있는 채로 떨어져요.','몸이 접히다 말아요. 상체가 더 밑으로 들어가야 발이 앞으로 나가요.','가슴을 허벅지 쪽으로 눌러 넣고, 고개도 같이 숙여요.']},
  reach:{n:'발 뻗기',ph:'착지',w:55,good:'착지할 때 발을 앞으로 잘 뻗었어요.',
-  under:['발이 몸 바로 밑에 떨어져요. 그만큼 기록이 줄어요.','발을 조금 더 앞으로 뻗을 수 있어요.','떨어지기 직전에 무릎을 펴면서 뒤꿈치를 멀리 던져요.']},
+  under:['발이 몸 바로 밑에 떨어져요. 뛴 만큼 기록이 안 나와요.','발을 덜 뻗었어요. 몸은 나갔는데 발이 덜 나가서 기록을 잃어요.','떨어지기 직전에 무릎을 펴면서 뒤꿈치를 멀리 던져요.']},
  hand:{n:'뒤로 짚기',ph:'착지',w:90,good:'',
-  touch:['착지하고 나서 손이나 엉덩이가 뒤에 닿았어요. 기록은 가장 뒤에 닿은 자국으로 재니까 그만큼 깎여요.','','발이 닿으면 무릎을 바로 굽히고, 팔을 앞으로 던지면서 몸을 앞으로 넘겨요.']},
+  touch:['착지하고 나서 손이나 엉덩이가 뒤에 닿았어요. 기록은 가장 뒤에 닿은 자국으로 재니까 그만큼 그대로 깎여요.','','발이 닿으면 무릎을 바로 굽히고, 팔을 앞으로 던지면서 몸을 앞으로 넘겨요.']},
 },mb:{
  legs:{n:'다리 쓰기',ph:'준비',w:58,good:'무릎을 굽혔다가 펴면서 다리 힘을 잘 써요.',
-  still:['다리를 안 쓰고 팔로만 던져요.','다리를 조금 더 써도 좋아요.','무릎을 굽혔다가, 바닥을 밀면서 일어나는 힘으로 던져요.']},
+  still:['다리를 안 쓰고 팔로만 던져요. 제일 큰 힘을 안 쓰고 있어요.','다리를 쓰다 말아요. 더 굽혔다가 더 세게 밀어야 해요.','무릎을 굽혔다가, 바닥을 밀면서 일어나는 힘으로 던져요.']},
  over:{n:'공 넘기기',ph:'준비',w:66,good:'공을 머리 뒤로 잘 넘겨서 팔을 길게 써요.',
-  straight:['팔을 거의 편 채로 던져요. 팔 힘을 못 쓰고, 무효로 보는 대학도 있어요.','공을 머리 뒤로 조금 더 넘겨도 좋아요.','팔꿈치를 굽혀서 공이 뒷목 가까이 오게 넘긴 다음에 던져요.']},
+  straight:['팔을 거의 편 채로 던져요. 팔 힘을 못 쓰고, 무효로 보는 대학도 있어요.','공을 덜 넘겼어요. 공을 끄는 길이가 짧아서 힘이 덜 실려요.','팔꿈치를 굽혀서 공이 뒷목 가까이 오게 넘긴 다음에 던져요.']},
  order:{n:'힘 쓰는 순서',ph:'던지기',w:64,good:'다리, 허리, 팔 순서로 힘이 잘 이어져요.',
-  arms:['팔이 먼저 나가요. 다리와 허리 힘이 공에 안 실려요.','팔이 조금 먼저 나가요.','다리로 밀고, 배로 당기고, 팔은 마지막에 채찍처럼 뿌려요.']},
+  arms:['팔이 먼저 나가요. 다리와 허리 힘이 공에 안 실려요.','팔이 먼저 나가요. 다리와 허리 힘이 공에 덜 실려요.','다리로 밀고, 배로 당기고, 팔은 마지막에 채찍처럼 뿌려요.']},
  body:{n:'몸 끝까지 펴기',ph:'던지기',w:57,good:'공을 놓는 순간 다리와 엉덩이까지 쭉 펴져서 온몸으로 던져요.',
-  bent:['다리와 엉덩이가 덜 펴진 채로 공을 놓아요. 온몸의 힘이 다 안 실려요.','몸을 조금 더 펴고 놓아도 좋아요.','바닥을 끝까지 밀고, 엉덩이를 앞으로 내밀면서 던져요.']},
+  bent:['다리와 엉덩이가 덜 펴진 채로 공을 놓아요. 온몸의 힘이 공에 안 실려요.','몸을 덜 펴고 놓았어요. 마지막에 미는 힘이 빠져요.','바닥을 끝까지 밀고, 엉덩이를 앞으로 내밀면서 던져요.']},
  angle:{n:'던지는 각도',ph:'놓기',w:62,good:'공이 너무 높지도 낮지도 않게 잘 날아가요.',
-  low:['공을 너무 낮게 던져요. 금방 떨어져요.','공이 조금 낮게 나가요.','시선을 앞쪽 위에 두고, 공이 머리 위를 지날 때 놓아요.'],
-  high:['공을 너무 높게 던져요. 위로만 뜨고 앞으로 못 나가요.','공이 조금 높게 떠요.','공을 조금 더 앞에서 놓아요. 천장이 아니라 맞은편 벽 위쪽을 보고 던져요.']},
+  low:['공을 너무 낮게 던져요. 금방 떨어져요.','공이 낮게 나가요. 더 갈 수 있는 공이 먼저 떨어져요.','시선을 앞쪽 위에 두고, 공이 머리 위를 지날 때 놓아요.'],
+  high:['공을 너무 높게 던져요. 위로만 뜨고 앞으로 못 나가요.','공이 높게 떠요. 앞으로 갈 힘이 위로 새요.','공을 조금 더 앞에서 놓아요. 천장이 아니라 맞은편 벽 위쪽을 보고 던져요.']},
  arm:{n:'팔 끝까지 뻗기',ph:'놓기',w:50,good:'공을 놓을 때 팔을 끝까지 뻗었어요.',
-  bent:['팔이 덜 펴진 채로 공을 놓아요. 끝에 실리는 힘이 빠져나가요.','팔을 조금 더 뻗고 놓아도 좋아요.','손끝이 공을 끝까지 따라간다고 생각하면서 쭉 뻗어요.']},
+  bent:['팔이 덜 펴진 채로 공을 놓아요. 끝에 실리는 힘이 빠져나가요.','팔을 덜 뻗고 놓았어요. 끝에서 뿌리는 힘이 모자라요.','손끝이 공을 끝까지 따라간다고 생각하면서 쭉 뻗어요.']},
  head:{n:'시선',ph:'놓기',w:46,good:'고개를 숙이지 않고 잘 던졌어요.',
-  down:['던질 때 고개가 숙여져요. 상체가 따라 숙여져서 공이 낮게 나가요.','고개가 조금 숙여져요.','턱을 들고, 공이 날아갈 곳을 끝까지 봐요.']},
- feet:{n:'발 (파울)',ph:'발',w:88,good:'공을 놓을 때까지 앞꿈치가 바닥에 잘 붙어 있어요.',
-  lift:['공을 놓기 전에 앞꿈치가 떨어졌어요. 파울이 될 수 있어요.','','뒤꿈치는 들려도 괜찮아요. 앞꿈치는 공이 손을 떠날 때까지 바닥에 붙여요.'],
-  slide:['공을 놓기 전에 발이 밀려요. 선을 밟으면 파울이에요.','','양발로 바닥을 꽉 누르고, 던진 뒤에도 그 자리에 서 있어요.']},
+  down:['던질 때 고개가 숙여져요. 상체가 따라 숙여져서 공이 낮게 나가요.','고개가 숙여지려고 해요. 더 숙이면 공이 낮게 나가요.','턱을 들고, 공이 날아갈 곳을 끝까지 봐요.']},
+ feet:{n:'발 (파울)',ph:'발',w:88,good:'공을 놓을 때까지 앞꿈치가 바닥에 잘 붙어 있어요.',still:'공을 놓고 나서도 앞꿈치가 바닥에 붙어 있어요.',
+  lift:['공을 놓기 전에 앞꿈치가 떨어졌어요. 한국체대에서는 파울이에요.','','뒤꿈치는 들려도 괜찮아요. 앞꿈치는 공이 땅에 떨어질 때까지 바닥에 붙여 둬요.'],
+  slide:['공을 놓기 전에 발이 밀려요. 선을 밟으면 파울이에요.','','양발로 바닥을 꽉 누르고, 던진 뒤에도 그 자리에 서 있어요.'],
+  after:['던지고 나서 발이 바닥에서 떨어졌어요. 한국체대에서는 공이 땅에 닿기 전에 발이 떨어지면 파울이에요.','','던진 뒤에도 앞꿈치를 붙이고 버텨요. 공이 땅에 떨어지는 걸 보고 나서 움직여요.']},
 }};
 // The coach's exercises, for when they are ready: {lj:{center:{fwd:['운동 이름: 하는 방법']}}, mb:{}}.
 // A slot is keyed like SAY (what was looked at, then what was seen). Empty slots show nothing.
 const WORKOUT={lj:{},mb:{}};
-const ST_W={good:'좋아요',mid:'조금만 더',bad:'고쳐요'};
-// Each measure has a stretch where nothing is left to gain (best) inside the one that is fine (ok). Up
-// to `soft` outside the fine stretch it is nearly there; further out it has to change. `far` says how
-// far a fine one is from its best stretch (0 there, 1 at the limit): what to polish when nothing is wrong.
+// ---- who the athlete is: girl or boy, short or tall ----
+// Averages between groups, never a claim about the person: what this clip shows comes first. Each line rests on
+// - the more a movement goes upward, the bigger the gap between men and women: Haag & Weyand 2025 (doi 10.1098/rsos.241920)
+// - men gain more from the arm swing: Walsh et al. 2007 (doi 10.1519/R-19825.1), Sattler et al. 2015
+// - the gap in muscle is larger in the arms and shoulders than in the legs: Janssen et al. 2000 (PMID 10904038)
+// - women's hamstrings are more flexible: Nuzzo 2026 (PMID 42264846), Pietrzak et al. 2024
+// - women's knees move inward more in a squat and at landing: Weeks et al. 2015 (PMC4590784), Chun et al. 2021 (PMC8038346)
+// - turning the toes out a little makes folding at the landing easier for stiff athletes: academy coaches
+//   (blog.naver.com/dreamsa00/221265654550)
+// The lines on height are coaching and plain mechanics (a longer limb takes longer to move and reaches further,
+// a ball let go lower lands sooner), not settled by studies. All read on 2026-12-25. The page says so too.
+//
+// FIT: added under a finding that is short or wrong. FIT[event]['id.why' or 'id'] = {여, 남, 작, 큰}. A group
+// is left out where there is nothing sound to say.
+const FIT={lj:{
+ 'center.fwd':{큰:'키가 크면 무게 중심이 높아서, 앞으로 쏠리면 버티기 더 어려워요. 앉을 때 엉덩이를 더 뒤로 보내요.'},
+ 'center.behind':{큰:'다리가 길면 앉을 때 엉덩이가 뒤로 많이 빠져서, 무게도 뒤에 남기 쉬워요. 엉덩이를 뺀 만큼 가슴을 앞으로 내밀어요.'},
+ 'depth.shallow':{여:'앉을 때 무릎이 안쪽으로 모이기 쉬워요. 무릎이 발끝 쪽을 보게 하면 더 단단하게 앉을 수 있어요.',남:'허벅지 뒤가 뻣뻣한 편이라 무릎만 굽히기 쉬워요. 엉덩이부터 뒤로 빼면 더 앉을 수 있어요.',
+  작:'깊이보다 빠르기가 먼저예요. 조금만 더 앉고, 내려가자마자 바로 튀어 올라와요.',큰:'다리가 길면 깊이 앉으려다 뒤로 무너지기 쉬워요. 무릎보다 엉덩이를 뒤로 빼서 앉아요.'},
+ 'depth.deep':{여:'몸무게에 비해 미는 힘이 작은 편이라, 깊이 앉을수록 올라오는 데 힘을 더 뺏겨요. 덜 앉고 빠르게 뛰어요.',
+  작:'짧고 빠른 반동이 무기예요. 깊이 앉으면 그 무기가 사라져요.',큰:'다리가 길어서 깊이 앉으면 올라올 길도 길어져요. 덜 앉고 엉덩이 힘으로 밀어요.'},
+ 'chest.up':{여:'허벅지 뒤가 유연한 편이라 숙이는 데는 유리해요. 그걸 안 쓰고 있어요.',남:'허벅지 뒤가 뻣뻣한 편이라 숙이면 등이 말리기 쉬워요. 무릎을 살짝 굽힌 채 엉덩이부터 뒤로 빼요.',
+  큰:'다리가 길수록 엉덩이를 뒤로 더 보내야 상체가 숙여져요.'},
+ 'pause.stop':{작:'빠른 반동이 제일 큰 무기예요. 여기서 멈추면 그 무기를 버리는 거예요.',큰:'몸이 길면 내려갔다 올라오는 데 시간이 더 걸려서 멈칫하기 쉬워요. 내려갈 때부터 빠르게 내려가요.'},
+ 'back.small':{여:'팔에서 얻는 힘이 남학생보다 작은 편이라, 스윙까지 짧으면 더 손해예요. 더 뒤에서 출발해요.',남:'팔 스윙에서 얻는 힘이 여학생보다 큰 편이에요. 그걸 다 안 쓰고 있어요.',
+  작:'팔이 짧은 만큼 더 뒤에서부터 휘둘러야 힘이 실려요.',큰:'팔이 길어서 뒤로 빼는 데 시간이 걸려요. 앉기 시작할 때 미리 빼 놔요.'},
+ 'front.low':{여:'힘으로 들려고 하면 끝에서 멈춰요. 뒤에서부터 속도를 붙여서 저절로 귀 옆까지 올라가게 해요.',남:'끝까지 안 올리면 팔 스윙으로 번 힘을 마지막에 버리는 거예요. 귀 옆까지 쳐올려요.',
+  작:'팔까지 다 올라가야 몸이 더 앞에서 떠나요. 키가 작을수록 이 한 뼘이 커요.',큰:'팔이 길면 끝까지 올라가는 데 시간이 더 걸려요. 조금 더 일찍 출발시켜요.'},
+ 'power.weak':{여:'상체 힘은 남학생보다 작은 편이라, 힘으로 치면 느려져요. 어깨에 힘을 빼고 채찍처럼 빠르게 쳐올려요.',남:'팔 스윙에서 얻는 힘이 여학생보다 큰 편이에요. 지금은 그걸 버리고 있어요. 뒤로 뺐다가 한 번에 세게 쳐올려요.',
+  작:'팔이 짧으면 더 빠르게 돌릴 수 있어요. 빠르기로 힘을 만들어요.',큰:'긴 팔은 속도가 늦게 붙어요. 뒤에서 멈추지 말고 그대로 이어서 쳐올려요.'},
+ 'beat.early':{작:'팔이 짧으면 스윙이 금방 끝나요. 반 박자 늦게 출발시켜요.',큰:'팔이 길어도 이건 너무 일러요. 무릎이 펴지기 시작할 때 맞춰요.'},
+ 'beat.late':{작:'팔이 짧은데도 늦는 건 출발이 늦은 거예요. 앉자마자 바로 팔을 앞으로 보내요.',큰:'긴 팔은 올라오는 데 시간이 더 걸려요. 엉덩이가 올라오기 전에 팔이 먼저 출발해야 해요.'},
+ 'angle.high':{여:'몸무게에 비해 미는 힘이 작은 편이라, 위로 뜰수록 남학생보다 더 손해예요. 낮고 길게 나가요.',남:'높이 뜨는 데 쓴 힘은 기록에 안 들어가요. 그 힘을 앞으로 돌려요.',
+  작:'키가 작은 걸 높이로 메우려고 하면 손해예요. 앞으로 빠르게 나가는 걸로 메워요.',큰:'이미 높은 데서 출발해요. 더 뜰 필요가 없으니 앞으로 밀어요.'},
+ 'angle.low':{여:'낮게 나가는 방향은 맞아요. 그런데 이건 너무 낮아요. 다리를 가져올 시간은 있어야 해요.',남:'위로 뜨는 힘은 여학생보다 큰 편이에요. 그 힘을 안 쓰고 낮게만 나가고 있어요. 가슴을 들고 조금 더 떠서 나가요.',
+  작:'낮은 데서 출발하니까 금방 땅에 닿아요. 조금은 떠야 다리를 뻗을 시간이 나와요.',큰:'긴 다리를 가져오려면 시간이 더 필요해요. 가슴을 들고 나가요.'},
+ 'push.bent':{여:'팔보다 다리에서 버는 몫이 커요. 다리를 남기면 안 돼요. 발끝까지 밀어요.',
+  작:'끝까지 펴야 제일 앞에서 떠날 수 있어요. 키가 작을수록 이 차이가 커요.',큰:'다리가 길면 다 펴는 데 시간이 더 걸려요. 서둘러 떠나지 말고 끝까지 밀어요.'},
+ 'legs.behind':{여:'떠 있는 시간이 남학생보다 짧은 편이에요. 뜨자마자 당겨야 안 늦어요.',
+  작:'짧은 다리는 빨리 접을 수 있어요. 장점인데 안 쓰고 있어요. 뜨자마자 확 당겨요.',큰:'긴 다리는 가져오는 데 오래 걸려요. 무릎부터 접어서 다리를 짧게 만든 다음 앞으로 가져와요.'},
+ 'together':{작:'낮은 데서 출발해서 떠 있는 시간이 짧은 편이라, 나눠서 접을 틈이 없어요. 한 번에 접어요.',큰:'몸이 길면 접는 데 시간이 더 걸려요. 제일 높은 데 왔을 때 이미 접기 시작해야 해요.'},
+ 'fold.open':{여:'허벅지 뒤가 유연한 편이라 접는 건 남학생보다 유리해요. 유리한 데서 잃고 있어서 더 아까워요.',남:'허벅지 뒤가 뻣뻣한 편이라 다리를 편 채로는 잘 안 접혀요. 무릎을 살짝 굽히고 가슴부터 넣어요. 발끝을 조금 벌리면 더 쉬워요.',
+  작:'착지에서 버는 한 뼘이 꼭 필요해요. 깊이 접을수록 발이 앞으로 나가요.',큰:'상체가 길어서 접는 데 시간이 걸려요. 떨어지기 시작할 때 이미 접고 있어야 해요.'},
+ 'reach.under':{여:'다리를 편 채 뻗는 건 유연한 사람이 유리해요. 여기서 더 벌 수 있는데 안 벌고 있어요.',남:'허벅지 뒤가 뻣뻣하면 다리가 끝까지 안 펴져요. 무릎이 살짝 굽은 채로 뒤꿈치만 앞으로 보내요.',
+  작:'다리가 짧은 만큼 끝까지 뻗어야 해요. 안 뻗으면 키 차이가 그대로 기록 차이가 돼요.',큰:'긴 다리는 뻗는 만큼 그대로 기록이에요. 지금은 그 길이를 안 쓰고 있어요.'},
+ 'hand.touch':{여:'무릎이 안쪽으로 모이면 못 버티고 주저앉기 쉬워요. 무릎을 발끝 쪽으로 굽히면서 받아요.',남:'몸이 뻣뻣하면 뒤로 넘어가기 쉬워요. 발끝을 조금 벌리고 떨어지면 앞으로 넘어가기 쉬워요.',
+  큰:'상체가 길면 뒤로 남기 쉬워요. 발이 닿자마자 팔과 머리를 앞으로 던져요.'},
+},mb:{
+ 'legs.still':{여:'팔과 어깨 근육은 다리보다 남녀 차이가 더 큰 곳이에요. 팔로만 던지면 더 손해예요. 다리 힘부터 써요.',남:'팔 힘이 있으면 팔로만 던지기 쉬워요. 더 큰 힘은 다리에 있어요.',
+  작:'놓는 곳이 낮은 만큼 공이 더 빨라야 해요. 빠르기는 다리에서 나와요.',큰:'긴 다리를 굽혔다 펴면 공을 더 길게 밀 수 있어요. 그 길이를 안 쓰고 있어요.'},
+ 'over.straight':{여:'가벼운 공일수록 빠르게 뿌려야 멀리 가요. 팔꿈치를 굽혀야 채찍처럼 뿌릴 수 있어요.',남:'무거운 공을 편 팔로 돌리면 어깨로만 버티게 돼요. 팔꿈치를 굽혀서 넘겨요.',
+  작:'팔이 짧은 만큼 공을 더 뒤로 넘겨서 끄는 길이를 벌어요.',큰:'팔이 길수록 편 채로 돌리면 공이 더 무겁게 느껴져요. 팔꿈치를 굽혀서 머리 가까이 넘겨요.'},
+ 'order.arms':{여:'팔부터 나가면 작은 힘으로 시작하는 거예요. 다리와 허리가 밀어 준 다음에 팔이 따라가요.',남:'팔 힘을 믿고 팔부터 나가기 쉬워요. 다리와 허리가 먼저예요.',
+  큰:'키가 크면 다리 힘이 팔까지 올라오는 데 시간이 더 걸려요. 팔은 더 참았다가 나가요.'},
+ 'body.bent':{여:'상체 힘은 남학생보다 작은 편이라, 다리와 엉덩이를 끝까지 펴서 채워야 해요.',남:'팔이 먼저 끝나면 몸을 다 펴기 전에 공이 나가요. 엉덩이를 끝까지 내민 다음에 놓아요.',
+  작:'놓는 곳이 낮은데 몸까지 굽히면 더 낮아져요. 뒤꿈치까지 들어서 한 줄로 펴요. 앞꿈치는 붙여 둬요.',큰:'큰 키를 굽힌 채로 던지면 그 키를 안 쓰는 거예요. 제일 높은 데서 놓아요.'},
+ 'angle.low':{작:'낮은 데서 놓으니까 낮게 던지면 금방 떨어져요. 앞쪽 위를 보고 던져요.',큰:'높은 데서 놓는다고 이렇게 낮게 던지면 키로 번 걸 다 잃어요.'},
+ 'angle.high':{작:'키를 높이로 메우려고 위로 던지면 손해예요. 앞으로 빠르게 보내요.',큰:'이미 높은 데서 놓아요. 더 띄우지 말고 앞으로 보내요.'},
+ 'arm.bent':{여:'팔 힘으로 밀면 끝에서 멈춰요. 다리 힘에 공을 실어서 끝까지 뿌려요.',남:'무거운 공을 팔로 밀면 팔꿈치가 덜 펴져요. 몸이 먼저 끌고 가게 해요.',
+  작:'팔이 짧은 만큼 끝까지 뻗어야 해요.',큰:'긴 팔은 끝까지 펴야 그 길이가 빠르기가 돼요.'},
+ 'feet.lift':{작:'높은 데서 놓고 싶어도 뛰면 파울이에요. 뒤꿈치까지만 들어요.'},
+ 'feet.after':{작:'높은 데서 놓고 싶어도 뛰면 파울이에요. 뒤꿈치까지만 들어요.'},
+}};
+// FITS: the card of its own, for every clip. [what it is about, the findings that show it in this clip, the
+// words, the findings those words would argue with: then the line from FIT takes their place]
+const FITS={lj:{
+ 여:[['도약 각도',['angle'],'평균적으로 몸무게에 비해 미는 힘이 작은 편이라, 위로 뜨는 데 힘을 쓰면 남학생보다 더 손해예요. 낮고 길게 나가요.',['angle.low']],
+  ['팔 스윙',['power','back','front'],'팔에서 얻는 힘은 남학생보다 작은 편이에요. 세게 치려고 하지 말고, 더 크고 더 빠르게 휘둘러요.'],
+  ['착지',['fold','reach'],'허벅지 뒤가 유연한 편이라 착지는 유리해요. 여기서 더 벌어야 해요. 가슴을 허벅지에 붙이고 발을 끝까지 뻗어요.'],
+  ['무릎 방향',[],'앉을 때와 착지할 때 무릎이 안쪽으로 모이기 쉬워요. 무릎이 발끝 쪽을 보게 해요. 옆에서 찍은 영상으로는 안 보이니까, 앞에서도 한 번 찍어서 직접 확인해 봐요.']],
+ 남:[['팔 스윙',['power','back','front'],'팔 스윙에서 얻는 힘이 여학생보다 큰 편이에요. 팔을 대충 치면 그만큼 더 손해예요. 크게 빼서 세게 쳐올려요.'],
+  ['착지',['fold','reach'],'허벅지 뒤가 뻣뻣한 편이라 착지에서 몸이 덜 접히기 쉬워요. 무릎을 살짝 굽히고 가슴부터 넣어요. 발끝을 조금 벌리면 더 잘 접혀요.'],
+  ['도약 각도',['angle'],'여학생보다는 덜 손해지만, 높이 뜰수록 앞으로 덜 나가는 건 같아요. 힘이 좋다고 위로 뛰지 말고 앞으로 밀어요.',['angle.low']]],
+ 작:[['앉기',['depth','pause'],'키 큰 사람과 같은 거리를 가려면 더 빠르게 튀어 나가야 해요. 깊이 앉아 힘을 모으기보다 짧고 빠른 반동으로 뛰어요. 앉아서 머물면 안 돼요.',['depth.shallow']],
+  ['끝까지 펴기',['push','front'],'팔다리가 짧은 만큼 끝까지 다 펴야 해요. 발끝까지 밀고 팔을 귀 옆까지 올려서, 몸을 제일 길게 만든 다음에 떠나요.'],
+  ['다리 접기',['legs','fold','reach'],'다리를 빨리 접을 수 있는 게 장점이에요. 뜨자마자 당겨서 착지에서 한 뼘을 더 벌어요.']],
+ 큰:[['앉기',['depth','chest','center'],'깊이 앉으려고 하면 뒤로 무너지기 쉬워요. 무릎을 더 굽히지 말고 엉덩이를 뒤로 빼서 엉덩이 힘으로 밀어요.',['depth.shallow','center.behind']],
+  ['팔과 다리 박자',['beat','power'],'긴 팔은 올라오는 데 시간이 더 걸려요. 엉덩이가 올라오기 전에 팔이 먼저 출발해야 박자가 맞아요.',['beat.early']],
+  ['도약 각도',['angle'],'이미 높은 데서 출발하니까 위로 더 뜰 필요가 없어요. 앞으로 밀어요.',['angle.low']],
+  ['다리 접기',['legs','fold','reach'],'긴 다리는 가져오는 데도 오래 걸려요. 뜨자마자 무릎을 접고, 떨어지기 전에 끝까지 뻗어요. 뻗는 만큼 그대로 기록이에요.']],
+},mb:{
+ 여:[['힘 쓰는 곳',['legs','order','body'],'팔과 어깨 근육은 다리보다 남녀 차이가 더 큰 곳이에요. 팔로 던지려고 하면 손해예요. 다리로 밀고 허리로 넘겨서 던져요.'],
+  ['공 뿌리기',['over','arm'],'한국체대는 여학생이 2kg 공을 던져요. 가벼운 공이니까 힘으로 밀지 말고, 뒤로 크게 넘겼다가 채찍처럼 빠르게 뿌려요.']],
+ 남:[['힘 쓰는 곳',['legs','order','body'],'팔 힘이 있으면 팔로만 던지기 쉬워요. 한국체대 남학생이 던지는 3kg 공은 팔로만 밀면 얼마 못 가요. 다리로 시작해서 팔은 마지막에 써요.']],
+ 작:[['놓는 높이',['body','feet'],'공을 놓는 곳이 낮은 게 약점이에요. 뒤꿈치까지 들어서 발끝부터 손끝까지 한 줄로 펴고, 제일 높은 데서 놓아요. 앞꿈치는 붙여 둬요.'],
+  ['공 넘기기',['over'],'팔이 짧은 만큼 공을 머리 뒤로 더 넘겨서, 공을 끄는 길이를 벌어요.'],
+  ['던지는 각도',['angle'],'낮게 던지면 키 큰 사람보다 공이 먼저 떨어져요. 앞쪽 위를 보고 던져요.',['angle.high']]],
+ 큰:[['놓는 높이',['body','arm'],'키와 팔 길이가 그대로 무기인 종목이에요. 몸을 굽히거나 팔을 덜 펴고 놓으면 그 무기를 버리는 거예요.'],
+  ['힘 쓰는 순서',['order'],'다리에서 팔까지 힘이 올라오는 데 시간이 더 걸려요. 다리가 먼저 밀고, 팔은 참았다가 마지막에 나가요.'],
+  ['던지는 각도',['angle'],'이미 높은 데서 놓으니까 더 띄우지 말고 앞으로 보내요.',['angle.low']]],
+}};
+// Short or tall against the average of 고1: boys 173.0 cm, girls 161.3 cm (교육부 2025년 학생 건강검사
+// 표본통계, read 2026-12-25). Within 4 cm of it nothing is said about height: it is not what holds them back.
+const HT_AVG={남:173,여:161.3};
+const htGroup=w=>!w?.ht?'':HT_AVG[w.sex]?w.ht<=HT_AVG[w.sex]-4?'작':w.ht>=HT_AVG[w.sex]+4?'큰':'중':w.ht<=162?'작':w.ht>=173?'큰':'중';
+const ME_W={여:'여학생',남:'남학생',작:'작은 키',큰:'큰 키'};
+// the lines for this athlete under one finding: [[label, words]]
+const meFor=(d,x,groups=[d.who?.sex,htGroup(d.who)])=>{const f=x.st==='good'?null:FIT[d.ev][x.id+'.'+x.why]||FIT[d.ev][x.id];return f?groups.filter(g=>f[g]).map(g=>[ME_W[g],f[g]]):[]};
+
+// ---- the record against an official scoring table ----
+// 한국체육대학교 2027학년도 수시·정시모집 실기 배점표, 제자리멀리뛰기 (cm) and 메디신볼 던지기 (m; 남 3kg, 여 2kg):
+// knsu.ac.kr/ipsi/entrance/long-jump-in-place-frequently-on-time.do, …/medicine-ball-throwing-often-on-time.do
+// (page of 2026-10-20, read 2026-12-25). The lowest record for each score; below the last one 19 points.
+const PTS={name:'한국체대 2027학년도',p:[38,37,35,33,31,29,27,25,23,21,19],
+ lj:{남:[284,276,269,261,253,246,238,230,223,215],여:[231,222,212,203,193,184,174,165,155,146]},
+ mb:{남:[12.4,12,11.6,11.2,10.8,10.4,10,9.6,9.2,8.8],여:[10,9.7,9.4,9.1,8.7,8.4,8.1,7.8,7.5,7.1]}};
+function points(d){
+  const t=PTS[d.ev]?.[d.who?.sex],x=d.rec?.v;if(!t||!(x>0))return null;
+  const k=t.findIndex(y=>x>=y),at=k<0?t.length:k,p=PTS.p[at],q=d.ev==='mb'?10:1,gap=y=>Math.ceil((y-x)*q-1e-6)/q;
+  return {p,max:PTS.p[0],steps:PTS.p.length,on:PTS.p.length-at,full:t[0],over:at?0:Math.floor((x-t[0])*q+1e-6)/q,short:at?gap(t[0]):0,next:at?{p:PTS.p[at-1],gap:gap(t[at-1])}:null,zone:!at?'full':p>=35?'high':p>=27?'mid':'low'};
+}
+// What it comes down to: [two or more things have to change, one has to (or several are short), one is short,
+// nothing is]. The posture and the record together tell whether it is the movement or the strength that is
+// missing. Never a word on passing or failing, and no exercises: the operator adds those (WORKOUT).
+const FRANK={
+ full:['힘으로 만점 기록을 내고 있어요. 자세가 무너진 채로는 시험 날 기록이 흔들려요. 자세부터 고쳐요.','기록은 만점 수준이에요. 그래도 자세에서 새는 힘이 있어요. 여기를 막아야 시험 날에도 안 흔들려요.','기록은 만점 수준이에요. 자세도 하나만 채우면 돼요.','자세도 기록도 만점 수준이에요. 이제 시험장에서 똑같이 해내는 게 과제예요.'],
+ high:['자세가 아니라 힘으로 버티고 있어요. 자세를 고치면 여기서 더 늘어요.','기록은 좋은데 자세에서 새는 힘이 있어요. 여기를 막으면 더 나가요.','거의 다 왔어요. 자세는 하나만 채우면 되고, 남은 차이는 힘과 순발력이에요.','자세는 기준을 모두 넘었어요. 남은 차이는 힘과 순발력이에요.'],
+ mid:['힘을 키우기 전에 자세부터예요. 지금 자세로는 힘을 써도 다 새요.','자세도 힘도 아직 모자라요. 자세에서 새는 걸 먼저 막고, 그다음이 힘이에요.','자세는 하나만 채우면 돼요. 기록이 모자란 건 대부분 힘과 순발력이에요. 자세만 붙잡고 있으면 안 늘어요.','자세는 기준을 모두 넘었어요. 기록이 모자란 건 힘과 순발력이에요. 자세만 붙잡고 있으면 안 늘어요.'],
+ low:['기본 자세부터 다시 잡아야 해요. 지금 자세 그대로 많이 하면 잘못된 버릇만 굳어요.','지금은 많이 모자라요. 자세부터 잡고, 힘과 순발력도 키워야 해요.','자세는 되는데 힘과 순발력이 한참 모자라요. 자세만 더 다듬어서는 기록이 안 늘어요.','자세는 되는데 힘과 순발력이 한참 모자라요. 자세만 더 다듬어서는 기록이 안 늘어요.'],
+ none:['자세가 무너져 있어요. 힘보다 자세가 먼저예요.','자세가 아직 모자라요. 힘을 키워도 여기서 새요.','자세는 하나만 채우면 돼요.','자세는 기준을 모두 넘었어요.']};
+// enough of the movement seen to speak about the posture as a whole
+const seenOk=d=>(d.coach||[]).filter(x=>x.id!=='hand').length>={lj:5,mb:4}[d.ev];
+function frank(d){
+  const c=d.coach||[],bad=c.filter(x=>x.st==='bad').length,mid=c.filter(x=>x.st==='mid').length,pt=points(d),lv=bad>1?0:bad||mid>1?1:mid?2:3;
+  return {pt,say:seenOk(d)||lv<2?FRANK[pt?.zone||'none'][lv]:'영상에서 안 보인 동작이 많아서 자세는 제대로 판단하지 못했어요.'};
+}
+
+const ST_W={good:'좋아요',ok:'무난해요',mid:'부족해요',bad:'꼭 고쳐요'};
+// Each measure runs along a line: plainly wrong, short, over the line, nothing left to gain, over the line,
+// short, plainly wrong: [bad0, good0, best0, best1, good1, bad1]. `far` says how much of the way from the
+// best stretch to the line a passing one has used up: from .45 on it passes with nothing to spare (ok).
 function coachJudge(d){
   const n=d.num||{},ok=Number.isFinite,out=[],I=n.i||{},O=Infinity;
-  const add=(id,st,why,i,far=0)=>out.push({id,st,why,i,far:Math.max(0,Math.min(1,far))});
-  const band=(id,x,i,[lo,b0,b1,hi],soft,below,above)=>{if(!ok(x))return;const k=x<lo?lo-x:x>hi?x-hi:0;
-    add(id,k===0?'good':k<=soft?'mid':'bad',x<b0?below:x>b1?above:null,i,x<b0?(b0-x)/(b0-lo):x>b1?(x-b1)/(hi-b1):0)};
+  const add=(id,st,why,i,far=0,say)=>out.push({id,st,why,i,far:Math.max(0,Math.min(1,far)),say});
+  const band=(id,x,i,[a0,g0,b0,b1,g1,a1],below,above)=>{if(ok(x))add(id,x<a0||x>a1?'bad':x<g0||x>g1?'mid':'good',x<b0?below:x>b1?above:null,i,x<b0?(b0-x)/(b0-g0):x>b1?(x-b1)/(g1-b1):0)};
   if(d.ev==='lj'){
     const L=n.look||{},g=(id,...a)=>{if(L[id])band(id,L[id].v,L[id].i,...a)};
     // The weight is read twice: how far it has moved over the toes at the bottom, and how much the body
     // lies down when the feet leave. One frame moves either of them a lot, so a fault needs both.
     {const c=L.center?.v,b=n.bodyAng,i=L.center?.i;if(ok(c)&&ok(b)){
-      if(c>2&&b<36)add('center',c>2.3&&b<33?'bad':'mid','fwd',i);
-      else if(c<.5&&b>55)add('center',c<.3&&b>60?'bad':'mid','behind',i);
+      if(c>2&&b<36)add('center',c>2.2&&b<34?'bad':'mid','fwd',i);
+      else if(c<.5&&b>55)add('center',c<.35&&b>58?'bad':'mid','behind',i);
       else if(c>=.4&&c<=2.2&&b>=34&&b<=57)add('center','good',null,i)}}
-    g('depth',[66,78,100,112],8,'deep','shallow');
-    g('chest',[-O,-O,65,90],15,null,'up');
-    g('pause',[-O,-O,.034,.06],.07,null,'stop');
-    g('back',[-O,-O,-90,-60],25,null,'small');
-    g('front',[130,155,O,O],30,'low');
-    g('power',[750,1000,O,O],150,'weak');
-    g('beat',[-.26,-.2,-.1,-.04],.05,'early','late');
-    g('angle',[21,24,32,38],5,'low','high');
-    g('push',[155,163,O,O],8,'bent');
-    if(L.legs){const {v,late,i}=L.legs;add('legs',v>55||late>=1?'bad':v>40||late>.9?'mid':'good','behind',i,Math.max((v-20)/20,(late-.8)/.1))}
-    if(L.together){const {v,drop,i}=L.together;if(drop<65)add('together',drop<45?'bad':'mid','armsUp',i);else band('together',v,i,[-.11,-.05,.04,.07],.06,'armsFirst','armsLate')}
-    if(L.fold){const {v,lean,i}=L.fold;add('fold',v>60||lean<60?'bad':v>35||lean<75?'mid':'good','open',i,Math.max((v-15)/20,(95-lean)/20))}
-    g('reach',[.13,.18,O,O],.05,'under');
+    g('depth',[66,78,82,95,100,112],'deep','shallow');
+    g('chest',[-O,-O,-O,50,65,85],null,'up');
+    g('pause',[-O,-O,-O,.034,.04,.1],null,'stop');
+    g('back',[-O,-O,-O,-95,-85,-60],null,'small');
+    g('front',[130,150,160,O,O,O],'low');
+    g('power',[750,1000,1050,O,O,O],'weak');
+    g('beat',[-.33,-.28,-.21,-.1,-.07,-.02],'early','late');
+    // Best at 19 to 27 degrees in Wakai & Linthorne 2005 (Hum Mov Sci 24:81), who found athletes prefer to go
+    // higher than that; the 302 cm jump went off at 29.
+    g('angle',[16,21,23,30,33,38],'low','high');
+    // the knee is drawn up to 15 degrees too bent where the leg is a blur: seen side by side, a jump read at
+    // 156 is stretched just as far as one read at 173
+    g('push',[142,150,165,O,O,O],'bent');
+    if(L.legs){const {v,late,i}=L.legs;add('legs',v>45||late>.95?'bad':v>30||late>.87?'mid':'good','behind',i,Math.max((v-20)/10,(late-.8)/.07))}
+    if(L.together){const {v,drop,i}=L.together;if(drop<80)add('together',drop<60?'bad':'mid','armsUp',i);else{band('together',v,i,[-.14,-.07,-.04,.03,.06,.12],'armsFirst','armsLate');
+      const q=out[out.length-1],f=(100-drop)/20;if(q.st==='good'&&f>q.far)Object.assign(q,{why:'armsUp',far:f})}}
+    if(L.fold){const {v,lean,i}=L.fold;add('fold',v>40||lean<72?'bad':v>20||lean<90?'mid':'good','open',i,Math.max((v-12)/8,(96-lean)/6))}
+    // from the body's weight to the heels, in body heights. Active young men who jumped 2.1 to 2.3 m landed
+    // with .09 to .14 of theirs (Wakai & Linthorne 2005, table 2)
+    g('reach',[.1,.145,.175,O,O,O],'under');
     if(ok(n.lossCm)&&n.lossCm>=10)add('hand','bad','touch',n.lossI);
   }
   if(d.ev==='mb'){
     // an athlete small in the picture: arms and feet are a few pixels wide, so they are not judged
     const near=!n.tiny,side=n.view==='side',s=d.s,t=s.t,at=(a,f)=>{let b=NaN;for(let i=Math.max(0,I.rel-1);i<=Math.min(s.n-1,I.rel+1);i++)if(ok(a[i]))b=ok(b)?f(b,a[i]):a[i];return b};
-    band('legs',n.knee,I.kn,[-O,-O,125,140],12,null,'still');
-    if(near)band('over',n.elbowMin,I.eb,[-O,-O,100,120],20,null,'straight');
+    band('legs',n.knee,I.kn,[-O,-O,-O,115,130,145],null,'still');
+    if(near)band('over',n.elbowMin,I.eb,[-O,-O,-O,92,105,130],null,'straight');
     // arms before legs: the elbows open fastest clearly earlier than the knees do, or the ball is gone
     // before the legs have done much more than half of their push
     if(near&&n.knee<=150&&I.tE>=0&&I.tK>=0){
@@ -3614,46 +3819,89 @@ function coachJudge(d){
       if(x<=-.07||hi-lo>40&&(kr-lo)/(hi-lo)<.62)add('order','bad','arms',I.tE);else if(x>=.03)add('order','good',null,I.tE)}
     // from the side the picture shows best how straight the legs and hips are; at an angle the 3D
     // skeleton has to do, and it reads straight joints as slightly bent
-    if(near){const K=side?Math.max(at(s.knee2d,Math.max),n.kRel):n.kRel,H=side?Math.max(at(s.hip2d,Math.max),n.hRel):n.hRel,[k0,h0]=side?[155,158]:[145,150];
-      if(ok(K)&&ok(H)){const k=Math.max(k0-K,h0-H);add('body',k<=0?'good':k<=10?'mid':'bad','bent',I.rel,1+k/10)}}
+    if(near){const K=side?Math.max(at(s.knee2d,Math.max),n.kRel):n.kRel,H=side?Math.max(at(s.hip2d,Math.max),n.hRel):n.hRel,[k0,h0]=side?[160,160]:[145,150];
+      if(ok(K)&&ok(H)){const k=Math.max(k0-K,h0-H);add('body',k<=0?'good':k<=12?'mid':'bad','bent',I.rel,1+k/8)}}
     // Read off the ball's own path the angle is good to a few degrees. Off the hands it swings by a
-    // dozen from one frame to the next, so only a plainly wrong one has to change.
-    if(n.view!=='front')band('angle',n.relAng,I.rel,[28,32,43,48],n.byBall?7:20,'low','high');
+    // dozen from one frame to the next, so only one that is well off counts.
+    if(n.view!=='front')band('angle',n.relAng,I.rel,n.byBall?[23,29,32,43,46,53]:[10,22,22,56,56,70],'low','high');
     // the arms are blurred when the ball leaves, so only a clearly bent elbow has to change
-    band('arm',n.elbow,I.rel,[145,160,O,O],50,'bent');
-    if(near&&ok(n.headBend))add('head',n.headBend>35?'bad':'good','down',I.rel);
-    if(ok(n.lift))add('feet',n.lift>=5||n.step>=12?'bad':'good',n.lift>=5?'lift':'slide',n.lift>=5?n.liftI:I.rel);
+    band('arm',n.elbow,I.rel,[95,155,165,O,O,O],'bent');
+    if(near)band('head',n.headBend,I.rel,[-O,-O,-O,15,25,35],null,'down');
+    if(ok(n.lift)){const f=n.lift>=5?['lift',n.liftI]:n.step>=12?['slide',I.rel]:n.after>=6?['after',n.afterI]:null;
+      add('feet',f?'bad':'good',f?f[0]:null,f?f[1]:I.rel,0,!f&&n.aftT>=.5?SAY.mb.feet.still:undefined)}
   }
   const S=SAY[d.ev];
-  return out.map(o=>{const x=S[o.id],t=o.why&&x[o.why],g=o.st==='good';return {...o,n:x.n,ph:x.ph,w:x.w*(o.st==='bad'?1:.4),say:g?x.good:t[o.st==='bad'?0:1]||t[0],how:t?t[2]:'',ex:(!g&&WORKOUT[d.ev]?.[o.id]?.[o.why])||[]}})
+  return out.map(o=>{const x=S[o.id],t=o.why&&x[o.why],g=o.st==='good',lv=g&&t&&o.far>=.45?'ok':o.st;
+    return {...o,lv,n:x.n,ph:x.ph,w:x.w*(o.st==='bad'?1:.4),say:lv==='ok'?'기준은 넘었지만 여유가 없어요.':g?o.say||x.good:t[o.st==='bad'?0:1]||t[0],how:t?t[2]:'',ex:(!g&&WORKOUT[d.ev]?.[o.id]?.[o.why])||[]}})
     .sort((a,b)=>Object.keys(S).indexOf(a.id)-Object.keys(S).indexOf(b.id));
 }
 const PHASES={lj:['앉기','팔 스윙','도약','공중','착지'],mb:['준비','던지기','놓기','발']};
 // what to fix, the most costly first (nearly-there points after the ones that have to change)
 const coachFix=c=>[...c.filter(x=>x.st==='bad').sort((a,b)=>b.w-a.w),...c.filter(x=>x.st==='mid').sort((a,b)=>b.w-a.w)];
 // nothing to fix: the one thing with the least to spare
-const coachPolish=c=>c.filter(x=>x.st==='good'&&x.why&&x.far>=.3).sort((a,b)=>b.far-a.far)[0]||null;
-const first=s=>s.split(/(?<=\.) /)[0].replace(/\.$/,'');
+const coachPolish=c=>c.filter(x=>x.st==='good'&&x.why&&x.far>=.2).sort((a,b)=>b.far-a.far)[0]||null;
+const split1=s=>{const [a,...b]=s.split(/(?<=\.) /);return [a.replace(/\.$/,''),b.join(' ')]};
 function coachSum(d){
-  const c=d.coach||[],fix=coachFix(c),good=c.filter(x=>x.st==='good').sort((a,b)=>b.w-a.w||a.far-b.far),bad=fix.filter(x=>x.st==='bad').length,p=fix.length?null:coachPolish(c);
-  const head=!c.length?'동작이 잘 안 보였어요':fix.length?first(fix[0].say):'전체적으로 아주 좋아요';
-  const say=!c.length?'옆에서 머리부터 발끝까지 나오게 찍은 영상으로 다시 해 주세요.':
-    [...good.slice(0,2).map(x=>x.say),fix.length?bad?`먼저 「${fix[0].n}」부터 고쳐 봐요.`:`큰 문제는 없어요. 더 좋아지려면 「${fix[0].n}」부터 다듬어 봐요.`:p?`여기서 하나만 더 다듬는다면 「${p.n}」예요.`.replace(/([가-힣])」예요/,(_,x)=>x+((x.charCodeAt(0)-0xac00)%28?'」이에요':'」예요')):'크게 고칠 점이 안 보여요. 지금 동작을 그대로 몸에 익혀요.'].join(' ');
-  return {head,say,n:{good:good.length,mid:fix.length-bad,bad}};
+  const c=d.coach||[],fix=coachFix(c),n={good:0,ok:0,mid:0,bad:0};for(const x of c)n[x.lv]++;
+  const pass=n.good+n.ok,f=fix[0],[head,rest]=f?split1(f.say):['자세에서 고칠 게 안 보여요',''],p=coachPolish(c),out=[rest];
+  if(!c.length)return {head:'동작이 잘 안 보였어요',say:'옆에서 머리부터 발끝까지 나오게 찍은 영상으로 다시 해 주세요.',n};
+  if(f){
+    out.push(n.bad>1?`꼭 고칠 게 ${n.bad}가지예요. 「${f.n}」부터 하나씩 고쳐요.`:n.bad?`꼭 고칠 건 「${f.n}」 하나예요.${n.mid?` 부족한 것도 ${n.mid}가지 있어요.`:''}`:`크게 무너진 데는 없지만 이대로는 부족해요. 「${f.n}」부터 채워요.`);
+    if(pass)out.push(`기준을 넘은 건 ${pass}가지예요.`);
+  }else if(!seenOk(d))return {head:'안 보인 동작이 많아요',say:`영상에서 보인 ${pass}가지는 기준을 넘었어요. 옆에서 머리부터 발끝까지 나오게 다시 찍어 주세요.`,n};
+  else out.push(`${pass}가지를 다 봤는데 기준을 모두 넘었어요.`,p?`그나마 아쉬운 건 「${p.n}」${(p.n.slice(-1).charCodeAt(0)-0xac00)%28?'이에요':'예요'}. 여기를 채우면 조금 더 나가요.`:'지금 동작을 그대로 몸에 익혀요.');
+  return {head,say:out.filter(Boolean).join(' '),n};
 }
 function seekTo(i){if(!data||!(i>=0))return;v.pause();v.currentTime=data.fr[i].t;$('stage').scrollIntoView({block:'center',behavior:'smooth'})}
 const seeBtn=i=>i>=0&&data.fr[i]?`<button type="button" class="btn2" data-see="${i}">그 장면 보기</button>`:'';
+const chip=(lv,t='')=>`<span class="cs ${lv}">${t}${ST_W[lv]}</span>`;
+const meList=(d,x)=>{const m=meFor(d,x);return m.length?`<ul class="me">${m.map(([w,t])=>`<li><b>${w}</b>${esc(t)}</li>`).join('')}</ul>`:''};
+const goBtn=(id,t)=>`<button type="button" class="btn2" data-go="${id}">${t}</button>`;
 function drawCoach(){
   const d=data,c=d.coach||[],sum=coachSum(d),fix=coachFix(c);
   $('mainLab').textContent='코치 한마디';$('mainVal').textContent=sum.head;
   $('mainCav').textContent=sum.say;
-  $('mainCnt').innerHTML=['good','mid','bad'].filter(k=>sum.n[k]).map(k=>`<span class="cs ${k}">${ST_W[k]} ${sum.n[k]}</span>`).join('');
+  $('mainCnt').innerHTML=['bad','mid','ok','good'].filter(k=>sum.n[k]).map(k=>`<span class="cs ${k}">${ST_W[k]} ${sum.n[k]}</span>`).join('');
   $('pgPill').textContent='분석 완료';$('pgPill').classList.add('ok');
-  const tf=$('topFix'),f=fix[0]||coachPolish(c);tf.classList.toggle('hidden',!f);
-  tf.innerHTML=f?`<div class="lab">${{bad:'가장 먼저 고칠 점',mid:'이것부터 다듬어요',good:'지금도 좋지만 하나 더 다듬는다면'}[f.st]}: ${esc(f.n)}</div><p class="cw">${esc(f.how)}</p>${seeBtn(f.i)}${fix[1]?`<p class="cn">한 번에 하나만 고쳐요. 이게 되면 다음은 「${esc(fix[1].n)}」 차례예요.</p>`:''}`:'';
+  drawFrank(d);
+  const tf=$('topFix'),f=fix[0]||(seenOk(d)?coachPolish(c):null);tf.classList.toggle('hidden',!f);
+  tf.innerHTML=f?`<div class="lab">${{bad:'가장 먼저 고칠 점',mid:'가장 먼저 채울 점',good:'그나마 아쉬운 것'}[f.st]}: ${esc(f.n)}</div><p class="cw">${esc(f.how)}</p>${meList(d,f)}${seeBtn(f.i)}${fix[1]?`<p class="cn">한 번에 하나만 고쳐요. 이게 되면 다음은 「${esc(fix[1].n)}」 차례예요.</p>`:''}`:'';
+  drawFit(d,fix);
   $('steps').innerHTML=PHASES[d.ev].map(p=>[p,c.filter(x=>x.ph===p)]).filter(q=>q[1].length).map(([p,xs],k)=>`<div class="stp"><h3><i>${k+1}</i>${esc(p)}</h3>${coachFix(xs).map(x=>
-    `<div class="cq ${x.st}"><div class="h"><b>${esc(x.n)}</b><span class="cs ${x.st}">${ST_W[x.st]}</span></div><p class="s">${esc(x.say)}</p><p class="w">${esc(x.how)}</p>${x.ex.length?`<p class="x">추천 운동: ${x.ex.map(esc).join(', ')}</p>`:''}${seeBtn(x.i)}</div>`).join('')}${xs.some(x=>x.st==='good')?`<ul class="okl">${xs.filter(x=>x.st==='good').map(x=>`<li><b>${esc(x.n)}</b>${esc(x.say)}</li>`).join('')}</ul>`:''}</div>`).join('');
+    `<div class="cq ${x.st}"><div class="h"><b>${esc(x.n)}</b>${chip(x.lv)}</div><p class="s">${esc(x.say)}</p><p class="w">${esc(x.how)}</p>${meList(d,x)}${x.ex.length?`<p class="x">추천 운동: ${x.ex.map(esc).join(', ')}</p>`:''}${seeBtn(x.i)}</div>`).join('')}${xs.some(x=>x.st==='good')?`<ul class="okl">${xs.filter(x=>x.st==='good').map(x=>`<li${x.lv==='ok'?' class="ok"':''}><b>${esc(x.n)}</b>${esc(x.say)}${x.lv==='ok'?`<span>${esc(x.how)}</span>`:''}</li>`).join('')}</ul>`:''}</div>`).join('');
   $('stepN').textContent=coachMissed(d);$('stepN').classList.toggle('hidden',!$('stepN').textContent);
+}
+// 냉정하게 보면: where the record stands on the official table, and whether posture or strength is missing
+function drawFrank(d){
+  const f=frank(d),p=f.pt,mb=d.ev==='mb',u=mb?'m':'cm',num=x=>mb?x.toFixed(1):String(x),r=d.rec;
+  let h=`<p class="fw">${esc(f.say)}</p>`;
+  const ball=mb?' 남자는 3kg, 여자는 2kg 공으로 던진 기록이어야 맞아요.':'';
+  if(p){
+    const full=`만점(${num(p.full)}${u})`;
+    h+=`<div class="fr"><b>${esc(r.v)}<small>${u}</small></b><span>${p.max}점 만점에 <strong>${p.p}점</strong></span></div>
+<div class="ptb ${p.zone}" role="img" aria-label="${p.steps}단계 가운데 아래에서 ${p.on}번째">${Array.from({length:p.steps},(_,i)=>`<i${i<p.on?' class="on"':''}></i>`).join('')}</div>
+<p class="fg">${!p.next?p.over?`만점 기준(${num(p.full)}${u})을 ${num(p.over)}${u} 넘었어요.`:`딱 만점 기준(${num(p.full)}${u})이에요.`:p.next.p===p.max?`${full}까지 ${num(p.short)}${u} 모자라요.`:`한 단계 위(${p.next.p}점)까지 ${num(p.next.gap)}${u}, ${full}까지 ${num(p.short)}${u} 모자라요.`}</p>
+<p class="note">${PTS.name} ${d.who.sex}자 배점표 기준이에요. 학교마다 달라요.${ball}</p>`;
+  }else if(r?.v>0){
+    // no sex given: the table has two halves, so both are shown
+    const [m,w]=['남','여'].map(sex=>points({ev:d.ev,rec:r,who:{sex}}));
+    h+=`<div class="fr"><b>${esc(r.v)}<small>${u}</small></b><span>${m.max}점 만점에 남자 <strong>${m.p}점</strong>, 여자 <strong>${w.p}점</strong></span></div><p class="note">${PTS.name} 배점표 기준이에요. 학교마다 달라요.${ball}</p>`;
+  }
+  $('frankB').innerHTML=h;
+}
+// 나에게 맞춘 설명: what is different for girls and boys and for the short and the tall, each next to what this clip showed
+function drawFit(d,fix){
+  const w=d.who||{},g=htGroup(w),F=FITS[d.ev],avg=HT_AVG[w.sex],order=['bad','mid','ok','good'],col=[];
+  const list=k=>`<ul>${F[k].map(([b,ids,t,no=[]])=>{
+    const xs=(d.coach||[]).filter(x=>ids.includes(x.id)).sort((a,b)=>order.indexOf(a.lv)-order.indexOf(b.lv)),not=xs.find(x=>x.st!=='good'&&no.includes(x.id+'.'+x.why)),x=not||xs[0];
+    return `<li><b>${esc(b)}${x?chip(x.lv,'내 영상: '):''}</b><p>${esc(not?FIT[d.ev][x.id+'.'+x.why][k]:t)}</p></li>`}).join('')}</ul>`;
+  if(F[w.sex])col.push(`<h3>${ME_W[w.sex]}은 이게 달라요</h3>${list(w.sex)}`);
+  else if(!$('sex').value)col.push(`<h3>남녀 차이</h3><p>성별을 고르면 무엇이 다른지 설명해 줘요.</p>${goBtn('sex','성별 고르기')}`);
+  const than=avg?`고1 ${ME_W[w.sex]} 평균(${avg}cm)`:'또래 평균';
+  if(F[g])col.push(`<h3>키가 ${g==='작'?'작은':'큰'} 편이라 이렇게 해요</h3><p>${than}보다 ${g==='작'?'작은':'큰'} 편이에요.</p>${list(g)}`);
+  else if(g)col.push(`<h3>키는 평균이에요</h3><p>${than}과 비슷해요. 키로 버는 것도 잃는 것도 없어요.</p><ul><li><b>지금 할 일</b><p>키 때문에 따로 바꿀 건 없어요. 자세와 힘에서 차이가 나요.${fix[0]?` 「${esc(fix[0].n)}」부터 ${fix[0].st==='bad'?'고쳐요':'채워요'}.`:''}</p></li></ul>`);
+  else col.push(`<h3>키에 맞는 방법</h3><p>키를 넣으면 내 키에 맞는 방법을 알려줘요.</p>${goBtn('ht','키 넣기')}`);
+  $('fit').innerHTML=col.map(x=>`<div>${x}</div>`).join('');$('fit').classList.toggle('two',col.length>1);$('fitN').classList.toggle('hidden',!F[w.sex]&&!F[g]);
 }
 // what the coach could not see in this clip, and how to film it next time
 function coachMissed(d){
@@ -3665,6 +3913,7 @@ function coachMissed(d){
 }
 $('res').addEventListener('click',e=>{const b=e.target.closest('[data-see]');if(b)seekTo(+b.dataset.see)});
 $('topFix').addEventListener('click',e=>{const b=e.target.closest('[data-see]');if(b)seekTo(+b.dataset.see)});
+$('fit').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){$(b.dataset.go).focus();$(b.dataset.go).scrollIntoView({block:'center',behavior:'smooth'})}});
 $('secNum').addEventListener('toggle',()=>{if($('secNum').open&&data)drawChart()});
 
 /* ---------- AI coaching ---------- */
@@ -3677,24 +3926,27 @@ $('saveKey').addEventListener('click',()=>{store.set('pec.ai',{prov:$('prov').va
 $('delKey').addEventListener('click',()=>{store.set('pec.ai',{prov:'gemini'});loadCfg();$('cfgSt').textContent='키를 지웠어요.'});
 function brief(){
   const d=data,e=EVS.find(x=>x.id===d.ev),c=d.coach||[],fix=coachFix(c),at=x=>x.i>=0&&d.fr[x.i]?` (${d.fr[x.i].t.toFixed(1)}초 장면)`:'';
-  const who=[ $('sex').value, $('gr').value].filter(Boolean).join(', ')||'정보 없음',miss=coachMissed(d);
+  // the height is never in here: it stays on the device
+  const sex=d.who?.sex||'',who=[sex&&sex+'자',$('gr').value].filter(Boolean).join(', ')||'정보 없음',miss=coachMissed(d),pt=points(d);
   return `종목: ${e.name}
 선수: ${who}
-이번 영상 기록: ${d.rec?d.rec.v+d.rec.u:'없음'}
+이번 영상 기록: ${d.rec?d.rec.v+d.rec.u:'없음'}${pt?`
+배점표: ${PTS.name} ${sex}자 기준 ${pt.max}점 만점에 ${pt.p}점 (만점 기록 ${pt.full}${d.rec.u}, 대학마다 다름)`:''}
 현재/목표 기록: ${$('best').value||'없음'}
 선수 메모: ${$('memo').value||'없음'}
 
 영상에서 본 동작 (순서대로):
-${c.map(x=>`- [${x.ph}] ${x.n}: ${ST_W[x.st]}. ${x.say}${x.st==='good'?'':at(x)}`).join('\n')||'- 잘 안 보였어요'}
+${c.map(x=>`- [${x.ph}] ${x.n}: ${ST_W[x.lv]}. ${x.say}${x.st==='good'?'':at(x)}`).join('\n')||'- 잘 안 보였어요'}
+(꼭 고쳐요: 크게 무너짐, 부족해요: 기준에 못 미침, 무난해요: 기준을 겨우 넘음, 좋아요: 기준을 넉넉히 넘음)
 
-고칠 순서: ${fix.map((x,k)=>`${k+1}. ${x.n} (고치는 법: ${x.how})`).join(' ')||'크게 고칠 점 없음'}
+고칠 순서: ${fix.map((x,k)=>`${k+1}. ${x.n} (고치는 법: ${[x.how,...meFor(d,x,[sex]).map(m=>`${m[0]}은 ${m[1]}`)].join(' ')})`).join(' ')||'고칠 점 없음'}
 ${miss?miss+'\n':''}첨부 이미지 (순서대로, 초록 선이 카메라 쪽 몸): ${keyBlobs.map(k=>k.n).join(', ')}`;
 }
 // ---- hand the analysis to the visitor's own Claude or ChatGPT (no key needed) ----
 function myAiText(){
   return `너는 한국 체대입시 학원의 실기 선생님이야. 아래는 내 실기 영상을 분석 사이트에서 본 결과야.
-옆에서 직접 봐 주는 선생님처럼 말로 설명해 줘. 각도나 초 같은 숫자는 쓰지 말고, 내가 몸으로 느낄 수 있는 말로 해 줘 (예: "중심이 앞으로 쏠려", "팔에 힘이 없어", "몸이 더 밑으로 들어가야 해").
-잘한 점 하나, 가장 먼저 고칠 점 하나를 자세히, 그다음 고칠 점은 짧게 알려 줘. 고칠 점마다 뛰기 직전에 떠올릴 짧은 한마디를 붙여 줘. 운동 종목은 추천하지 말아 줘. 운동은 학원 선생님이 정해 줘.
+옆에서 직접 봐 주는 선생님처럼 말로 설명해 줘. 듣기 좋은 말로 넘어가지 말고, 모자란 건 모자라다고 냉정하게 말해 줘. 나를 깎아내리지는 말고, 그래서 무엇을 잃는지와 어떻게 고치는지를 같이 알려 줘. 내 성별이 적혀 있으면 남학생과 여학생이 어떻게 다른지에 맞춰서 설명해 줘. 각도나 초 같은 숫자는 쓰지 말고, 내가 몸으로 느낄 수 있는 말로 해 줘 (예: "중심이 앞으로 쏠려", "팔에 힘이 없어", "몸이 더 밑으로 들어가야 해").
+잘한 점 하나, 가장 먼저 고칠 점 하나를 자세히, 그다음 고칠 점은 짧게 알려 줘. 고칠 점마다 뛰기 직전에 떠올릴 짧은 한마디를 붙여 줘. 배점표는 아래에 적힌 것만 쓰고, 합격할지는 말하지 말아 줘. 운동 종목은 추천하지 말아 줘. 운동은 학원 선생님이 정해 줘.
 
 ${brief()}`}
 const aiUrl={claude:q=>'https://claude.ai/new?q='+encodeURIComponent(q),gpt:q=>'https://chatgpt.com/?q='+encodeURIComponent(q)};
@@ -3721,14 +3973,18 @@ $('shareAi').addEventListener('click',async()=>{
 const SYS=`당신은 한국 체대입시 학원의 실기 선생님입니다. 학생의 실기 영상을 보고 정리한 내용과 핵심 장면 사진을 받습니다. 학생 옆에 서서 동작을 봐 주는 선생님처럼 말로 코칭하세요.
 말하는 방법:
 - 각도, 초, 퍼센트 같은 숫자는 쓰지 마세요. 학생은 숫자를 보고 따라 할 수 없어요. 눈에 보이는 모습과 몸의 느낌으로 말하세요 (예: "중심이 앞으로 쏠려서 넘어지듯이 뛰어요", "팔이 몸에 끌려 올라가요", "몸이 접히긴 하는데 상체가 더 밑으로 들어가야 해요"). 내 기록과 장면을 찾아볼 시간은 숫자로 말해도 돼요.
-- 친근한 존댓말로, 중고등학생이 바로 알아듣는 쉬운 말만 쓰세요. 신전, 굴곡, 추진력 같은 어려운 말은 쓰지 마세요.
+- 냉정하게 말하세요. 좋은 말로 넘어가지 말고, 모자란 건 모자라다고 먼저 말한 다음 그래서 기록에서 무엇을 잃는지, 어떻게 고치는지를 말하세요. 학생을 깎아내리거나 겁주지는 마세요. 잘한 점은 정말 기준을 넘은 것만 짧게 말하세요.
+- 존댓말로, 중고등학생이 바로 알아듣는 쉬운 말만 쓰세요. 신전, 굴곡, 추진력 같은 어려운 말은 쓰지 마세요.
 - 한 번에 하나를 고치게 하세요. 가장 먼저 고칠 점 하나를 제일 자세히 설명하세요.
+- 선수 정보에 성별이 있으면 그에 맞춰 설명을 다르게 하세요. 평균적으로 여학생은 몸무게에 비해 미는 힘과 팔 힘이 작은 편이라 위로 뜨거나 팔로 버티면 더 손해고, 허벅지 뒤가 유연해서 접고 뻗는 착지에서 벌 수 있고, 무릎이 안쪽으로 모이기 쉬워요. 남학생은 팔 스윙과 팔 힘에서 얻는 게 큰 편이고, 허벅지 뒤가 뻣뻣해서 착지에서 몸이 덜 접히기 쉬워요. 평균일 뿐이니 영상에서 보인 것이 먼저예요. 성별이 없으면 남녀 이야기는 하지 마세요.
+- 키는 받지 않았어요. 키가 크다거나 작다고 짐작해서 말하지 마세요.
 - 고칠 점마다 뛰기(던지기) 직전에 떠올릴 짧은 한마디를 하나씩 주세요. 몸 부위보다 바깥을 향하는 말이 좋아요 (예: "바닥을 뒤로 밀어 던져", "저 앞 선까지 발을 던져").
 지킬 것:
 - '영상에서 본 동작'과 '고칠 순서'에서 시작하되, 사진에 다르게 보이면 사진을 믿고 바로잡으세요. 순서를 바꾸면 이유를 말하세요.
 - 이 영상에서 보이는 것만 말하세요. '잘 안 보여서 말하지 않은 것'은 짐작하지 마세요.
 - 무효나 파울이 될 수 있는 동작(메디신볼에서 공을 놓기 전에 앞꿈치가 떨어지거나 선을 밟는 것. 뒤꿈치는 들려도 괜찮아요)이 보이면 가장 먼저 말하고, 규정은 대학마다 다르니 요강을 확인하라고 덧붙이세요.
-- 배점표나 합격선은 지어내지 마세요.
+- 배점표는 위에 적힌 줄만 쓰세요. 다른 대학의 배점표나 합격선은 지어내지 말고, 합격할지도 말하지 마세요.
+- 기록은 낮은데 고칠 점이 거의 없으면, 자세가 아니라 힘과 순발력이 모자란 거라고 솔직하게 말하세요.
 - 운동 종목은 추천하지 마세요. 운동은 학원 선생님이 따로 정해 줘요.
 형식 (마크다운 제목 ##, 목록 - 만 쓰세요):
 ## 한마디로

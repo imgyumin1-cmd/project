@@ -83,6 +83,7 @@ const MB=[
  ['너무 높게 던짐','angle/high',(m,k)=>k.each(f=>both(f,a=>spin(a,ALL.filter(i=>i<27),mid(a,31,32),-18*m.thr)))],
  ['몸을 덜 펴고 던짐','body/bent',(m,k)=>{k.each((f,t)=>{const c=ramp(t,m.kn,m.kn+.25);if(c)both(f,a=>{const d=[0,1].map(s=>{const H=[...a[23+s]],q={0:[...H],1:[...a[25+s]]};spin(q,[0,1],a[27+s],22*c*m.thr);spin(q,[0],q[1],-46*c*m.thr);a[25+s][0]=q[1][0];a[25+s][1]=q[1][1];return [q[0][0]-H[0],q[0][1]-H[1]]});for(const i of [...UP,23,24]){a[i][0]+=(d[0][0]+d[1][0])/2;a[i][1]+=(d[0][1]+d[1][1])/2}})})}],
  ['앞꿈치가 떨어짐','feet/lift',(m,k)=>k.each((f,t)=>{if(f.p&&t>m.rel-.25)for(const i of [27,28,29,30,31,32])f.p[i][1]-=.07*m.BH*ramp(t,m.rel-.25,m.rel-.18)})],
+ ['던지고 바로 앞으로 걸어 나감','feet/after',(m,k)=>k.each((f,t)=>{if(f.p&&t>m.rel+.2)for(const i of [27,28,29,30,31,32]){f.p[i][0]+=m.thr*.35*m.BH*ramp(t,m.rel+.2,m.rel+.5);f.p[i][1]-=.08*m.BH*ramp(t,m.rel+.2,m.rel+.28)*(1-ramp(t,m.rel+.45,m.rel+.55))}})],
  ['발이 밀림','feet/slide',(m,k)=>k.each((f,t)=>{if(f.p)for(const q of f.p)q[0]+=m.thr*.2*m.BH*ramp(t,m.rel-.5,m.rel-.25)})],
 ];
 // ---- the same good movement, filmed badly: every joint shakes by about 1% of the body, some frames are lost ----

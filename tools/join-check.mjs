@@ -28,7 +28,7 @@ async function page(saved,now){
   await p.addInitScript(s=>{window.__joinTest=true;if(s)localStorage.setItem('pec.share',s)},saved?JSON.stringify(saved):'');
   await p.goto(`http://localhost:${srv.address().port}/?prec=fast#debug`);
   await p.waitForFunction(()=>/준비 완료/.test(document.getElementById('st').textContent),null,{timeout:120000});
-  await p.fill('#rec','250');await p.setInputFiles('#file',vid);
+  await p.fill('#rec','250');await p.selectOption('#sex','남');await p.fill('#ht','172');await p.setInputFiles('#file',vid);
   await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:60000});
   return p;
 }

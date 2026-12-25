@@ -40,8 +40,8 @@ async function one(file){
   for(const [n,t] of Object.entries(want)){const got=now[n];if(!(Math.abs(got-t)<=tol))miss.push(`${n}: ${got??'없음'} (맞는 값 ${t})`)}
   // truth.num: {name: true|false} must match exactly, {name: [lo, hi]} must fall in the range
   for(const [k,w] of Object.entries(P.truth?.num||{})){const g=r.num?.[k];if(Array.isArray(w)?!(g>=w[0]&&g<=w[1]):g!==w)miss.push(`${k}: ${g??'없음'} (맞는 값 ${JSON.stringify(w)})`)}
-  // truth.coach: bad = what the coach has to call "고쳐요", and nothing else; not = what must not be blamed at all, not even "조금만 더"
-  const C=r.coach||[],W={mid:'조금만 더',bad:'고쳐요'},blame=st=>C.filter(c=>c.st===st).map(c=>c.id).sort();
+  // truth.coach: bad = what the coach has to call "꼭 고쳐요", and nothing else; not = what must not be blamed at all, not even "부족해요"
+  const C=r.coach||[],W={mid:'부족해요',bad:'꼭 고쳐요'},blame=st=>C.filter(c=>c.st===st).map(c=>c.id).sort();
   if(P.truth?.coach?.bad&&blame('bad').join()!==[...P.truth.coach.bad].sort().join())miss.push(`코치가 고치라고 한 것: ${blame('bad').join(', ')||'없음'} (맞는 답 ${P.truth.coach.bad.join(', ')||'없음'})`);
   for(const id of P.truth?.coach?.not||[])if(C.some(c=>c.id===id&&c.st!=='good'))miss.push(`코치가 "${id}"를 잘못 짚음`);
   if(P.truth&&miss.length)bad++;
@@ -50,7 +50,7 @@ async function one(file){
   if(row.rec!=null)say(`  실제로 잰 기록: ${row.rec}`);
   for(const n of new Set([...Object.keys(then),...Object.keys(now),...Object.keys(want)]))
     say(`  ${n.padEnd(18)} 그때 ${String(then[n]??'-').padStart(5)}  지금 ${String(now[n]??'-').padStart(5)}${want[n]!=null?`  맞는 값 ${want[n]}`:''}`);
-  say(`  코치: ${C.filter(c=>c.st!=='good').map(c=>`${c.n} ${W[c.st]}(${c.why})`).join(', ')||'고칠 점 없음'}, 좋아요 ${blame('good').length}개`);
+  say(`  코치: ${C.filter(c=>c.st!=='good').map(c=>`${c.n} ${W[c.st]}(${c.why})`).join(', ')||'고칠 점 없음'}, 기준을 넘은 것 ${blame('good').length}개${C.some(c=>c.lv==='ok')?` (겨우 넘은 것: ${C.filter(c=>c.lv==='ok').map(c=>c.n).join(', ')})`:''}`);
   if(F.memo)say('  메모:',F.memo);
   if(miss.length)say('  틀림:',miss.join(' / '));
   return said;

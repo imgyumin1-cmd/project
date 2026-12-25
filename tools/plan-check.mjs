@@ -87,7 +87,7 @@ async function phone(slow){
   const p=await ctx.newPage();p.on('pageerror',e=>console.log('  페이지 오류:',e.message));
   await p.goto(`http://localhost:${srv.address().port}/#debug`);
   await p.waitForFunction(()=>/준비 완료/.test(document.getElementById('st').textContent),null,{timeout:60000});
-  await p.click('#evs button[data-ev="lj"]');await p.fill('#rec','250');await p.setInputFiles('#file',vid);
+  await p.click('#evs button[data-ev="lj"]');await p.fill('#rec','250');await p.selectOption('#sex','남');await p.fill('#ht','172');await p.setInputFiles('#file',vid);
   await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:60000});
   return {ctx,p};
 }
