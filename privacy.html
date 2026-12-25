@@ -248,7 +248,8 @@ dt{color:var(--mut);font-weight:800}dd{margin:0;color:var(--ink)}
 <script>
 (()=>{
 const $=id=>document.getElementById(id),CFG=window.PEC_CFG||{},URL_=CFG.clipUrl||'';
-const EV={lj:'제자리멀리뛰기',sj:'서전트점프',mb:'메디신볼 던지기',su:'윗몸일으키기'};
+// 서전트점프, 윗몸일으키기 are off the site since 2026-12-25; what was sent before still shows its name here
+const EV={lj:'제자리멀리뛰기',mb:'메디신볼 던지기',sj:'서전트점프',su:'윗몸일으키기'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const get=()=>{try{return JSON.parse(localStorage.getItem('pec.sent'))||[]}catch{return []}};
 const put=a=>{try{localStorage.setItem('pec.sent',JSON.stringify(a))}catch{}};

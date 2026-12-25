@@ -6,7 +6,7 @@ import {createRequire} from 'module';import http from 'http';import fs from 'fs'
 const {chromium}=createRequire(import.meta.url)('playwright');
 const root=path.resolve(path.dirname(new URL(import.meta.url).pathname),'..');
 // fixture, scene to move, where to put it (seconds)
-const CASES=[['lj_302cm_side.json','착지',4.85],['sj_back_view.json','도약 순간',5.35],['mb_side.json','공 놓는 순간',3.75]];
+const CASES=[['lj_302cm_side.json','착지',4.85],['mb_side.json','공 놓는 순간',3.75]];
 const types={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.wasm':'application/wasm','.mp4':'video/mp4'};
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'fixcheck-'));
 const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);const f=u.startsWith('/__tmp/')?path.join(tmp,path.basename(u)):path.join(root,u==='/'?'index.html':u);

@@ -18,6 +18,8 @@ const PORT=srv.address().port;
 const b=await chromium.launch();let bad=0;const out=[];
 for(const file of files){
   const P=JSON.parse(fs.readFileSync(file,'utf8'));
+  // 서전트점프 and 윗몸일으키기 were taken off the site on 2026-12-25
+  if(!['lj','mb'].includes(P.ev)){console.log(`\n# ${path.basename(file)} (${P.ev}): 사이트에서 뺀 종목이라 건너뛰어요`);continue}
   const A=typeof P.auto==='string'?JSON.parse(P.auto):P.auto,F=typeof P.fix==='string'?JSON.parse(P.fix):(P.fix||{}),FR=typeof P.fr==='string'?JSON.parse(P.fr):P.fr;
   const dur=Math.ceil(FR[FR.length-1][0]+1);
   const vid=path.join(tmp,`blank_${A.vw}x${A.vh}_${dur}.mp4`);
