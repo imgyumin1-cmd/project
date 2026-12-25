@@ -1,9 +1,9 @@
 // Re-run the site's analysis on saved joint data, without the video.
 //   node tools/replay.mjs <file.json|dir> ...      payloads sent from the site, or test fixtures
 // Each file is what the site's "분석이 틀렸나요?" card sends: {ev, fps, auto, fix, fr}; a frame is [t, 2D, 3D, 1 if unsure]. Fixtures add
-// {truth:{keys:{name:seconds}, val, num:{name:true|false|[lo,hi]}}, tol:seconds}. A blank video of the same size stands in for the
-// real one (ball colours are lost, so the medicine-ball release falls back to the hands).
-// Prints, per file, the site's keys then, the keys now, and the corrections or the truth.
+// {truth:{keys:{name:seconds}, num:{name:true|false|[lo,hi]}, coach:{bad:[ids], not:[ids]}}, tol:seconds}. A blank video of the same
+// size stands in for the real one (ball colours are lost, so the medicine-ball release falls back to the hands).
+// Prints, per file, the site's keys then, the keys now, the corrections or the truth, and what the coach says now.
 // Exit code 1 if a fixture's truth is missed. Needs ffmpeg and playwright (with its chromium).
 import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';import os from 'os';import {execFileSync} from 'child_process';
 const {chromium}=createRequire(import.meta.url)('playwright');
@@ -16,16 +16,17 @@ const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[
   fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200,{'content-type':types[path.extname(f)]||'application/octet-stream'});r.end(d)})}).listen(0);
 const PORT=srv.address().port;
 const b=await chromium.launch();let bad=0;const out=[];
-for(const file of files){
+async function one(file){
+  const said=[],say=(...a)=>said.push(a.join(' '));
   const P=JSON.parse(fs.readFileSync(file,'utf8'));
   // 서전트점프 and 윗몸일으키기 were taken off the site on 2026-12-25
-  if(!['lj','mb'].includes(P.ev)){console.log(`\n# ${path.basename(file)} (${P.ev}): 사이트에서 뺀 종목이라 건너뛰어요`);continue}
+  if(!['lj','mb'].includes(P.ev)){say(`\n# ${path.basename(file)} (${P.ev}): 사이트에서 뺀 종목이라 건너뛰어요`);return said}
   const A=typeof P.auto==='string'?JSON.parse(P.auto):P.auto,F=typeof P.fix==='string'?JSON.parse(P.fix):(P.fix||{}),FR=typeof P.fr==='string'?JSON.parse(P.fr):P.fr;
   const dur=Math.ceil(FR[FR.length-1][0]+1);
   const vid=path.join(tmp,`blank_${A.vw}x${A.vh}_${dur}.mp4`);
   if(!fs.existsSync(vid))execFileSync('ffmpeg',['-loglevel','error','-y','-f','lavfi','-i',`color=c=gray:s=${Math.round(A.vw/2)*2}x${Math.round(A.vh/2)*2}:r=30:d=${dur}`,'-pix_fmt','yuv420p',vid]);
   const p=await (await b.newContext({serviceWorkers:'block',viewport:{width:1280,height:900}})).newPage();
-  p.on('pageerror',e=>console.log('  page error:',e.message));
+  p.on('pageerror',e=>say('  page error:',e.message));
   await p.goto(`http://localhost:${PORT}/#debug`);
   await p.waitForFunction(()=>/준비 완료/.test(document.getElementById('st').textContent),null,{timeout:120000});
   await p.click(`#evs button[data-ev="${P.ev}"]`);
@@ -39,18 +40,25 @@ for(const file of files){
   for(const [n,t] of Object.entries(want)){const got=now[n];if(!(Math.abs(got-t)<=tol))miss.push(`${n}: ${got??'없음'} (맞는 값 ${t})`)}
   // truth.num: {name: true|false} must match exactly, {name: [lo, hi]} must fall in the range
   for(const [k,w] of Object.entries(P.truth?.num||{})){const g=r.num?.[k];if(Array.isArray(w)?!(g>=w[0]&&g<=w[1]):g!==w)miss.push(`${k}: ${g??'없음'} (맞는 값 ${JSON.stringify(w)})`)}
-  // truth.cav: words the caption under the score must contain
-  if(P.truth?.cav&&!String(r.main.cav||'').includes(P.truth.cav))miss.push(`점수 설명에 "${P.truth.cav}" 없음`);
-  if(P.truth?.val!=null&&P.truth.valTol!=null&&!(Math.abs(r.main.val-P.truth.val)<=P.truth.valTol))miss.push(`값: ${r.main.val} (맞는 값 ${P.truth.val})`);
+  // truth.coach: bad = what the coach has to call "고쳐요", and nothing else; not = what must not be blamed at all, not even "조금만 더"
+  const C=r.coach||[],W={mid:'조금만 더',bad:'고쳐요'},blame=st=>C.filter(c=>c.st===st).map(c=>c.id).sort();
+  if(P.truth?.coach?.bad&&blame('bad').join()!==[...P.truth.coach.bad].sort().join())miss.push(`코치가 고치라고 한 것: ${blame('bad').join(', ')||'없음'} (맞는 답 ${P.truth.coach.bad.join(', ')||'없음'})`);
+  for(const id of P.truth?.coach?.not||[])if(C.some(c=>c.id===id&&c.st!=='good'))miss.push(`코치가 "${id}"를 잘못 짚음`);
   if(P.truth&&miss.length)bad++;
-  const row={file:path.basename(file),ev:P.ev,valThen:A.main,valNow:r.main.val,valTrue:P.truth?.val??F.val??null,then,now,want,miss,memo:F.memo||''};out.push(row);
-  console.log(`\n# ${row.file} (${P.ev}, ${P.fps}fps)${P.truth?' [fixture]':''}`);
-  console.log(`  값: 그때 ${A.main} → 지금 ${r.main.val}${row.valTrue!=null?`  (실제 ${row.valTrue})`:''}`);
+  const row={file:path.basename(file),ev:P.ev,rec:F.val??null,then,now,want,coachThen:A.coach||null,coach:C.map(({id,st,why})=>({id,st,why})),miss,memo:F.memo||''};out.push(row);
+  say(`\n# ${row.file} (${P.ev}, ${P.fps}fps)${P.truth?' [fixture]':''}`);
+  if(row.rec!=null)say(`  실제로 잰 기록: ${row.rec}`);
   for(const n of new Set([...Object.keys(then),...Object.keys(now),...Object.keys(want)]))
-    console.log(`  ${n.padEnd(18)} 그때 ${String(then[n]??'-').padStart(5)}  지금 ${String(now[n]??'-').padStart(5)}${want[n]!=null?`  맞는 값 ${want[n]}`:''}`);
-  if(F.memo)console.log('  메모:',F.memo);
-  if(miss.length)console.log('  틀림:',miss.join(' / '));
+    say(`  ${n.padEnd(18)} 그때 ${String(then[n]??'-').padStart(5)}  지금 ${String(now[n]??'-').padStart(5)}${want[n]!=null?`  맞는 값 ${want[n]}`:''}`);
+  say(`  코치: ${C.filter(c=>c.st!=='good').map(c=>`${c.n} ${W[c.st]}(${c.why})`).join(', ')||'고칠 점 없음'}, 좋아요 ${blame('good').length}개`);
+  if(F.memo)say('  메모:',F.memo);
+  if(miss.length)say('  틀림:',miss.join(' / '));
+  return said;
 }
+// three at a time, printed in order
+const todo=files.map((f,i)=>[f,i]),res=[];
+await Promise.all([0,1,2].map(async()=>{while(todo.length){const [f,i]=todo.shift();res[i]=await one(f)}}));
+for(const r of res)console.log(r.join('\n'));
 fs.writeFileSync(path.join(tmp,'replay.json'),JSON.stringify(out,null,1));
 console.log(`\n요약: ${files.length}개, 기준을 놓친 테스트 ${bad}개. 자세한 결과 ${path.join(tmp,'replay.json')}`);
 await b.close();srv.close();process.exit(bad?1:0);
