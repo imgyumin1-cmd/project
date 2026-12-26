@@ -2556,10 +2556,19 @@ function lookJump(r,{cr,to,la,tTo,tLa,open,dir}){
   if(armV>=.4){
     const w=win(tTo-.95,tTo-.12),q=w.filter(i=>good[i]).sort((a,b)=>arm[a]-arm[b]);if(seen(w)&&q.length>1)put('back',(arm[q[0]]+arm[q[1]])/2,q[0]);
     const f=win(tTo-.075,tTo+.075);if(seen(f)){const i=best(arm,f,1);put('front',arm[i],i)}
-    // the hardest tenth of a second of the swing: how fast it is, and when it comes. In eleven jumps it was
-    // 960 to 1580 degrees a second; from 2000 on it is no swing but the hand found somewhere else
-    let bv=0,bt=NaN,bi=-1;for(const i of win(tTo-.5,tTo+.03)){let j=i;while(j+1<n&&t[j]-t[i]<.085)j++;const dt=t[j]-t[i];if(dt<.06||dt>.14||!good[i]||!good[j])continue;const v=(arm[j]-arm[i])/dt;if(v>bv){bv=v;bt=(t[i]+t[j])/2;bi=nearI(t,bt)}}
-    if(bi>=0&&bv<2000){put('power',bv,bi);put('beat',bt-tTo,bi)}
+    // the hardest tenth of a second of the swing: how fast it is. In eleven jumps it was 960 to 1580 degrees a
+    // second; from 2000 on it is no swing but the hand found somewhere else
+    let bv=0,bi=-1;for(const i of win(tTo-.5,tTo+.03)){let j=i;while(j+1<n&&t[j]-t[i]<.085)j++;const dt=t[j]-t[i];if(dt<.06||dt>.14||!good[i]||!good[j])continue;const v=(arm[j]-arm[i])/dt;if(v>bv){bv=v;bi=nearI(t,(t[i]+t[j])/2)}}
+    if(bi>=0&&bv<2000)put('power',bv,bi);
+    // The beat: when the arms, coming from behind, are 50 degrees in front of the trunk. (Not when they are
+    // fastest: they are about as fast all the way, and analyses of one and the same jump had that moment up to .17 s
+    // apart, this one .05: 2026-12-26.) The step from below to above is put where the fewest frames are on the wrong
+    // side of it, so a hand found somewhere else for a frame does not move it. Arms that never come up high are
+    // half way up earlier.
+    const u=win(tTo-.6,tTo+.25).filter(i=>ok(arm[i])),top=u.map(i=>arm[i]).sort((a,b)=>b-a)[1]??0,H=50-.55*Math.max(0,130-top);
+    let off=u.filter(i=>arm[i]<H).length,least=off,k=0;u.forEach((i,q)=>{off+=arm[i]<H?-1:1;if(off<least){least=off;k=q+1}});
+    let a=k-1,b=k;while(a>=0&&!good[u[a]])a--;while(b<u.length&&!good[u[b]])b++;
+    if(a>=0&&b<u.length&&t[u[b]]-t[u[a]]<=.14){const i=u[a],j=u[b];put('beat',t[i]+(t[j]-t[i])*Math.max(0,Math.min(1,(H-arm[i])/((arm[j]-arm[i])||1)))-tTo,j)}
   }
   {const w=win(tTo-.1,tTo+.1);if(seen(w))put('push',Math.min(Math.max(...w.map(i=>knee[i]).filter(ok)),Math.max(...w.map(i=>hipA[i]).filter(ok))),to)}
   if(open||!(T>.2))return done();
@@ -2567,11 +2576,13 @@ function lookJump(r,{cr,to,la,tTo,tLa,open,dir}){
   {const w=win(tTo,tLa).filter(i=>good[i]),G=9.81/(sc.hCm/100);if(w.length>=5&&seen(win(tTo,tLa))){
     let N=0,sx=0,sy=0,sxx=0,sxy=0;for(const i of w){const x=t[i]-tTo,y=cy[i]+G/2*x*x;N++;sx+=x;sy+=y;sxx+=x*x;sxy+=x*y}
     const vy=(N*sxy-sx*sy)/((N*sxx-sx*sx)||1),a=w[0],b=w[w.length-1];put('angle',level(Math.atan2(vy,(cx[b]-cx[a])/(t[b]-t[a]))*R,26.5,-4,4),Math.min(la-1,to+Math.round(.1*fps)))}}
-  // in the air: how far the thighs come up, and when the heels pass under the body
+  // in the air: how far the thighs have come up, and when the heels pass under the body. The thighs just before the
+  // feet touch: from then on the body goes down on them, and a landing read one frame later made 2 degrees of 36
+  // (2026-12-26: up to 38 degrees between analyses of one and the same jump, 14 this way)
   {const w=win(tTo+.1,tLa+.02);if(seen(w)){
-    const th=t.map((_,i)=>Math.atan2(hip.y[i]-kn.y[i],kn.x[i]-hip.x[i])*R),i=best(th,w,-1);let p=1.2;
+    const th=t.map((_,i)=>Math.atan2(hip.y[i]-kn.y[i],kn.x[i]-hip.x[i])*R),x=tLa-.05,j=t.findIndex(q=>q>=x);let p=1.2;
     for(let k=1;k<w.length;k++)if(w.slice(k).every(j=>he.x[j]>=cx[j]-.01)){p=(t[w[k]]-tTo)/T;break}
-    put('legs',th[i],nearI(t,tTo+.75*T),{late:p})}}
+    if(j>0)put('legs',th[j-1]+(th[j]-th[j-1])*(x-t[j-1])/((t[j]-t[j-1])||1),nearI(t,tTo+.75*T),{late:p})}}
   {const a=win(tTo,tTo+.6*T),b=win(tTo+.6*T,tLa+.02);
    if(seen(b)){
     // arms and body folding: the moment each is half way down
@@ -3415,7 +3426,7 @@ function showResults(again){
 // Where to send (config.js clipUrl): the owner's Apps Script web app, which keeps what visitors choose to
 // send in a private Google Drive folder and deletes it after a year (tools/apps-script/Code.gs).
 const CFG=window.PEC_CFG||{},CLIP_URL=CFG.clipUrl||'';
-const FB_VER='2026-12-26.6';
+const FB_VER='2026-12-26.7';
 let fbFix={},fbAsked={},anaId=null,clipSent=null,sendKey=null;
 const fbReady=()=>!!CLIP_URL;
 function fbOn(){return fbReady()||location.hash==='#debug'}
@@ -4231,14 +4242,17 @@ function coachJudge(d){
     g('back',[-O,-O,-O,-80,-70,-35],null,'small');
     g('front',[130,150,160,O,O,O],'low');
     g('power',[750,1000,1050,O,O,O],'weak');
-    g('beat',[-.33,-.28,-.21,-.1,-.07,-.02],'early','late');
+    // nine good jumps read -.11 to -.22, and two analyses of one jump up to .05 apart (2026-12-26)
+    g('beat',[-.31,-.26,-.215,-.135,-.09,-.04],'early','late');
     // Best at 19 to 27 degrees in Wakai & Linthorne 2005 (Hum Mov Sci 24:81), who found athletes prefer to go
     // higher than that; the 302 cm jump went off at 29.
     if(!odd)g('angle',[16,21,23,30,33,38],'low','high');
     // the knee is drawn up to 15 degrees too bent where the leg is a blur: seen side by side, a jump read at
     // 156 is stretched just as far as one read at 173
     g('push',[142,150,165,O,O,O],'bent');
-    if(L.legs){const {v,late,i}=L.legs;add('legs',v>45||late>.95?'bad':v>30||late>.87?'mid':'good','behind',i,Math.max((v-20)/10,(late-.8)/.07))}
+    // Degrees below level: 3 to 41 in nine good jumps. The one of 302 cm reads 27 to 41 in fourteen analyses, so
+    // the limit lies beyond that; legs that hang straight down read 90
+    if(L.legs){const {v,late,i}=L.legs;add('legs',v>60||late>.95?'bad':v>45||late>.87?'mid':'good','behind',i,Math.max((v-35)/10,(late-.8)/.07))}
     // The arms as the feet come down, from straight down: -10 to 32 degrees in seven good jumps, the hands within
     // 12 cm of the toes, and 55 in a jump of 249 cm whose arms stay in front (2026-12-26). The swing has to end in
     // front of the feet (blog.naver.com/dreamsa00/221265654550, read on 2026-12-26). How far they came down does

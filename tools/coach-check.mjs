@@ -57,11 +57,13 @@ function kit(m){ // the good movement, with the angles a fault is described in
 const later=(m,k,fn,by)=>k.each((f,t)=>[0,1].forEach(s=>{const w=fn(t);if(w)k.swing(f,s,w*(k.at(by,Math.min(t-m.dt,Math.max(t,m.la)))[s]-k.at(by,t)[s]))}));
 // [name, what the coach must say (id/why, any one of them; :mid for a little, :bad for plainly; ! must not be said), the fault]
 const LJ=[
- ['팔을 조금만 휘두름','front/low power/weak !together/armsUp !together/armsLate',(m,k)=>k.each((f,t,i)=>[0,1].forEach(s=>k.swing(f,s,-.65*k.armRel[i][s])))],
+ ['팔을 조금만 휘두름','front/low power/weak !beat/late !together/armsUp !together/armsLate',(m,k)=>k.each((f,t,i)=>[0,1].forEach(s=>k.swing(f,s,-.65*k.armRel[i][s])))],
  ['팔을 뒤로 안 뺌','back/small',(m,k)=>k.each((f,t,i)=>[0,1].forEach(s=>{const a=k.armRel[i][s];if(a<0)k.swing(f,s,-.85*a)}))],
  ['팔을 귀 옆까지 안 올림','front/low !together/armsUp !together/armsLate',(m,k)=>k.each((f,t,i)=>[0,1].forEach(s=>{const a=k.armRel[i][s];if(a>80&&t<m.to+.25)k.swing(f,s,80-a)}))],
- ['팔을 천천히 휘두름','power/weak',(m,k)=>k.each((f,t,i)=>[0,1].forEach(s=>{if(t>m.to-.5&&t<m.to+.05)k.swing(f,s,-105+270*ramp(t,m.to-.5,m.to+.03)-k.armRel[i][s])}))],
+ ['팔을 천천히 휘두름','power/weak !beat/early',(m,k)=>k.each((f,t,i)=>[0,1].forEach(s=>{if(t>m.to-.5&&t<m.to+.05)k.swing(f,s,-105+270*ramp(t,m.to-.5,m.to+.03)-k.armRel[i][s])}))],
  ['팔을 너무 일찍 침','beat/early',(m,k)=>{m.dt=-.18;later(m,k,t=>1-ramp(t,m.to,m.to+.1),k.armRel)}],
+ // the hand found somewhere else for a frame, twice (by the ear before the swing, at the hip when it is up): the same swing
+ ['팔 치는 동안 손이 한 장씩 튐','!beat/early !beat/late',(m,k)=>k.each((f,t,i)=>{for(const [at,a] of [[m.to-.38,150],[m.to-.04,0]])if(Math.abs(t-at)<.5/m.fps)[0,1].forEach(s=>k.swing(f,s,a-k.armRel[i][s]))})],
  ['팔이 다리보다 늦음','beat/late',(m,k)=>{m.dt=.2;later(m,k,t=>1-ramp(t,m.to+.1,m.to+.25),k.armRel)}],
  ['조금만 앉음','depth/shallow',(m,k)=>k.each((f,t)=>k.squat(f,1-.62*(1-ramp(t,m.to-.12,m.to-.02))))],
  ['너무 깊이 앉음','depth/deep',(m,k)=>k.each((f,t)=>k.squat(f,1+.6*(1-ramp(t,m.to-.12,m.to-.02))))],
@@ -75,6 +77,8 @@ const LJ=[
  ['바닥에 깔려서 나감','angle/low',(m,k)=>{const x0=k.at(k.fr.map(f=>f.p&&mid(f.p,23,24)),m.to)[0];let last=0;k.each((f,t)=>{if(t>m.to){if(t<m.la)last=1.1*(mid(f.p,23,24)[0]-x0)*k.dir;k.move(f,last,0)}})}],
  ['다리를 덜 펴고 뜀','push/bent',(m,k)=>k.each((f,t)=>{const c=ramp(t,m.to-.16,m.to-.1)*(1-ramp(t,m.to+.12,m.to+.2));if(c)both(f,a=>{const d=[0,1].map(s=>{const H=[...a[23+s]],q={0:[...H],1:[...a[25+s]]};spin(q,[0,1],a[27+s],24*c*k.dir);spin(q,[0],q[1],-48*c*k.dir);a[25+s][0]=q[1][0];a[25+s][1]=q[1][1];return [q[0][0]-H[0],q[0][1]-H[1]]});for(const i of [...UP,23,24]){a[i][0]+=(d[0][0]+d[1][0])/2;a[i][1]+=(d[0][1]+d[1][1])/2}})})],
  ['다리가 뒤에 남음','legs/behind',(m,k)=>k.each((f,t)=>k.legsBack(f,48*ramp(t,m.to+.12,m.to+.28)*(1-ramp(t,m.la+.05,m.la+.25))))],
+ // the thighs come up level only as the body goes down on them: that is no bringing them forward
+ ['다리가 뒤에 남았다가 닿으면서 앉음','legs/behind',(m,k)=>k.each((f,t)=>k.legsBack(f,48*ramp(t,m.to+.12,m.to+.28)*(1-ramp(t,m.la-.02,m.la+.03))))],
  ['팔이 먼저 내려옴','together/armsFirst',(m,k)=>{m.dt=-.2;later(m,k,t=>ramp(t,m.to+.05,m.to+.2),k.armAbs)}],
  ['팔이 늦게 내려옴','together/armsLate together/armsUp',(m,k)=>{m.dt=.17;later(m,k,t=>ramp(t,m.to+.05,m.to+.2),k.armAbs)}],
  ['접을 때 팔이 위에 남음','together/armsUp',(m,k)=>{const a0=k.at(k.armAbs,m.to+.12);k.each((f,t,i)=>[0,1].forEach(s=>{if(t>m.to+.12)k.swing(f,s,(a0[s]-k.armAbs[i][s])*.85)}))}],
@@ -157,6 +161,11 @@ async function run(file,cases){
     if(m.ev==='lj')for(const [n,yaw,roll,near] of CAM){const r=await go(seen(m,yaw,roll)),no=r.err||r.coach.some(c=>c.st==='bad'||c.st!=='good'&&SLANT.includes(c.id))||near&&!r.coach.some(c=>c.id==='center');if(no)bad++;
       out.push(`${no?'틀림':'맞음'}  좋은 동작, ${n} 카메라 → ${say(r)}${r.err||r.coach.some(c=>c.id==='center')?'':' (중심은 말하지 않음)'}`)}
     for(const [n,f] of NOT[m.ev]){const r=await go(f(m)),no=!/찾지 못했어요/.test(r.err||'');if(no)bad++;out.push(`${no?'틀림':'맞음'}  ${n} → ${say(r)}`)}
+    // one picture round take-off or landing is lost: the coach says the same about everything
+    if(m.ev==='lj'){const was=Object.fromEntries((r0.coach||[]).map(c=>[c.id,c.st==='good'])),near=t=>m.fr.reduce((b,f,i)=>Math.abs(f.t-t)<Math.abs(m.fr[b].t-t)?i:b,0),flip=[];
+      for(const c of ['to','la'])for(const d of [-2,-1,0,1,2]){const r=await go(m.fr.map((f,i)=>i===near(m[c])+d?{...f,p:null,w:null}:structuredClone(f)));
+        flip.push(...(r.err?[r.err]:r.coach.filter(x=>x.id in was&&was[x.id]!==(x.st==='good')).map(x=>`${c==='to'?'도약':'착지'} ${d}장: ${x.id}/${x.why||'good'}`)))}
+      if(flip.length)bad++;out.push(`${flip.length?'틀림':'맞음'}  도약과 착지 둘레의 장면이 하나씩 빠져도 → ${flip.join(', ')||'같은 말'}`)}
     // only the landing is hidden: the coach talks about the rest, and says that the landing was not seen
     if(m.ev==='lj'){const r=await go(m.fr.map(f=>Math.abs(f.t-m.la)<.12?{...f,p:null,w:null}:structuredClone(f))),of=r.err?[]:r.coach.filter(c=>['legs','together','fold','reach','hand'].includes(c.id)),no=r.err||of.length||!r.coach.length||!/착지하는 순간이/.test(r.missed)||r.coach.some(c=>c.st==='bad');if(no)bad++;
       out.push(`${no?'틀림':'맞음'}  착지만 가려짐 → ${say(r)}${of.length?` (못 본 착지를 말함: ${of.map(c=>c.id).join(' ')})`:''}`)}}
