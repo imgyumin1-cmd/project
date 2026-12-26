@@ -1,9 +1,9 @@
 // Checks what a participant's browser sends after an analysis, against a stand-in for the store (the real
 // one is never reached): the joint numbers go first and the clip of the whole analyzed span after them, the
 // numbers still go when no clip can be made, a send that fails waits on the device and goes on the next
-// visit, leaving the opt-in deletes what was waiting, and a visitor who joined under the old terms (movement
-// only) still sends the movement only. The clip has every frame of the video at its own time and nothing else
-// from the file (sound, place, phone). A visitor who closes the page right after the result, or opens another
+// visit, leaving the opt-in or deleting the analysis from the library deletes what was waiting and cuts off
+// what was on its way, and a visitor who joined under the old terms (movement only) still sends the movement only. The clip has every frame of the video at
+// its own time and nothing else from the file (sound, place, phone). A visitor who closes the page right after the result, or opens another
 // video, does not take the clip along: it is made on the next visit from the library, unless the visitor left
 // the opt-in or deleted that analysis meanwhile. Without the quick clip maker (lib/clip-worker.js) the
 // recorder does it, also in a browser that, like iPhone Safari, loads no picture for a video off the page.
@@ -36,14 +36,17 @@ const SLOW='delete window.VideoEncoder;';
 const queue=p=>p.evaluate(()=>new Promise(res=>{const q=indexedDB.open('pec-out',1);q.onupgradeneeded=()=>q.result.createObjectStore('q',{keyPath:'key'});
   q.onsuccess=()=>{const db=q.result,r=db.transaction('q','readonly').objectStore('q').getAll();r.onsuccess=()=>{res(r.result.map(x=>({kind:x.kind,n:x.n,blob:!!x.blob})));db.close()}};q.onerror=()=>res(null)}));
 const sentCodes=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('pec.sent')||'[]'));
-// one context = one device; mode: 'ok' answers like the store, 'down' as if there were no signal
+// one context = one device; mode: 'ok' answers like the store, 'down' as if there were no signal, 'held' as if
+// the line were so slow that nothing arrives while the visitor watches
 // quick: false holds the clip maker back for ever, as if the clip took longer than the visitor stays
 async function device(saved,init){
   const ctx=await b.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
-  const S={posts:[],mode:'ok',quick:true,ctx};
+  const S={posts:[],mode:'ok',quick:true,ctx,held:[],cut:0};
+  ctx.on('requestfailed',r=>{if(/script\.google/.test(r.url())&&/ABORTED/.test(r.failure()?.errorText||''))S.cut++});
   await ctx.route(/clip-worker\.js/,r=>S.quick?r.continue():null);
   await ctx.route(/script\.google(usercontent)?\.com/,r=>{
     if(S.mode==='down')return r.abort('internetdisconnected');
+    if(S.mode==='held'){S.held.push(r);return}
     const q=JSON.parse(r.request().postData()||'{}');S.posts.push(q);
     r.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'application/json'},body:JSON.stringify({ok:true,id:q.id})});
   });
@@ -186,6 +189,24 @@ await check('참여를 그만두면 → 기다리던 것도 지우고 보내지 
   await p.close();S.mode='ok';p=await open(S);await p.waitForTimeout(7000);
   if(S.posts.length)miss.push(`그만뒀는데 ${S.posts.length}개를 보냈어요`);
   await S.ctx.close();
+});
+await check('보내는 도중에 참여를 그만두거나 라이브러리에서 그 분석을 지우면 → 보내던 것을 끊고, 기기에 아무것도 남기지 않아요',async miss=>{
+  await Promise.all(['그만두기','지우기'].map(async how=>{
+    const S=await device(JOINED);S.mode='held';let p=await open(S);p.on('dialog',x=>x.accept());await analyze(p);
+    const acts=()=>S.held.map(r=>JSON.parse(r.request().postData()||'{}').action);
+    if(!await until(()=>acts().includes('clip'))){miss.push(how+': 영상을 보내기 시작하지 않았어요');await S.ctx.close();return}
+    const n=S.held.length;
+    if(how==='지우기'){await p.click('#menuBtn');await p.click('#libBtn');await p.click('[data-del]')}else{await p.click('#joinChg');await p.click('#joinNo')}
+    if(!await until(()=>S.cut>=n,3000))miss.push(`${how}: 보내던 ${n}개 가운데 ${S.cut}개만 끊었어요`);
+    // the line breaks now: what fails to go out must not come back to the device
+    for(const r of S.held)await r.abort('internetdisconnected').catch(()=>{});
+    await p.waitForTimeout(1500);const q=await queue(p);if(q?.length!==0)miss.push(`${how}: 기기에 ${q?.length}개가 남아 있어요`);
+    if(!(await sentCodes(p)).some(x=>x.code))miss.push(how+': 이미 도착했을지도 모르는데 삭제 코드를 남기지 않았어요');
+    // the next visit, taking part again under the same terms: nothing from before goes out
+    await p.evaluate(s=>localStorage.setItem('pec.share',s),JSON.stringify(JOINED));await p.close();S.mode='ok';p=await open(S);await p.waitForTimeout(7000);
+    if(S.posts.length)miss.push(`${how}: 다음에 열었더니 전의 것을 ${S.posts.length}개 보냈어요`);
+    await S.ctx.close();
+  }));
 });
 await check('예전 조건(동작 구간만)으로 참여한 사람 → 1월 19일 전까지는 동작 구간만',async miss=>{
   const S=await device({on:true,age:true,asked:true,at:Date.now()-3*DAY}),p=await open(S);const r=await analyze(p);

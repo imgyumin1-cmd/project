@@ -5,7 +5,8 @@
 // Each case takes the joints of a good movement (tests/fixtures), bends them into one fault (the arms
 // swing less, the squat stays shallow, the legs stay behind ...) and runs the page's own analysis on it.
 // The good movements are also tried with shaky joints and lost frames, as in a dark or blurred clip, and
-// people who do not jump or throw at all must be refused, not coached.
+// people who do not jump or throw at all must be refused, not coached. The good jumps are looked at from other
+// camera places too, turned and tilted: what cannot be judged from there must be left out, not blamed.
 // Exit code 1 if a fault is not named, or a good movement is told to change something.
 import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';import os from 'os';import {execFileSync} from 'child_process';
 const {chromium}=createRequire(import.meta.url)('playwright');
@@ -45,10 +46,15 @@ function kit(m){ // the good movement, with the angles a fault is described in
       const m=[(d[0][0]+d[1][0])/2,(d[0][1]+d[1][1])/2];for(const i of [...UP,23,24]){a[i][0]+=m[0];a[i][1]+=m[1]}
       // both hips move together, so each knee is set again between its hip and foot, bent as asked
       for(const s of [0,1]){const H=a[23+s],A=a[27+s],u=[H[0]-A[0],H[1]-A[1]],h=Math.tan(fl[s]/2/R)/2;a[25+s][0]=A[0]+u[0]/2+u[1]*h;a[25+s][1]=A[1]+u[1]/2-u[0]*h}}),
-    move:(f,x,y)=>{if(f.p)for(const q of f.p){q[0]+=x*dir;q[1]+=y}}};
+    move:(f,x,y)=>{if(f.p)for(const q of f.p){q[0]+=x*dir;q[1]+=y}},
+    // the centre goes to about deg over the planted toes before the feet leave, and the body flies off at about
+    // launch. (The feet do not tip along, so a little more is needed; tipping forward alone turns the launch up.)
+    centre(deg,launch){const lean=1.25*(m.lean-deg),far=Math.tan((m.launch+.7*lean)/R)/Math.tan(launch/R)-1;
+      this.each((f,t)=>this.tip(f,lean*ramp(t,m.cr-.3,m.cr-.05)*(1-ramp(t,m.to,m.to+.25))));
+      const x0=at(fr.map(f=>f.p&&mid(f.p,23,24)),m.to)[0];let last=0;this.each((f,t)=>{if(t>m.to){if(t<m.la)last=far*(mid(f.p,23,24)[0]-x0)*dir;this.move(f,last,0)}})}};
 }
 const later=(m,k,fn,by)=>k.each((f,t)=>[0,1].forEach(s=>{const w=fn(t);if(w)k.swing(f,s,w*(k.at(by,Math.min(t-m.dt,Math.max(t,m.la)))[s]-k.at(by,t)[s]))}));
-// [name, what the coach must say (id/why, any one of them), the fault]
+// [name, what the coach must say (id/why, any one of them; :mid for a little, :bad for plainly), the fault]
 const LJ=[
  ['팔을 조금만 휘두름','front/low power/weak',(m,k)=>k.each((f,t,i)=>[0,1].forEach(s=>k.swing(f,s,-.65*k.armRel[i][s])))],
  ['팔을 뒤로 안 뺌','back/small',(m,k)=>k.each((f,t,i)=>[0,1].forEach(s=>{const a=k.armRel[i][s];if(a<0)k.swing(f,s,-.85*a)}))],
@@ -60,9 +66,11 @@ const LJ=[
  ['너무 깊이 앉음','depth/deep',(m,k)=>k.each((f,t)=>k.squat(f,1+.6*(1-ramp(t,m.to-.12,m.to-.02))))],
  ['상체를 세우고 앉음','chest/up',(m,k)=>k.each((f,t)=>{const a=mid(f.p,23,24),b=mid(f.p,11,12);k.lean(f,-.85*(1-ramp(t,m.to-.1,m.to))*Math.atan2((b[0]-a[0])*k.dir,a[1]-b[1])*R)})],
  ['앉은 자리에서 멈춤','pause/stop',(m,k)=>{const i=k.fr.findIndex(f=>f.t>=m.cr-1e-3),h=k.fr[i],n=6,dt=1/m.fps;k.fr.splice(i+1,0,...Array.from({length:n},(_,q)=>({...structuredClone(h),t:h.t+(q+1)*dt})));for(let q=i+n+1;q<k.fr.length;q++)k.fr[q].t+=n*dt;m.shift=n*dt}],
- ['중심이 앞으로 쏠림','center/fwd',(m,k)=>k.each((f,t)=>k.tip(f,18*ramp(t,m.cr-.3,m.cr-.05)*(1-ramp(t,m.to,m.to+.25))))],
- ['중심이 뒤에 남음','center/behind',(m,k)=>k.each((f,t)=>k.tip(f,-27*ramp(t,m.cr-.3,m.cr-.05)*(1-ramp(t,m.to,m.to+.25))))],
- ['위로만 뜀','angle/high',(m,k)=>{const x0=k.at(k.fr.map(f=>f.p&&mid(f.p,23,24)),m.to)[0];let last=0;k.each((f,t)=>{if(t>m.to){if(t<m.la)last=-.55*(mid(f.p,23,24)[0]-x0)*k.dir;k.move(f,last,0)}})}],
+ ['중심이 앞으로 많이 쏠림','center/fwd:bad',(m,k)=>k.centre(30,19)],
+ ['중심이 조금 앞으로 쏠림','center/fwd:mid',(m,k)=>k.centre(36,23)],
+ ['중심이 조금 뒤에 남음','center/behind:mid',(m,k)=>k.centre(54,30)],
+ ['중심이 뒤에 많이 남음','center/behind:bad',(m,k)=>k.centre(60,34)],
+ ['위로만 뜀','angle/high',(m,k)=>k.centre(53,43)],
  ['바닥에 깔려서 나감','angle/low',(m,k)=>{const x0=k.at(k.fr.map(f=>f.p&&mid(f.p,23,24)),m.to)[0];let last=0;k.each((f,t)=>{if(t>m.to){if(t<m.la)last=1.1*(mid(f.p,23,24)[0]-x0)*k.dir;k.move(f,last,0)}})}],
  ['다리를 덜 펴고 뜀','push/bent',(m,k)=>k.each((f,t)=>{const c=ramp(t,m.to-.16,m.to-.1)*(1-ramp(t,m.to+.12,m.to+.2));if(c)both(f,a=>{const d=[0,1].map(s=>{const H=[...a[23+s]],q={0:[...H],1:[...a[25+s]]};spin(q,[0,1],a[27+s],24*c*k.dir);spin(q,[0],q[1],-48*c*k.dir);a[25+s][0]=q[1][0];a[25+s][1]=q[1][1];return [q[0][0]-H[0],q[0][1]-H[1]]});for(const i of [...UP,23,24]){a[i][0]+=(d[0][0]+d[1][0])/2;a[i][1]+=(d[0][1]+d[1][1])/2}})})],
  ['다리가 뒤에 남음','legs/behind',(m,k)=>k.each((f,t)=>k.legsBack(f,48*ramp(t,m.to+.12,m.to+.28)*(1-ramp(t,m.la+.05,m.la+.25))))],
@@ -90,6 +98,15 @@ const MB=[
 const rnd=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
 const shaky=(m,seed)=>{const r=rnd(seed),g=()=>Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r());
   return m.fr.map(f=>{const o=structuredClone(f);if(r()<.06){o.p=null;o.w=null;return o}if(o.p)for(const q of o.p){q[0]+=g()*.007*m.BH;q[1]+=g()*.007*m.BH}if(o.w)for(const q of o.w)for(let c=0;c<3;c++)q[c]+=g()*.012;return o})};
+// ---- the same good jump from another place: the camera turned round the athlete (yaw) and tilted (roll), three
+// body heights away with its eye at chest height ----
+const seen=(m,yaw,roll)=>{const c=Math.cos(yaw/R),s=Math.sin(yaw/R),cr=Math.cos(roll/R),sr=Math.sin(roll/R),g=m.fr.filter(f=>f.p),xs=g.map(f=>mid(f.p,23,24)[0]);
+  const x0=(Math.min(...xs)+Math.max(...xs))/2,D=3*m.BH,eye=Math.max(g[0].p[31][1],g[0].p[32][1])-.7*m.BH;
+  return m.fr.map(f=>{const o=structuredClone(f);if(!o.p||!o.w)return {...o,p:null,w:null};
+    o.p=o.p.map((q,i)=>{const X=q[0]-x0,Z=o.w[i][2]/1.72*m.BH,k=D/(D-X*s+Z*c),x=(X*c+Z*s)*k,y=(q[1]-eye)*k;return [x0+x*cr-y*sr,eye+x*sr+y*cr,q[2]]});
+    o.w=o.w.map(q=>{const x=q[0]*c+q[2]*s;return [x*cr-q[1]*sr,x*sr+q[1]*cr,-q[0]*s+q[2]*c,q[3]]});return o})};
+// what a slanted picture shows wrong; near: so little off that the centre must still be read
+const SLANT=['center','angle','depth','reach'],CAM=[['10도 돌아간',10,0,1],['반대로 10도 돌아간',-10,0,1],['20도 돌아간',20,0],['반대로 20도 돌아간',-20,0],['30도 돌아간',30,0],['반대로 30도 돌아간',-30,0],['40도 돌아간',40,0],['반대로 40도 돌아간',-40,0],['2도 기울어진',0,2,1],['반대로 2도 기울어진',0,-2,1],['4도 기울어진',0,4],['반대로 4도 기울어진',0,-4]];
 // ---- nobody jumps or throws: the coach has nothing to say ----
 // the first pose held (in the throw that is the ball already overhead), the points trembling a little
 const held=m=>{const r=rnd(7),f0=m.fr.find(x=>x.p);return m.fr.map(f=>{const o={...structuredClone(f0),t:f.t};for(const q of o.p){q[0]+=(r()-.5)*.01*m.BH;q[1]+=(r()-.5)*.01*m.BH}return o})};
@@ -118,12 +135,15 @@ async function run(file,cases){
   const seg=m.fr.filter(f=>f.p).map(f=>Math.hypot(f.p[11][0]-f.p[23][0],f.p[11][1]-f.p[23][1])+Math.hypot(f.p[23][0]-f.p[25][0],f.p[23][1]-f.p[25][1])+Math.hypot(f.p[25][0]-f.p[27][0],f.p[25][1]-f.p[27][1])).sort((a,b)=>a-b);m.BH=seg[Math.floor(seg.length*.85)]/.78;
   Object.assign(m,{to:k['도약 순간'],la:k['착지'],cr:k['가장 낮은 자세 (밀기 직전)'],rel:k['공 놓는 순간'],kn:k['준비 (가장 낮은 자세)']});
   if(m.ev==='mb'){const a=m.fr.filter(f=>f.p),i=a.findIndex(f=>f.t>=m.rel-.01);m.thr=Math.sign(a[i].p[15][0]-a[Math.max(0,i-7)].p[15][0])||1}
+  m.lean=r0.num?.look?.center?.v;m.launch=r0.num?.look?.angle?.v;
   const f1=structuredClone(m.fr);lift(f1,m.BH);const r1=await go(f1),blamed=[r0,r1].flatMap(r=>r.coach.filter(c=>c.st==='bad'));if(blamed.length)bad++;
   out.push(`\n# ${file}  (${r0.keys.map(q=>q.join(' ')).join(', ')})`,`${blamed.length?'틀림':'맞음'}  좋은 동작 그대로 → ${say(r0)}${say(r1)!==say(r0)?` (3D를 새로 세우면 ${say(r1)})`:''}`);
   if(!word){
     for(const seed of [1,2,3]){const r=await go(shaky(m,seed)),no=r.err||r.coach.some(c=>c.st==='bad');if(no)bad++;out.push(`${no?'틀림':'맞음'}  좋은 동작, 흔들리는 영상 ${seed} → ${say(r)}`)}
+    if(m.ev==='lj')for(const [n,yaw,roll,near] of CAM){const r=await go(seen(m,yaw,roll)),no=r.err||r.coach.some(c=>c.st==='bad'||c.st!=='good'&&SLANT.includes(c.id))||near&&!r.coach.some(c=>c.id==='center');if(no)bad++;
+      out.push(`${no?'틀림':'맞음'}  좋은 동작, ${n} 카메라 → ${say(r)}${r.err||r.coach.some(c=>c.id==='center')?'':' (중심은 말하지 않음)'}`)}
     for(const [n,f] of NOT[m.ev]){const r=await go(f(m)),no=!/찾지 못했어요/.test(r.err||'');if(no)bad++;out.push(`${no?'틀림':'맞음'}  ${n} → ${say(r)}`)}}
-  for(const [name,want,fault] of cases){if(!pick(name))continue;m.dt=0;m.shift=0;const q=kit(m);fault(m,q);lift(q.fr,m.BH);const r=await go(q.fr),hit=!r.err&&want.split(' ').some(w=>r.coach.some(c=>c.st!=='good'&&`${c.id}/${c.why}`===w));if(!hit)bad++;
+  for(const [name,want,fault] of cases){if(!pick(name))continue;m.dt=0;m.shift=0;const q=kit(m);fault(m,q);lift(q.fr,m.BH);const r=await go(q.fr),hit=!r.err&&want.split(' ').some(w=>r.coach.some(c=>c.st!=='good'&&[`${c.id}/${c.why}`,`${c.id}/${c.why}:${c.st}`].includes(w)));if(!hit)bad++;
     const e=r.keys&&m.ev==='lj'?[['도약 순간',m.to+m.shift],['착지',m.la+m.shift]].map(([n,t])=>Object.fromEntries(r.keys)[n]-t).filter(x=>!(Math.abs(x)<=.07)):[];
     out.push(`${hit?'맞음':'못 잡음'}  ${name} → ${say(r)}${e.length?`   (도약·착지가 ${e.map(x=>Number.isFinite(x)?x.toFixed(2)+'초':'없음').join(', ')} 옮겨짐)`:''}`)
     if(process.env.VALUES&&!r.err){const L=r.num.look||{};out.push('        '+(m.ev==='lj'?Object.entries(L).map(([k,x])=>k+' '+[x.v,x.late,x.drop,x.lean].filter(Number.isFinite).map(x=>+x.toFixed(3)).join('/')).join(', ')+`, 몸 선 ${r.num.bodyAng?.toFixed(0)}, 장면 ${r.keys.map(q=>q[1]).join(' ')}`:['knee','elbowMin','elbow','kRel','hRel','relAng','headBend','lift','step','order'].map(k=>k+' '+(typeof r.num[k]==='number'?r.num[k].toFixed(1):r.num[k])).join(', ')+`, 빠른 순간 ${['tK','tT','tE','rel'].map(k=>k+' '+(q.fr[r.num.i[k]]?.t??0).toFixed(2)).join(' ')}, 장면 ${r.keys.map(q=>q[1]).join(' ')}`))}}

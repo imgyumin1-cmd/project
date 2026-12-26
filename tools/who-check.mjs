@@ -1,6 +1,7 @@
 // Does the explanation follow who the athlete is? Record, sex and height are asked for before an analysis,
 // the words differ for girls and boys, short and tall, the record is read off the official scoring table
-// right, and sex and height never leave the device.
+// right, and sex and height never leave the device. And the cards themselves: the buttons to a scene work, the
+// centre's picture is there, no broken words.
 //   node tools/who-check.mjs            (uses tests/fixtures; needs ffmpeg and playwright with chromium)
 // Exit code 1 if something is wrong.
 import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';import os from 'os';import {execFileSync} from 'child_process';
@@ -38,7 +39,8 @@ const srv=http.createServer((q,r)=>{const f=path.join(root,q.url.split('?')[0]==
 const b=await chromium.launch(),J=x=>typeof x==='string'?JSON.parse(x):x;
 const load=f=>{const P=J(fs.readFileSync(path.join(root,'tests/fixtures',f),'utf8')),A=J(P.auto),FR=J(P.fr),vid=path.join(tmp,`${P.ev}.mp4`);
   if(!fs.existsSync(vid))execFileSync('ffmpeg',['-loglevel','error','-y','-f','lavfi','-i',`color=c=gray:s=${Math.round(A.vw/2)*2}x${Math.round(A.vh/2)*2}:r=30:d=${Math.ceil(FR.at(-1)[0]+1)}`,'-pix_fmt','yuv420p',vid]);
-  return {ev:P.ev,fps:P.fps,vid,fr:FR.map(([t,p,w,u])=>({t,...(u?{bad:1}:{}),p:p&&Array.from({length:33},(_,i)=>({x:p[3*i],y:p[3*i+1],z:0,visibility:p[3*i+2]})),w:w&&Array.from({length:33},(_,i)=>({x:w[4*i],y:w[4*i+1],z:w[4*i+2],visibility:w[4*i+3]}))}))}};
+  const ends=[FR.find(f=>f[1]),FR.findLast(f=>f[1])].map(f=>f[1][3*23]);
+  return {ev:P.ev,fps:P.fps,vid,W:A.vw,H:A.vh,dir:Math.sign(ends[1]-ends[0]),fr:FR.map(([t,p,w,u])=>({t,...(u?{bad:1}:{}),p:p&&Array.from({length:33},(_,i)=>({x:p[3*i],y:p[3*i+1],z:0,visibility:p[3*i+2]})),w:w&&Array.from({length:33},(_,i)=>({x:w[4*i],y:w[4*i+1],z:w[4*i+2],visibility:w[4*i+3]}))}))}};
 const F={lj:load('lj_302cm_side_recheck.json'),mb:load('mb_side_recheck.json')};
 const st=p=>p.textContent('#st'),val=(p,id)=>p.inputValue('#'+id);
 async function open(miss,ask){
@@ -54,7 +56,8 @@ const analyse=(p,m)=>p.evaluate(([fr,e,f])=>window.__inject(fr,e,f).then(r=>r.ke
 // type as a visitor does: the change counts when the field is left
 async function who(p,{sex,ht,rec}){if(rec!=null){await p.fill('#rec',String(rec));await p.dispatchEvent('#rec','change')}if(sex!=null)await p.selectOption('#sex',sex);if(ht!=null){await p.fill('#ht',String(ht));await p.dispatchEvent('#ht','change')}}
 const library=async p=>{await p.click('#menuBtn');await p.click('#libBtn');await p.waitForSelector('#libDlg[open]')};
-const read=p=>p.evaluate(()=>{const t=id=>document.getElementById(id).innerText.replace(/\s+/g,' ');return {hero:t('mainVal')+' '+t('mainCav'),frank:t('frankB'),fit:t('fit'),top:t('topFix'),steps:t('steps'),keys:[...document.querySelectorAll('#keys figcaption span')].map(e=>e.textContent).join(' ')}});
+const read=p=>p.evaluate(()=>{const t=id=>document.getElementById(id).innerText.replace(/\s+/g,' ');return {hero:t('mainVal')+' '+t('mainCav'),frank:t('frankB'),fit:t('fit'),top:t('topFix'),ctr:t('ctr'),steps:t('steps'),keys:[...document.querySelectorAll('#keys figcaption span')].map(e=>e.textContent).join(' ')}});
+const BROKEN=/.{0,20}(undefined|NaN|null|\$\{).{0,20}/;
 const cases={
  '기록, 성별, 키를 다 넣어야 시작해요':async miss=>{
   const p=await open(miss,true);await video(p,F.lj);
@@ -70,11 +73,36 @@ const cases={
    for(const [sex,ht,h] of [['여',152,'키가 작은 편'],['여',161,'키는 평균'],['여',171,'키가 큰 편'],['남',164,'키가 작은 편'],['남',173,'키는 평균'],['남',186,'키가 큰 편'],['-',150,'키가 작은 편']]){
     await who(p,{sex,ht,rec:m.ev==='lj'?205:9});const r=await read(p),n=`${m.ev} ${sex} ${ht}`,all=Object.values(r).join(' ');
     if(!r.fit.includes(h))miss.push(`${n}: "${h}" 설명이 없어요`);
-    if(/undefined|NaN|null/.test(all))miss.push(`${n}: 깨진 글자 ${all.match(/.{20}(undefined|NaN|null).{20}/)?.[0]}`);
+    if(BROKEN.test(all))miss.push(`${n}: 깨진 글자 ${all.match(BROKEN)[0]}`);
     if(sex==='-'?/학생은 이게 달라요/.test(r.fit)||!/남자 \d+점, 여자 \d+점/.test(r.frank):!r.fit.includes(`${sex}학생은 이게 달라요`)||r.fit.includes(`${sex==='남'?'여':'남'}학생은 이게 달라요`)||!r.frank.includes(`${sex}자 배점표`))miss.push(`${n}: 남녀 설명이 달라요 (${r.frank.slice(-80)})`);
     if(seen.has(r.fit))miss.push(`${n}: 다른 사람과 설명이 똑같아요`);seen.add(r.fit);
     // the height sets the scale, never the moments
     if(keys&&keys!==r.keys)miss.push(`${n}: 키를 바꿨더니 핵심 장면이 옮겨졌어요 ${keys} → ${r.keys}`);keys=r.keys}}
+  return p},
+ '중심 카드에 그림이 나오고, 「그 장면 보기」는 어디서 눌러도 그 장면으로 가요':async miss=>{
+  const p=await open(miss);await video(p,F.lj);await who(p,{rec:205,sex:'남',ht:173});
+  const K=Object.fromEntries(await analyse(p,F.lj)),cr=K['가장 낮은 자세 (밀기 직전)'],to=K['도약 순간'],up=(t,a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a))),pic=()=>p.evaluate(()=>{const i=document.querySelector('#ctr img');return i&&i.complete&&i.naturalWidth>300&&i.alt});
+  if(!/딱 좋은 자리에 있어요/.test(await pic()||''))miss.push('잘 뛴 동작인데 중심 그림이 없거나 말이 달라요: '+await pic());
+  // the same jump tipped over the toes before the feet leave, forward and back, with the arms left hanging, and
+  // once with nothing else wrong: then the centre comes first and its card points to that one
+  for(const [deg,word,alt,hang] of [[11,'앞으로','앞에',1],[-13,'뒤에','뒤에',1],[11,'앞으로','앞에',0]]){
+   const fr=F.lj.fr.map(f=>{if(!f.p)return f;const p=f.p.map(q=>({...q})),W=F.lj.W,H=F.lj.H,a=deg/57.2958*up(f.t,cr-.3,cr-.05)*(1-up(f.t,to,to+.25))*F.lj.dir,c=Math.cos(a),s=Math.sin(a),x0=(p[31].x+p[32].x)/2*W,y0=(p[31].y+p[32].y)/2*H;
+     if(hang)for(const i of [0,1])for(const [j,d] of [[13,.06],[15,.12],[17,.13],[19,.13],[21,.13]])Object.assign(p[j+i],{x:p[11+i].x,y:p[11+i].y+d});
+     for(const q of p.slice(0,27)){const x=q.x*W-x0,y=q.y*H-y0;q.x=(x0+x*c-y*s)/W;q.y=(y0+x*s+y*c)/H}
+     // the flight goes off to match: flatter after falling forward, steeper after hanging back
+     if(f.t>to)for(const q of p)q.x+=F.lj.dir*(deg>0?.12:-.03)*up(f.t,to,to+.55);return {...f,p}});
+   await analyse(p,{...F.lj,fr});const r=await read(p);if(BROKEN.test(Object.values(r).join(' ')))miss.push('깨진 글자 '+Object.values(r).join(' ').match(BROKEN)[0]);
+   if(!r.ctr.includes(word)||!(await pic()||'').includes(alt))miss.push(`중심을 ${word} 옮겼는데: ${r.ctr} / ${await pic()}`);
+   if(!hang&&!(/^가장 먼저 .. 점: 뛰기 직전 중심/.test(r.top)&&r.ctr.includes(r.top.slice(0,10))))miss.push(`중심만 틀렸는데: ${r.top} / ${r.ctr}`);
+   for(const card of hang?['topFix','ctr','steps']:['topFix','ctr']){const n=await p.locator(`#${card} [data-see]`).count();if(!n){miss.push(card+'에 「그 장면 보기」가 없어요');continue}
+    for(let k=0;k<n;k++){const [at,want]=await p.evaluate(([card,k])=>new Promise(r=>{const v=document.getElementById('vid'),b=document.querySelectorAll(`#${card} [data-see]`)[k];v.pause();v.addEventListener('seeked',()=>{const t=setTimeout(()=>r([v.currentTime,-1]),1500);v.addEventListener('seeked',()=>{clearTimeout(t);r([v.currentTime,+b.dataset.see])},{once:true});b.click()},{once:true});v.currentTime=.1}),[card,k]);
+     if(want<0||Math.abs(at-fr[want].t)>.05){miss.push(`${card} ${k+1}번째 단추를 눌러도 영상이 안 움직여요 (${at.toFixed(2)}초)`);break}}}
+   if(!await p.locator('#steps [data-ctr]').count())miss.push('「코치가 본 동작」의 중심에 그림으로 가는 단추가 없어요');
+   else{await p.evaluate(()=>{scrollTo(0,0);document.querySelector('#steps [data-ctr]').click()});if(!await p.waitForFunction(()=>{const r=document.getElementById('secCtr').getBoundingClientRect();return r.top>-5&&r.top<innerHeight*.5},null,{timeout:4000}).catch(()=>0))miss.push('「그림과 고치는 법 보기」를 눌러도 중심 카드로 안 가요')}}
+  // a phone held 8 degrees askew: the card says why there is nothing and how to film it. No such card for a throw
+  const {W,H}=F.lj,c=Math.cos(8/57.2958),s=Math.sin(8/57.2958),fr=F.lj.fr.map(f=>f.p?{...f,p:f.p.map(q=>{const x=(q.x-.5)*W,y=(q.y-.5)*H;return {...q,x:.5+(x*c-y*s)/W,y:.5+(x*s+y*c)/H}})}:f);
+  await analyse(p,{...F.lj,fr});const r=await read(p);if(!/정확히 볼 수 없었어요/.test(r.ctr)||!/폰을 똑바로 세우고/.test(r.ctr)||await pic()||/중심이/.test(r.steps))miss.push('기울어진 영상인데: '+r.ctr);
+  await video(p,F.mb);await analyse(p,F.mb);if(await p.isVisible('#secCtr'))miss.push('메디신볼인데 중심 카드가 나와요');
   return p},
  '바꾸면 바로 다시 말하고, 적던 것은 남아요':async miss=>{
   const p=await open(miss);await video(p,F.lj);await who(p,{rec:284,sex:'남',ht:173});await analyse(p,F.lj);

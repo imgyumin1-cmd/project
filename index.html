@@ -552,6 +552,16 @@ textarea{min-height:76px;resize:vertical}
 .st{font-size:13.5px;color:var(--mut);margin:8px 0 0;min-height:1.6em;font-weight:600}
 .note{font-size:13px;color:var(--mut);margin:10px 0 0;max-width:72ch}
 
+/* 뛰기 직전 중심: picture above the words, beside them where the card itself is wide */
+#secCtr{container-type:inline-size}
+.ctr{display:grid;gap:14px}
+.ctr figure{margin:0}
+.ctr img{width:100%;height:auto;display:block;border-radius:10px;background:#000;border:1px solid var(--line)}
+.ctr figcaption{font-size:13.5px;line-height:1.55;color:var(--mut);margin-top:8px;word-break:keep-all}
+.ctr .cq{align-self:start}
+.ctr .no{grid-column:1/-1;margin:0;font-size:14.5px;line-height:1.65;color:var(--mut);word-break:keep-all}
+@container(min-width:600px){.ctr{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px}}
+
 /* insight card */
 .topfix{padding:20px;position:relative;overflow:hidden;border-color:var(--line2)}
 .topfix::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--grad2)}
@@ -833,6 +843,10 @@ button:active:not(:disabled){transform:scale(.97)}
     </div>
     <input type="file" id="file" accept="video/*" class="hidden">
   </div>
+  <section class="card sec rs hidden o6" id="secCtr">
+   <h2>뛰기 직전 중심 <small class="h2s">발이 떨어지기 바로 전</small></h2>
+   <div class="ctr" id="ctr"></div>
+  </section>
   <section class="card sec rs o7" id="secFit">
    <h2>나에게 맞춘 설명 <small class="h2s">성별과 키에 따라 달라지는 것</small></h2>
    <div class="fit" id="fit"></div>
@@ -1041,9 +1055,9 @@ function newSession(msg){
   $('file').value='';
   for(const k of ['best','memo','from','to'])$(k).value='';
   ownWho();saveProf();
-  for(const k of ['mainVal','mainLab','mainCav','mainCnt','frankB','topFix','fit','steps','stepN','mets','keys','out','calMsg'])$(k).textContent='';
+  for(const k of ['mainVal','mainLab','mainCav','mainCnt','frankB','topFix','ctr','fit','steps','stepN','mets','keys','out','calMsg'])$(k).textContent='';
   $('out').classList.add('hidden');$('ask').classList.add('hidden');chat=[];
-  keyBlobs.forEach(k=>k.u&&URL.revokeObjectURL(k.u));keyBlobs=[];
+  keyBlobs.forEach(k=>k.u&&URL.revokeObjectURL(k.u));keyBlobs=[];if(ctrPic){URL.revokeObjectURL(ctrPic.u);ctrPic=null}
   $('pb').style.width='0%';
   st(msg||'앞에서 분석한 영상은 라이브러리에 저장돼 있어요. 새 영상을 올려 주세요.');
 }
@@ -2243,7 +2257,7 @@ function anJump(r){
 }
 // The table for teachers: measures in plain words, most with a figure to compare them with. It says where
 // the figure is from: 연구 = a paper's measured value, 학원 = entrance-exam academy model, 지도 = coaching rule
-// of thumb. It does not judge: the coach does, on the movement as a whole (until 2026-12-25 both judged, and
+// of thumb, 측정 = read off good jumps by this page. It does not judge: the coach does, on the movement as a whole (until 2026-12-25 both judged, and
 // contradicted each other on good jumps).
 // [name, value, unit, plain explanation, {txt,src} or null, phase]
 function jumpMets(r,{cr,to,la,lm,dt,back}){
@@ -2259,6 +2273,7 @@ function jumpMets(r,{cr,to,la,lm,dt,back}){
   A('도약 (밀기)','발 떨어질 때 엉덩이 펴기',n.toHip,'°','엉덩이까지 다 폈는지 봐요. 180°면 상체와 다리가 일자예요.',{txt:'160° 이상',src:'지도'});
   A('도약 (밀기)','발 떨어질 때 팔 높이',n.shA,'°','팔이 몸통에서 얼마나 올라갔는지. 180°면 팔이 귀 옆에 붙은 거예요.',{txt:'140~175° (귀 높이)',src:'학원'});
   A('도약 (밀기)','날아가는 몸 각도',n.bodyAng,'°','발이 떨어질 때 발목에서 어깨까지 이은 선이 바닥과 이루는 각도.',{txt:'약 45° (40~50°)',src:'학원'});
+  A('도약 (밀기)','뛰기 직전 중심 위치',n.look?.center?.v,'°','발끝에서 몸의 중심(무게 한가운데)까지 이은 선이 바닥과 이루는 각도. 90°면 중심이 발끝 바로 위, 작을수록 앞에 있는 거예요.',{txt:'41~47°',src:'측정'});
   A('공중','무릎 당기기 (허벅지 각도)',n.thigh,'°','공중에서 허벅지가 바닥과 이루는 각도. 0°면 허벅지가 바닥과 나란해요 (끝까지 당긴 것).',{txt:'0~12°',src:'학원'});
   A('공중','공중에 떠 있던 시간',sec(dt*1000),'초','발이 떨어져서 다시 닿을 때까지.',null);
   A('착지','발 뻗기',ok(n.reach)?n.reach*100:null,'%','착지 때 뒤꿈치가 엉덩이보다 얼마나 앞에 있는지 (다리 길이를 100%로).',{txt:'60% 이상',src:'연구'});
@@ -2300,14 +2315,24 @@ function lookJump(r,{cr,to,la,tTo,tLa,open,dir}){
   const best=(a,w,sg)=>w.reduce((b,i)=>ok(a[i])&&(b<0||sg*a[i]>sg*a[b])?i:b,-1);
   const put=(id,v,i,more)=>{if(ok(v))L[id]={v,i,...more}};
   const T=tLa-tTo,near=win(t[cr]-.05,t[cr]+.05);
+  // Is the camera square to the jump and upright? Then the floor is level in the picture: the line from the
+  // planted toes to where they come down. Seven clips read -1 to 3 degrees. The same jumps seen from other
+  // places (2026-12-26) read 3 to 7 with the camera turned by 20 degrees, 7 to 10 by 30, 2 to 6 with it tilted by 4.
+  const fp=P(S.to===31?32:31),toes=w=>[med(w.map(i=>(tp.x[i]+fp.x[i])/2)),med(w.map(i=>(tp.y[i]+fp.y[i])/2))];
+  const w0=win(tTo-.5,tTo-.08),[toeX,toeY]=toes(w0),w1=open||!(T>.2)?[]:win(tLa+.03,tLa+.25).filter(i=>good[i]);
+  const slope=r.num.slope=w1.length?(([x,y])=>Math.atan2(y-toeY,x-toeX)*R)(toes(w1)):NaN;
+  // An angle over the floor, with the slope taken out where that brings it nearer to a good jump's (a tilted
+  // camera needs it, a turned one does not, and the doubt is the athlete's); none where the slope is too big.
+  // Jumping towards the camera (a slope below nought) puts the centre 4 to 6 degrees too far behind at 30 degrees.
+  const level=(a,best,lo,hi)=>!ok(slope)?a:slope<lo||slope>hi?NaN:Math.abs(a-slope-best)<Math.abs(a-best)?a-slope:a;
   // getting ready
-  if(seen(near)){
-    const k2=med(near.map(i=>knee[i])),k3=s.knee[cr];put('depth',ok(k3)&&Math.abs(k2-k3)<40?(k2+k3)/2:k2,cr);
-    // the weight over the feet at the bottom, against where it was while standing (that takes out a
-    // camera that is not level), in foot lengths
-    const st=win(t[0],t[cr]-.2).filter(i=>good[i]&&knee[i]>150&&i&&i<n-1&&Math.abs(cx[i+1]-cx[i-1])<.3*(t[i+1]-t[i-1]));
-    if(st.length>=3){const foot=Math.max(.08,Math.min(.16,med(st.map(i=>tp.x[i]-he.x[i]))));put('center',(med(near.map(i=>cx[i]-tp.x[i]))-med(st.map(i=>cx[i]-tp.x[i])))/foot,cr)}
-  }
+  if(seen(near)){const k2=med(near.map(i=>knee[i])),k3=s.knee[cr];put('depth',ok(k3)&&Math.abs(k2-k3)<40?(k2+k3)/2:k2,cr)}
+  // Just before the feet leave: how far the body's centre has gone ahead of the toes, as the angle of the line
+  // from the planted toes to it (90: straight above them, less: further ahead). i: the last frame on the ground
+  {let i=to-1;while(i>0&&i>to-4&&!good[i])i--;
+   if(seen(w0)&&seen(win(tTo-.07,tTo+.07))&&good[i]){
+    const k=to-1,u=Math.max(0,Math.min(1,(tTo-t[k])/((t[to]-t[k])||1))),at=a=>a[k]+(a[to]-a[k])*u;
+    put('center',level(Math.atan2(at(cy)-toeY,at(cx)-toeX)*R,44,-5,6),i,{dir,floor:-toeY*B})}}
   {const w=win(tTo-.65,tTo-.12);if(seen(w)){const i=best(hipA,w,-1);put('chest',hipA[i],i)}
    const c=win(tTo-1.2,tTo-.1).filter(i=>i&&i<n-1&&knee[i]<125);let p=0,pi=-1,lo=1e9;
    for(const i of c){const dt=t[i+1]-t[i-1],v=Math.hypot(cx[i+1]-cx[i-1],cy[i+1]-cy[i-1])/dt;if(v<.35){p+=dt/2;if(v<lo){lo=v;pi=i}}}
@@ -2326,7 +2351,7 @@ function lookJump(r,{cr,to,la,tTo,tLa,open,dir}){
   // the way the body flies off: its weight follows a thrown ball's path
   {const w=win(tTo,tLa).filter(i=>good[i]),G=9.81/(sc.hCm/100);if(w.length>=5&&seen(win(tTo,tLa))){
     let N=0,sx=0,sy=0,sxx=0,sxy=0;for(const i of w){const x=t[i]-tTo,y=cy[i]+G/2*x*x;N++;sx+=x;sy+=y;sxx+=x*x;sxy+=x*y}
-    const vy=(N*sxy-sx*sy)/((N*sxx-sx*sx)||1),a=w[0],b=w[w.length-1];put('angle',Math.atan2(vy,(cx[b]-cx[a])/(t[b]-t[a]))*R,Math.min(la-1,to+Math.round(.1*fps)))}}
+    const vy=(N*sxy-sx*sy)/((N*sxx-sx*sx)||1),a=w[0],b=w[w.length-1];put('angle',level(Math.atan2(vy,(cx[b]-cx[a])/(t[b]-t[a]))*R,26.5,-4,4),Math.min(la-1,to+Math.round(.1*fps)))}}
   // in the air: how far the thighs come up, and when the heels pass under the body
   {const w=win(tTo+.1,tLa+.02);if(seen(w)){
     const th=t.map((_,i)=>Math.atan2(hip.y[i]-kn.y[i],kn.x[i]-hip.x[i])*R),i=best(th,w,-1);let p=1.2;
@@ -3077,6 +3102,39 @@ async function grabKeys(){
     const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));
     keyBlobs.push({n:k.n,i:k.i,b,u:URL.createObjectURL(b)});
   }
+  await grabCentre();
+}
+// 뛰기 직전 중심: the last frame with the toes on the floor, close up, with the body's centre, a line straight
+// down from it, and the stretch of floor it should come down on. The stretch is measured from that line, not
+// from the toes of this one frame, so the picture never says anything else than the coach does (who reads the
+// moment between two frames and levels a tilted camera).
+let ctrPic=null;
+async function grabCentre(){
+  if(ctrPic)URL.revokeObjectURL(ctrPic.u);ctrPic=null;const d=data,L=d.num?.look?.center,c=(d.coach||[]).find(x=>x.id==='center'),p=L&&d.fr[L.i]?.p;if(!c||!p)return;
+  const VW=v.videoWidth,VH=v.videoHeight,G=L.floor,D=L.dir,[X,Y]=bodyCentre(p,VW,VH),h=G-Y;if(!(h>0))return;
+  const cot=a=>1/Math.tan(a*Math.PI/180),x=q=>X+D*h*(q-cot(L.v)),q0=Math.min(0,cot(L.v)-.25),q1=Math.max(1.95,cot(L.v)+.3),za=cot(CTR[4]),zb=cot(CTR[1]);
+  // the picture: the whole body and the stretch of floor, at most square and at least 4:3
+  const xs=[...p.map(o=>o.x*VW),x(q0),x(q1)],ys=p.map(o=>o.y*VH),B=d.sc.bodyPx,bar=.085*B,m=.07*B;
+  const C=CROP||{x:0,y:0,w:VW,h:VH};
+  let x0=Math.min(...xs)-m,x1=Math.max(...xs)+m,y0=Math.min(...ys)-1.6*m,y1=G+.04*B+bar+m;y1=Math.max(Math.min(y1,C.y+C.h),y1-.8*m);
+  {const w=x1-x0,H=y1-y0;if(H>w){x0-=(H-w)/2;x1+=(H-w)/2}else if(H<w*.75)y0=y1-w*.75}
+  const k=Math.min(3,900/(x1-x0)),cv=document.createElement('canvas'),g=cv.getContext('2d');cv.width=Math.round((x1-x0)*k);cv.height=Math.round((y1-y0)*k);
+  await seek(d.fr[L.i].t);
+  g.fillStyle='#16171B';g.fillRect(0,0,cv.width,cv.height);g.translate(-x0*k,-y0*k);
+  {g.save();g.beginPath();g.rect(C.x*k,C.y*k,C.w*k,C.h*k);g.clip();g.drawImage(v,0,0,VW*k,VH*k);g.restore()}
+  drawPose(p,null,g,VW*k,VH*k,{x:x0*k,y:y0*k,w:cv.width,h:cv.height});g.setTransform(1,0,0,1,0,0);
+  const PX=a=>(a-x0)*k,PY=a=>(a-y0)*k,u=cv.width/900,col={good:'#3DDC84',ok:'#3DDC84',mid:'#FFB020',bad:'#FF6B85'}[c.lv];
+  const font=s=>{g.font=`800 ${s*u}px "Pretendard Variable",Pretendard,sans-serif`},line=(a,b,c1,d1)=>{g.beginPath();g.moveTo(a,b);g.lineTo(c1,d1);g.stroke()};
+  // the stretch of floor: behind, right, ahead
+  const by=PY(G+.04*B),bh=bar*k,seg=(a,b,f,t,ink)=>{const l=Math.min(PX(x(a)),PX(x(b))),w=Math.abs(PX(x(b))-PX(x(a)));g.fillStyle=f;g.fillRect(l,by,w,bh);font(30);g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';if(g.measureText(t).width<w-6*u)g.fillText(t,l+w/2,by+bh/2+1*u)};
+  g.fillStyle='rgba(13,14,16,.8)';g.fillRect(Math.min(PX(x(q0)),PX(x(q1)))-4*u,by-4*u,Math.abs(PX(x(q1))-PX(x(q0)))+8*u,bh+8*u);
+  seg(q0,za,'#4A4E59','뒤','#F4F5F7');seg(za,zb,'#3DDC84','딱 좋음','#0D0E10');seg(zb,q1,'#4A4E59','앞','#F4F5F7');
+  // straight down from the centre
+  const px=PX(X),py=PY(Y);g.lineCap='butt';g.setLineDash([16*u,11*u]);g.strokeStyle='rgba(0,0,0,.65)';g.lineWidth=10*u;line(px,py,px,by-20*u);g.strokeStyle='#fff';g.lineWidth=5*u;line(px,py,px,by-20*u);g.setLineDash([]);
+  g.beginPath();g.moveTo(px-19*u,by-26*u);g.lineTo(px+19*u,by-26*u);g.lineTo(px,by+5*u);g.closePath();g.fillStyle=col;g.strokeStyle='#0D0E10';g.lineWidth=5*u;g.lineJoin='round';g.stroke();g.fill();
+  g.beginPath();g.arc(px,py,19*u,0,7);g.fillStyle='#0D0E10';g.fill();g.beginPath();g.arc(px,py,15*u,0,7);g.fillStyle='#fff';g.fill();g.beginPath();g.arc(px,py,9*u,0,7);g.fillStyle=col;g.fill();
+  {font(32);g.textBaseline='middle';const t='중심',w=g.measureText(t).width+22*u,lx=D>0?px+34*u:px-34*u-w;g.fillStyle='rgba(13,14,16,.85)';g.fillRect(lx,py-24*u,w,48*u);g.fillStyle='#fff';g.textAlign='left';g.fillText(t,lx+11*u,py+1*u)}
+  const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.86));if(b&&data===d)ctrPic={u:URL.createObjectURL(b),w:cv.width,h:cv.height};
 }
 // the main number counts up from zero (skipped when motion is reduced)
 function showResults(again){
@@ -3085,7 +3143,7 @@ function showResults(again){
   // the coach's words come first; the measures stay folded away
   {const rv=recVal();d.rec=Number.isFinite(rv)?{v:rv,u:REC[d.ev][0]}:d.rec||null;d.who=whoVal()}
   drawCoach();
-  const SRCL={연구:'논문 기준',학원:'학원 모범 동작',지도:'코치 기준',규정:'실기 규정'};
+  const SRCL={연구:'논문 기준',학원:'학원 모범 동작',지도:'코치 기준',규정:'실기 규정',측정:'잘 뛴 7번을 잰 값'};
   let lastPh=null;
   $('mets').innerHTML=(d.mets.some(m=>m[4])?'<p class="howto">각도 읽는 법: 180°는 쭉 편 일자, 90°는 ㄱ자 직각이에요. 숫자가 작을수록 많이 접힌 거예요.</p>':'')+d.mets.map(([k,val,u,nt,id,ph])=>{
     const head=ph&&ph!==lastPh?`<div class="ph">${esc(ph)}</div>`:'';lastPh=ph||lastPh;
@@ -3112,7 +3170,7 @@ function showResults(again){
 // Where to send (config.js clipUrl): the owner's Apps Script web app, which keeps what visitors choose to
 // send in a private Google Drive folder and deletes it after a year (tools/apps-script/Code.gs).
 const CFG=window.PEC_CFG||{},CLIP_URL=CFG.clipUrl||'';
-const FB_VER='2026-12-26.1';
+const FB_VER='2026-12-26.2';
 let fbFix={},fbAsked={},anaId=null,clipSent=null,sendKey=null;
 const fbReady=()=>!!CLIP_URL;
 function fbOn(){return fbReady()||location.hash==='#debug'}
@@ -3258,7 +3316,7 @@ function joinAsk(mode='run'){
   return new Promise(res=>D.addEventListener('close',()=>res(mode==='run'?!!D.returnValue:D.returnValue),{once:true}));
 }
 // leaving the opt-in also deletes whatever was still waiting here to be sent
-function joinSet(on,age){store.set('pec.share',{on,age,asked:true,at:Date.now(),v:JOIN_V});if(!on)outClear();joinShow()}
+function joinSet(on,age){store.set('pec.share',{on,age,asked:true,at:Date.now(),v:JOIN_V});if(!on)outLeave();joinShow()}
 // answers given before the date was kept: the 7 days start now
 {const sh=store.get('pec.share',{});if(sh.asked&&!sh.at)store.set('pec.share',{...sh,at:Date.now()})}
 $('joinYes').addEventListener('click',()=>{
@@ -3281,8 +3339,8 @@ function keepKey(k,what,ev=data?.ev,name=String(curFile?.name||'').slice(0,40)){
   if(!e){e={id:k.id,code:k.code,ev,at:Date.now(),name};sent.unshift(e)}
   e[what]=1;store.set('pec.sent',sent.slice(0,200));
 }
-async function storePost(q){
-  const r=await fetch(CLIP_URL,{method:'POST',body:JSON.stringify(q)});const j=await r.json().catch(()=>({}));
+async function storePost(q,signal){
+  const r=await fetch(CLIP_URL,{method:'POST',body:JSON.stringify(q),signal});const j=await r.json().catch(()=>({}));
   if(!j.ok)throw new Error(j.err||('http '+r.status));return j;
 }
 const blobB64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=no;r.readAsDataURL(b)});
@@ -3370,37 +3428,47 @@ const OUT_KEEP=7*864e5,outLive=new Set();let outDBp=null,outBusy=false,outAgain=
 function outDB(){return outDBp||(outDBp=new Promise((res,rej)=>{const q=indexedDB.open('pec-out',1);q.onupgradeneeded=()=>q.result.createObjectStore('q',{keyPath:'key'});q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}))}
 function outDo(mode,f){return outDB().then(db=>new Promise((res,rej)=>{const t=db.transaction('q',mode),r=f(t.objectStore('q'));t.oncomplete=()=>res(r.result);t.onerror=t.onabort=()=>rej(t.error)})).catch(e=>{console.log('out',e?.message);return null})}
 const outPut=it=>outDo('readwrite',s=>s.put(it)),outDel=key=>outDo('readwrite',s=>s.delete(key)),outClear=()=>outDo('readwrite',s=>s.clear());
-const outItem=(k,kind,q,blob,ev,name)=>({key:k.id+'.'+kind,at:Date.now(),n:0,next:0,kind,k:{id:k.id,code:k.code,h:k.h},ev,name,q,blob});
+// Leaving the opt-in deletes what waits and cuts off what is on its way; deleting an analysis from the library
+// (lib) does that for this analysis.
+const outCut=new Map(),outLeave=()=>{for(const c of outCut.values())c.abort();return outClear()};
+const outForget=async lib=>{for(const it of (await outDo('readonly',s=>s.getAll()))||[])if((it.lib||it.mk?.lib)===lib){outCut.get(it.key)?.abort();await outDel(it.key)}};
+const outItem=(k,kind,q,blob,ev,name,lib)=>({key:k.id+'.'+kind,at:Date.now(),n:0,next:0,kind,k:{id:k.id,code:k.code,h:k.h},ev,name,lib,q,blob});
 // 'ok', 'keep' (try again on the next visit or analysis), 'busy' (the store took all it takes today: in 3
 // hours) or 'drop'
-async function outSend(it){
+async function outSend(it,stop){
   if(!joined())return 'drop';
-  try{await storePost(it.blob?{...it.q,b64:await blobB64(it.blob)}:it.q);keepKey(it.k,it.kind==='clip'?'clip':'doc',it.ev,it.name);return 'ok'}
-  catch(e){console.log('share',e?.message);return e?.message==='busy'?'busy':e instanceof TypeError||/^(error|http)/.test(e?.message||'')?'keep':'drop'}
+  const q=it.blob?{...it.q,b64:await blobB64(it.blob)}:it.q,code=()=>keepKey(it.k,it.kind==='clip'?'clip':'doc',it.ev,it.name);if(stop.aborted)return 'drop';
+  try{await storePost(q,stop);code();return 'ok'}
+  // cut off on the way it may have arrived all the same, so its deletion code is kept
+  catch(e){console.log('share',e?.message);if(stop.aborted){code();return 'drop'}
+    return e?.message==='busy'?'busy':e instanceof TypeError||/^(error|http)/.test(e?.message||'')?'keep':'drop'}
 }
 async function outTry(it){
-  outLive.add(it.key);
-  try{const r=await outSend(it);
-    if(r==='keep'||r==='busy')await outPut({...it,n:it.n+1,next:r==='busy'?Date.now()+3*36e5:0});else await outDel(it.key);
+  const cut=new AbortController(),stop=cut.signal;outCut.set(it.key,cut);outLive.add(it.key);
+  try{const r=await outSend(it,stop);
+    // whoever has left meanwhile leaves nothing behind
+    if((r==='keep'||r==='busy')&&joined()&&!stop.aborted)await outPut({...it,n:it.n+1,next:r==='busy'?Date.now()+3*36e5:0});else await outDel(it.key);
     // a phone cuts the line when the visitor looks at another app: a few more tries in this visit
     if(r==='keep'&&outAgain<3)setTimeout(outFlush,20000*++outAgain);
     return r}
-  finally{outLive.delete(it.key)}
+  finally{outLive.delete(it.key);outCut.delete(it.key)}
 }
 // kept here first, so it survives the page being closed while it goes
 async function outGo(it){outLive.add(it.key);await outPut(it);return outTry(it)}
 // items past 7 days or 10 tries are deleted even while nothing may be sent (asked again under new terms,
-// not answered yet)
+// not answered yet), and everything of somebody who does not take part
 async function outFlush(){
-  if(outBusy||!shareV()||(location.hash==='#debug'&&!window.__shareTest))return;outBusy=true;
+  if(outBusy||(location.hash==='#debug'&&!window.__shareTest))return;
+  if(!shareV()){if(store.get('pec.share',{}).at)await outClear();return}
+  outBusy=true;
   try{for(const it of ((await outDo('readonly',s=>s.getAll()))||[]).sort((a,b)=>a.at-b.at)){
     if(Date.now()-it.at>OUT_KEEP||it.n>=10){await outDel(it.key);continue}
     if(!joined()||!fbReady()||outLive.has(it.key)||it.next>Date.now())continue;
+    // deleted while the ones before it went out
+    if(!await outDo('readonly',s=>s.getKey(it.key)))continue;
     if(it.kind==='todo'){if(!clipTried.has(it.key))clipLater(it)}else await outTry(it);
   }}finally{outBusy=false}
 }
-// an analysis deleted from the library: its clip is not made any more
-const outForget=async lib=>{for(const it of (await outDo('readonly',s=>s.getAll()))||[])if(it.mk?.lib===lib)await outDel(it.key)};
 addEventListener('online',()=>outFlush());setTimeout(()=>outFlush(),5000);
 // clip: a clip of this analysis was sent or is on its way (whether it came: clips/<ref>.* in the store)
 const clipCan=()=>!!(curFile&&((window.Worker&&window.VideoEncoder)||(window.MediaRecorder&&HTMLCanvasElement.prototype.captureStream)));
@@ -3427,7 +3495,7 @@ async function shareClip(){
   if(!joined()||!fbReady()||!data||clipSent===anaId||!clipCan())return;
   const id=clipSent=anaId,w=shareV(),file=curFile,ev=data.ev,vw=v.videoWidth,vh=v.videoHeight;
   const mk={lib:curLib,ver:FB_VER,C:CROP||{x:0,y:0,w:vw,h:vh},fps:VFPS,vw,vh,rg:w===1?[clipRange(1)]:[clipRange(w),clipRange(1)]};
-  const it={...outItem(await anaKey(),'todo',null,null,ev,String(file.name||'').slice(0,40)),mk};if(it.k.id!==id)return;
+  const it={...outItem(await anaKey(),'todo',null,null,ev,String(file.name||'').slice(0,40),mk.lib),mk};if(it.k.id!==id)return;
   outLive.add(it.key);it.kept=await outPut(it)!=null;return clipLater(it,file);
 }
 // one at a time, and one that could not be made waits for the next visit
@@ -3459,7 +3527,7 @@ async function clipDo(it,file){
   }
   const {k,ev}=it,q={action:'clip',id,h:k.h,ev,mime:c.mime,t0:+c.t0.toFixed(3),t1:+c.t1.toFixed(3),vw:o.vw,vh:o.vh,cw:c.cw,ch:c.ch,crop:c.crop,ver,agree:true,age14:true};
   // the finished clip takes the place of the to-do, and its 7 days
-  const ci={...outItem(k,'clip',q,c.blob,ev,it.name),at:it.at};outLive.add(ci.key);
+  const ci={...outItem(k,'clip',q,c.blob,ev,it.name,lib),at:it.at};outLive.add(ci.key);
   await outDo('readwrite',s=>{s.delete(it.key);return s.put(ci)});
   const r=await outTry(ci);
   if(r==='ok'){shareNote(id,'clip');sendNote('분석 개선용 영상을 보냈어요. 고마워요!',4000)}
@@ -3470,9 +3538,9 @@ async function clipDo(it,file){
 async function autoShare(){
   if(!joined()||!fbReady())return;
   if(location.hash==='#debug'&&!window.__shareTest)return;
-  const id=anaId,k=await anaKey(),P=fbPayload();P.fix={keys:{},val:null,memo:''};
+  const id=anaId,lib=curLib,k=await anaKey(),P=fbPayload();P.fix={keys:{},val:null,memo:''};
   let q=null;try{q=docReq(P,'auto',k)}catch(e){console.log('share',e.message)}
-  const doc=q&&outGo(outItem(k,'auto',q,null,P.ev,String(curFile?.name||'').slice(0,40)));
+  const doc=q&&outGo(outItem(k,'auto',q,null,P.ev,String(curFile?.name||'').slice(0,40),lib));
   shareClip();if(await doc==='ok')shareNote(id,'doc');
   outFlush();
 }
@@ -3613,7 +3681,7 @@ $('newBtn2').addEventListener('click',()=>$('newBtn').click());
 $('wipeBtn').addEventListener('click',async()=>{
   if(busyRun){st('분석이 끝난 뒤에 눌러 주세요.');return}
   if(!confirm('라이브러리의 저장된 분석, 기록, 설정을 모두 지우고 처음 상태로 돌려요. 되돌릴 수 없어요. (분석 개선용으로 보낸 자료를 지울 때 쓰는 삭제 코드는 남겨 둬요.) 계속할까요?'))return;
-  try{(await libDB()).close()}catch{}libDBp=null;try{(await outDB()).close()}catch{}outDBp=null;
+  await outLeave();try{(await libDB()).close()}catch{}libDBp=null;try{(await outDB()).close()}catch{}outDBp=null;
   let sentCodes=null;try{sentCodes=localStorage.getItem('pec.sent')}catch{}
   try{localStorage.clear()}catch{}try{sessionStorage.clear()}catch{}
   try{if(sentCodes)localStorage.setItem('pec.sent',sentCodes)}catch{}
@@ -3650,9 +3718,6 @@ if(location.hash==='#debug')window.__inject=async(fr,e,f)=>{v.pause();SPAN=null;
 // SAY: [what the coach sees when it has to change, when it is short, how to do it]. Plain about what is
 // wrong and what it costs, never about the person.
 const SAY={lj:{
- center:{n:'중심',ph:'앉기',w:62,good:'무게가 발 앞쪽에 잘 실려 있어요.',
-  fwd:['중심이 앞으로 너무 쏠려요. 바닥을 미는 게 아니라 넘어지면서 뛰고 있어요.','중심이 앞으로 쏠려요. 바닥을 다 밀기 전에 몸이 먼저 나가요.','엉덩이를 뒤로 보내면서 앉고, 발바닥 앞쪽 전체로 바닥을 눌러요. 발끝으로만 버티지 않아요.'],
-  behind:['중심이 뒤꿈치에 남아 있어요. 위로만 뜨고 앞으로 못 나가요.','중심이 뒤에 남아요. 앞으로 나갈 힘이 위로 새요.','앉으면서 무게를 발 앞쪽으로 옮겨요. 뒤꿈치가 살짝 가벼워지는 느낌이면 좋아요.']},
  depth:{n:'앉는 깊이',ph:'앉기',w:56,good:'너무 깊지도 얕지도 않게 앉았어요.',
   shallow:['너무 조금 앉았어요. 다리를 거의 편 채로 뛰어서 미는 힘을 못 써요.','덜 앉았어요. 쓸 수 있는 다리 힘을 남기고 뛰어요.','엉덩이가 무릎 높이에 가까워질 때까지 앉았다가, 내려가자마자 바로 튀어 올라와요.'],
   deep:['너무 깊이 앉았어요. 올라오는 데 힘을 다 써요.','깊이 앉았어요. 올라오는 게 느려서 반동이 죽어요.','지금보다 주먹 하나만큼 덜 앉고 빠르게 튀어 올라와요.']},
@@ -3669,8 +3734,14 @@ const SAY={lj:{
  beat:{n:'팔과 다리 박자',ph:'팔 스윙',w:52,good:'팔을 치는 순간과 다리를 미는 순간이 잘 맞아요.',
   early:['팔을 너무 일찍 쳐요. 다리를 밀 때는 팔이 이미 끝나 있어요.','팔이 다리보다 빨라요. 두 힘이 따로 놀아요.','팔을 조금 기다렸다가, 무릎을 펴는 순간에 같이 쳐올려요.'],
   late:['팔이 다리보다 늦어요. 발이 떨어진 뒤에야 팔이 올라가요.','팔이 다리보다 늦어요. 두 힘이 따로 놀아요.','엉덩이가 올라오기 시작할 때 팔도 같이 출발해요.']},
+ // how: what academy coaches say (hips back instead of the upper body down, heels not up early, about two thirds
+ // of the weight on the front of the feet, the whole body sent forward before the feet leave)
+ center:{n:'뛰기 직전 중심',ph:'도약',w:62,good:'발이 떨어지기 직전에 몸의 중심이 딱 좋은 자리에 있어요. 미는 힘이 그대로 앞으로 가요.',
+  fwd:['뛰기 직전에 중심이 앞으로 너무 쏠려요. 바닥을 미는 게 아니라 넘어지면서 나가요.','뛰기 직전에 중심이 조금 앞으로 쏠려요. 바닥을 끝까지 밀기 전에 몸이 먼저 나가요.','앉을 때 엉덩이를 뒤로 보내고, 뒤꿈치가 너무 일찍 들리지 않게 해요. 발바닥 앞쪽 전체로 바닥을 끝까지 민 다음에 나가요.'],
+  behind:['뛰기 직전에 중심이 뒤에 남아 있어요. 위로만 뜨고 앞으로 못 나가요.','뛰기 직전에 중심이 조금 뒤에 남아요. 앞으로 나갈 힘이 위로 새요.','앉을 때부터 무게를 발 앞쪽에 실어요. 뒤꿈치가 살짝 가벼워지면, 팔을 앞으로 치면서 몸 전체를 앞으로 보내고 밀어요.'],
+  near:{fwd:'기준은 넘었지만 중심이 조금 앞쪽이에요. 더 앞으로 가면 넘어지듯이 뛰게 돼요.',behind:'기준은 넘었지만 중심이 조금 뒤쪽이에요. 더 뒤에 남으면 위로만 떠요.'}},
  angle:{n:'도약 각도',ph:'도약',w:60,good:'너무 높지도 낮지도 않게 앞으로 잘 뛰어나갔어요.',
-  high:['너무 높이 떠요. 위로 쓴 힘만큼 앞으로 못 나가요.','높이 뜨는 편이에요. 앞으로 나갈 힘이 위로 새고 있어요.','몸을 앞으로 더 기울인 다음에 밀어요. 천장이 아니라 앞쪽 위를 보고 뛰어요.'],
+  high:['너무 높이 떠요. 위로 쓴 힘만큼 앞으로 못 나가요.','높이 뜨는 편이에요. 앞으로 나갈 힘이 위로 새고 있어요.','바닥을 아래로 누르지 말고 뒤로 밀어요. 천장이 아니라 앞쪽 위를 보고 뛰어요.'],
   low:['너무 낮게 나가요. 바닥에 깔려서 다리를 가져올 틈이 없어요.','낮게 나가요. 다리를 가져올 시간이 모자라요.','가슴과 시선을 들고, 팔을 앞쪽 위로 쳐올리면서 떠올라요.']},
  push:{n:'끝까지 밀기',ph:'도약',w:53,good:'무릎과 엉덩이를 끝까지 펴면서 밀었어요.',
   bent:['다리가 덜 펴진 채로 발이 떨어져요. 마지막에 미는 힘을 통째로 버려요.','끝까지 안 밀었어요. 다리가 다 펴지기 전에 발이 떨어져요.','발끝이 떨어질 때까지 바닥을 쭉 밀어서 몸을 한 줄로 만들어요.']},
@@ -3726,7 +3797,7 @@ const WORKOUT={lj:{},mb:{}};
 // is left out where there is nothing sound to say.
 const FIT={lj:{
  'center.fwd':{큰:'키가 크면 무게 중심이 높아서, 앞으로 쏠리면 버티기 더 어려워요. 앉을 때 엉덩이를 더 뒤로 보내요.'},
- 'center.behind':{큰:'다리가 길면 앉을 때 엉덩이가 뒤로 많이 빠져서, 무게도 뒤에 남기 쉬워요. 엉덩이를 뺀 만큼 가슴을 앞으로 내밀어요.'},
+ 'center.behind':{작:'키가 작을수록 더 앞에서 떠나는 한 뼘이 커요. 뛰기 직전에 몸 전체를 앞으로 더 보내요.',큰:'다리가 길면 앉을 때 엉덩이가 뒤로 많이 빠져서, 무게도 뒤에 남기 쉬워요. 엉덩이를 뺀 만큼 가슴을 앞으로 내밀어요.'},
  'depth.shallow':{여:'앉을 때 무릎이 안쪽으로 모이기 쉬워요. 무릎이 발끝 쪽을 보게 하면 더 단단하게 앉을 수 있어요.',남:'허벅지 뒤가 뻣뻣한 편이라 무릎만 굽히기 쉬워요. 엉덩이부터 뒤로 빼면 더 앉을 수 있어요.',
   작:'깊이보다 빠르기가 먼저예요. 조금만 더 앉고, 내려가자마자 바로 튀어 올라와요.',큰:'다리가 길면 깊이 앉으려다 뒤로 무너지기 쉬워요. 무릎보다 엉덩이를 뒤로 빼서 앉아요.'},
  'depth.deep':{여:'몸무게에 비해 미는 힘이 작은 편이라, 깊이 앉을수록 올라오는 데 힘을 더 뺏겨요. 덜 앉고 빠르게 뛰어요.',
@@ -3841,19 +3912,30 @@ const ST_W={good:'좋아요',ok:'무난해요',mid:'부족해요',bad:'꼭 고�
 // Each measure runs along a line: plainly wrong, short, over the line, nothing left to gain, over the line,
 // short, plainly wrong: [bad0, good0, best0, best1, good1, bad1]. `far` says how much of the way from the
 // best stretch to the line a passing one has used up: from .45 on it passes with nothing to spare (ok).
+// the centre just before take-off, see coachJudge: too far ahead below the first, too far behind above the last
+const CTR=[34,38,41,47,50,55];
 function coachJudge(d){
   const n=d.num||{},ok=Number.isFinite,out=[],I=n.i||{},O=Infinity;
   const add=(id,st,why,i,far=0,say)=>out.push({id,st,why,i,far:Math.max(0,Math.min(1,far)),say});
   const band=(id,x,i,[a0,g0,b0,b1,g1,a1],below,above)=>{if(ok(x))add(id,x<a0||x>a1?'bad':x<g0||x>g1?'mid':'good',x<b0?below:x>b1?above:null,i,x<b0?(b0-x)/(b0-g0):x>b1?(x-b1)/(g1-b1):0)};
   if(d.ev==='lj'){
     const L=n.look||{},g=(id,...a)=>{if(L[id])band(id,L[id].v,L[id].i,...a)};
-    // The weight is read twice: how far it has moved over the toes at the bottom, and how much the body
-    // lies down when the feet leave. One frame moves either of them a lot, so a fault needs both.
-    {const c=L.center?.v,b=n.bodyAng,i=L.center?.i;if(ok(c)&&ok(b)){
-      if(c>2&&b<36)add('center',c>2.2&&b<34?'bad':'mid','fwd',i);
-      else if(c<.5&&b>55)add('center',c<.35&&b>58?'bad':'mid','behind',i);
-      else if(c>=.4&&c<=2.2&&b>=34&&b<=57)add('center','good',null,i)}}
-    g('depth',[66,78,82,95,100,112],'deep','shallow');
+    // The body's centre as the feet leave. Seven good jumps of 2.3 to 3 m read 42 to 46 degrees, and 41 to 48
+    // seen with the camera up to 20 degrees off the side (2026-12-26). In Wakai & Linthorne 2005 (Hum Mov Sci
+    // 24:81) the best launch, 19 to 27 degrees, goes with about 45 to 55, and men who went up more left with it
+    // further back (53 to 60). Too far ahead costs as well: the more athletes led with it, the shorter they
+    // jumped (Scherrer, Barker & Harry 2022, Int J Strength Cond), and academy coaches see a hurried jump with
+    // the heels up early and no push (blog.naver.com/for10sports/223086604041, cafe.daum.net/elmasa/IVXp/24,
+    // all read on 2026-12-26). The lean and the launch go together: the good jumps flew off 14 to 22 degrees
+    // flatter than they leaned, and a push along the line from the feet to the centre can only give 4 to 42.
+    // Outside of that one of the two was misread, and neither is said.
+    const gap=L.center?.v-L.angle?.v,odd=gap<4||gap>42;
+    if(!odd)g('center',CTR,'fwd','behind');
+    // A floor that slopes by more than 6 degrees in the picture: the camera is 25 degrees or more off the side.
+    // Good jumps then looked too deep or too shallow in the crouch, and short of reach at landing (14 of 25 views
+    // of the seven, 2026-12-26), so neither is judged.
+    const skew=Math.abs(n.slope)>6;
+    if(!skew)g('depth',[66,78,82,95,100,112],'deep','shallow');
     g('chest',[-O,-O,-O,50,65,85],null,'up');
     g('pause',[-O,-O,-O,.034,.04,.1],null,'stop');
     g('back',[-O,-O,-O,-95,-85,-60],null,'small');
@@ -3862,7 +3944,7 @@ function coachJudge(d){
     g('beat',[-.33,-.28,-.21,-.1,-.07,-.02],'early','late');
     // Best at 19 to 27 degrees in Wakai & Linthorne 2005 (Hum Mov Sci 24:81), who found athletes prefer to go
     // higher than that; the 302 cm jump went off at 29.
-    g('angle',[16,21,23,30,33,38],'low','high');
+    if(!odd)g('angle',[16,21,23,30,33,38],'low','high');
     // the knee is drawn up to 15 degrees too bent where the leg is a blur: seen side by side, a jump read at
     // 156 is stretched just as far as one read at 173
     g('push',[142,150,165,O,O,O],'bent');
@@ -3872,7 +3954,7 @@ function coachJudge(d){
     if(L.fold){const {v,lean,i}=L.fold;add('fold',v>40||lean<72?'bad':v>20||lean<90?'mid':'good','open',i,Math.max((v-12)/8,(96-lean)/6))}
     // from the body's weight to the heels, in body heights. Active young men who jumped 2.1 to 2.3 m landed
     // with .09 to .14 of theirs (Wakai & Linthorne 2005, table 2)
-    g('reach',[.1,.145,.175,O,O,O],'under');
+    if(!skew)g('reach',[.1,.145,.175,O,O,O],'under');
     if(ok(n.lossCm)&&n.lossCm>=10)add('hand','bad','touch',n.lossI);
   }
   if(d.ev==='mb'){
@@ -3902,7 +3984,7 @@ function coachJudge(d){
   }
   const S=SAY[d.ev];
   return out.map(o=>{const x=S[o.id],t=o.why&&x[o.why],g=o.st==='good',lv=g&&t&&o.far>=.45?'ok':o.st;
-    return {...o,lv,n:x.n,ph:x.ph,w:x.w*(o.st==='bad'?1:.4),say:lv==='ok'?'기준은 넘었지만 여유가 없어요.':g?o.say||x.good:t[o.st==='bad'?0:1]||t[0],how:t?t[2]:'',ex:(!g&&WORKOUT[d.ev]?.[o.id]?.[o.why])||[]}})
+    return {...o,lv,n:x.n,ph:x.ph,w:x.w*(o.st==='bad'?1:.4),say:lv==='ok'?x.near?.[o.why]||'기준은 넘었지만 여유가 없어요.':g?o.say||x.good:t[o.st==='bad'?0:1]||t[0],how:t?t[2]:'',ex:(!g&&WORKOUT[d.ev]?.[o.id]?.[o.why])||[]}})
     .sort((a,b)=>Object.keys(S).indexOf(a.id)-Object.keys(S).indexOf(b.id));
 }
 const PHASES={lj:['앉기','팔 스윙','도약','공중','착지'],mb:['준비','던지기','놓기','발']};
@@ -3924,8 +4006,10 @@ function coachSum(d){
 }
 function seekTo(i){if(!data||!(i>=0))return;v.pause();v.currentTime=data.fr[i].t;$('stage').scrollIntoView({block:'center',behavior:'smooth'})}
 const seeBtn=i=>i>=0&&data.fr[i]?`<button type="button" class="btn2" data-see="${i}">그 장면 보기</button>`:'';
+const TOP_W={bad:'가장 먼저 고칠 점',mid:'가장 먼저 채울 점',good:'그나마 아쉬운 것'};
 const chip=(lv,t='')=>`<span class="cs ${lv}">${t}${ST_W[lv]}</span>`;
 const meList=(d,x)=>{const m=meFor(d,x);return m.length?`<ul class="me">${m.map(([w,t])=>`<li><b>${w}</b>${esc(t)}</li>`).join('')}</ul>`:''};
+const howOf=(d,x)=>`<p class="w">${esc(x.how)}</p>${meList(d,x)}${x.ex.length?`<p class="x">추천 운동: ${x.ex.map(esc).join(', ')}</p>`:''}`;
 const goBtn=(id,t)=>`<button type="button" class="btn2" data-go="${id}">${t}</button>`;
 function drawCoach(){
   const d=data,c=d.coach||[],sum=coachSum(d),fix=coachFix(c);
@@ -3935,11 +4019,20 @@ function drawCoach(){
   $('pgPill').textContent='분석 완료';$('pgPill').classList.add('ok');
   drawFrank(d);
   const tf=$('topFix'),f=fix[0]||(seenOk(d)?coachPolish(c):null);tf.classList.toggle('hidden',!f);
-  tf.innerHTML=f?`<div class="lab">${{bad:'가장 먼저 고칠 점',mid:'가장 먼저 채울 점',good:'그나마 아쉬운 것'}[f.st]}: ${esc(f.n)}</div><p class="cw">${esc(f.how)}</p>${meList(d,f)}${seeBtn(f.i)}${fix[1]?`<p class="cn">한 번에 하나만 고쳐요. 이게 되면 다음은 「${esc(fix[1].n)}」 차례예요.</p>`:''}`:'';
+  tf.innerHTML=f?`<div class="lab">${TOP_W[f.st]}: ${esc(f.n)}</div><p class="cw">${esc(f.how)}</p>${meList(d,f)}${seeBtn(f.i)}${fix[1]?`<p class="cn">한 번에 하나만 고쳐요. 이게 되면 다음은 「${esc(fix[1].n)}」 차례예요.</p>`:''}`:'';
   drawFit(d,fix);
+  drawCentre(d,f);
   $('steps').innerHTML=PHASES[d.ev].map(p=>[p,c.filter(x=>x.ph===p)]).filter(q=>q[1].length).map(([p,xs],k)=>`<div class="stp"><h3><i>${k+1}</i>${esc(p)}</h3>${coachFix(xs).map(x=>
-    `<div class="cq ${x.st}"><div class="h"><b>${esc(x.n)}</b>${chip(x.lv)}</div><p class="s">${esc(x.say)}</p><p class="w">${esc(x.how)}</p>${meList(d,x)}${x.ex.length?`<p class="x">추천 운동: ${x.ex.map(esc).join(', ')}</p>`:''}${seeBtn(x.i)}</div>`).join('')}${xs.some(x=>x.st==='good')?`<ul class="okl">${xs.filter(x=>x.st==='good').map(x=>`<li${x.lv==='ok'?' class="ok"':''}><b>${esc(x.n)}</b>${esc(x.say)}${x.lv==='ok'?`<span>${esc(x.how)}</span>`:''}</li>`).join('')}</ul>`:''}</div>`).join('');
+    `<div class="cq ${x.st}"><div class="h"><b>${esc(x.n)}</b>${chip(x.lv)}</div><p class="s">${esc(x.say)}</p>${x.id==='center'&&ctrPic?'<button type="button" class="btn2" data-ctr>그림과 고치는 법 보기</button>':howOf(d,x)+seeBtn(x.i)}</div>`).join('')}${xs.some(x=>x.st==='good')?`<ul class="okl">${xs.filter(x=>x.st==='good').map(x=>`<li${x.lv==='ok'?' class="ok"':''}><b>${esc(x.n)}</b>${esc(x.say)}${x.lv==='ok'?`<span>${esc(x.how)}</span>`:''}</li>`).join('')}</ul>`:''}</div>`).join('');
   $('stepN').textContent=coachMissed(d);$('stepN').classList.toggle('hidden',!$('stepN').textContent);
+}
+// 뛰기 직전 중심: its own card with the picture, whatever the verdict; where the centre could not be measured it says
+// why. top: the finding on the card for the first thing to work on, which already says how to do it
+function drawCentre(d,top){
+  const lj=d.ev==='lj'&&d.coach?.length>0,x=lj&&d.coach.find(c=>c.id==='center'),on=lj&&!!(!x||ctrPic);$('secCtr').classList.toggle('hidden',!on);if(!on){$('ctr').innerHTML='';return}
+  if(!x){$('ctr').innerHTML=`<p class="no">이번 영상에서는 발이 떨어지기 직전의 중심을 정확히 볼 수 없었어요. ${refilm(d)}</p>`;return}
+  $('ctr').innerHTML=`<figure><img src="${ctrPic.u}" width="${ctrPic.w}" height="${ctrPic.h}" alt="발이 바닥에서 떨어지기 직전 장면. 몸의 중심에서 바닥으로 내린 선이 ${x.st!=='good'?x.why==='fwd'?'딱 좋은 자리보다 앞에':'딱 좋은 자리보다 뒤에':'딱 좋은 자리에'} 있어요."><figcaption>동그라미가 몸의 중심(무게 한가운데)이에요. 점선이 초록 칸 안으로 내려오면 딱 좋아요.</figcaption></figure>
+<div class="cq ${x.st}"><div class="h"><b>내 중심</b>${chip(x.lv)}</div><p class="s">${esc(x.say)}</p>${x.st==='good'&&x.lv!=='ok'?'':x===top?`<p class="x">어떻게 하는지는 「${TOP_W[x.st]}」에 있어요.</p>`:howOf(d,x)}${seeBtn(x.i)}</div>`;
 }
 // 냉정하게 보면: where the record stands on the official table, and whether posture or strength is missing
 function drawFrank(d){
@@ -3974,15 +4067,15 @@ function drawFit(d,fix){
   $('fit').innerHTML=col.map(x=>`<div>${x}</div>`).join('');$('fit').classList.toggle('two',col.length>1);$('fitN').classList.toggle('hidden',!F[w.sex]&&!F[g]);
 }
 // what the coach could not see in this clip, and how to film it next time
+const refilm=d=>`${d.num?.tiny?'선수가 화면에 작게 나왔어요. 더 가까이에서':d.num?.turned>.2||Math.abs(d.num?.slope)>4?'비스듬하거나 기울어지게 찍혔어요. 폰을 똑바로 세우고 바로 옆에서':'바로 옆에서'}, 손끝부터 발끝까지 다 나오게 찍으면 볼 수 있어요.`;
 function coachMissed(d){
   const S=SAY[d.ev],no=Object.keys(S).filter(k=>k!=='hand'&&!(d.coach||[]).some(x=>x.id===k)),land=no.filter(k=>['공중','착지'].includes(S[k].ph));
   const out=[];let rest=no;
   if(d.num?.open&&land.length){out.push('영상이 착지하기 전에 끝나서 착지 동작은 못 봤어요. 착지까지 나오게 찍어 주세요.');rest=no.filter(k=>!land.includes(k))}
-  if(rest.length)out.push(`잘 안 보여서 말하지 않은 것: ${rest.map(k=>S[k].n).join(', ')}. ${d.num?.tiny?'선수가 화면에 작게 나왔어요. 더 가까이에서':d.num?.turned>.2?'비스듬히 찍혔어요. 바로 옆에서':'바로 옆에서'}, 손끝부터 발끝까지 다 나오게 찍으면 볼 수 있어요.`);
+  if(rest.length)out.push(`잘 안 보여서 말하지 않은 것: ${rest.map(k=>S[k].n).join(', ')}. ${refilm(d)}`);
   return out.join(' ');
 }
-$('res').addEventListener('click',e=>{const b=e.target.closest('[data-see]');if(b)seekTo(+b.dataset.see)});
-$('topFix').addEventListener('click',e=>{const b=e.target.closest('[data-see]');if(b)seekTo(+b.dataset.see)});
+$('top').addEventListener('click',e=>{const b=e.target.closest('[data-see]');if(b)seekTo(+b.dataset.see);if(e.target.closest('[data-ctr]'))$('secCtr').scrollIntoView({block:'start',behavior:'smooth'})});
 $('fit').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){$(b.dataset.go).focus();$(b.dataset.go).scrollIntoView({block:'center',behavior:'smooth'})}});
 $('secNum').addEventListener('toggle',()=>{if($('secNum').open&&data)drawChart()});
 
