@@ -7,7 +7,8 @@
 // The good movements are also tried with shaky joints and lost frames, as in a dark or blurred clip, and
 // people who do not jump or throw at all must be refused, not coached. The good jumps are looked at from other
 // camera places too, turned and tilted: what cannot be judged from there must be left out, not blamed.
-// Exit code 1 if a fault is not named, or a good movement is told to change something.
+// '!x' in a case: x must not be said there. Exit code 1 if a fault is not named, or a good movement is told to
+// change something.
 import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';import os from 'os';import {execFileSync} from 'child_process';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const root=path.resolve(path.dirname(new URL(import.meta.url).pathname),'..'),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'coach-'));
@@ -83,7 +84,11 @@ const LJ=[
  ['몸은 접었는데 상체가 높음','fold/high:mid !fold/open',(m,k)=>{const up=f=>{const a=mid(f.p,23,24),b=mid(f.p,11,12);return Math.atan2((b[0]-a[0])*k.dir,a[1]-b[1])*R},a=Math.max(...k.fr.filter(f=>f.p&&f.t>m.la-.08&&f.t<m.la+.09).map(up))-82;
    k.each((f,t)=>{const q=a*ramp(t,m.to+.15,m.to+.35);k.lean(f,-q);both(f,p=>[0,1].forEach(s=>spin(p,[25+s],p[23+s],-q*k.dir)))})}],
  ['발이 몸 밑에 떨어짐','reach/under',(m,k)=>k.each((f,t)=>k.legsBack(f,30*ramp(t,m.la-.2,m.la-.08)))],
+ ['착지하고 뒤로 주저앉음','hand/touch',(m,k)=>k.each((f,t)=>{const c=ramp(t,m.la+.08,m.la+.2);if(!c)return;const h=mid(f.p,29,30),a=mid(f.p,23,24),dx=(h[0]-.28*m.BH*k.dir-a[0])*c,dy=(h[1]-.04*m.BH-a[1])*c;for(const i of [...UP,23,24]){f.p[i][0]+=dx;f.p[i][1]+=dy}})],
  ['착지 후 손을 뒤로 짚음','hand/touch',(m,k)=>k.each((f,t)=>{if(t<m.la+.12)return;const h=mid(f.p,29,30);for(const s of [0,1])for(const i of [15,17,19,21])f.p[i+s]=[h[0]-.3*m.BH*k.dir,h[1],.9]})],
+ // no touch: hands out of the picture, which the model puts down by the feet but hardly believes in, and hands that swing past the feet
+ ['착지 후 화면 밖으로 나간 손','!hand/touch',(m,k)=>k.each((f,t)=>{if(t<m.la+.05)return;const h=mid(f.p,29,30);for(const s of [0,1])for(const i of [15,17,19,21])f.p[i+s]=[h[0]-.2*m.BH*k.dir,h[1],.1]})],
+ ['착지 후 발 옆을 스쳐 가는 손','!hand/touch',(m,k)=>k.each((f,t)=>{const c=ramp(t,m.la+.05,m.la+.3);if(!c||c===1)return;const h=mid(f.p,29,30);for(const s of [0,1])for(const i of [15,17,19,21])f.p[i+s]=[h[0]+(.3-.6*c)*m.BH*k.dir,h[1],.9]})],
 ];
 const MB=[
  ['다리를 안 씀','legs/still',(m,k)=>k.each(f=>k.squat(f,.12))],
@@ -149,7 +154,7 @@ async function run(file,cases){
     for(const [n,f] of NOT[m.ev]){const r=await go(f(m)),no=!/찾지 못했어요/.test(r.err||'');if(no)bad++;out.push(`${no?'틀림':'맞음'}  ${n} → ${say(r)}`)}}
   for(const [name,want,fault] of cases){if(!pick(name))continue;m.dt=0;m.shift=0;const q=kit(m);fault(m,q);lift(q.fr,m.BH);const r=await go(q.fr),W=want.split(' '),said=w=>r.coach.some(c=>c.st!=='good'&&[`${c.id}/${c.why}`,`${c.id}/${c.why}:${c.st}`].includes(w)),
       // seen and measured, so the page must not say it was hard to see
-      blur=!r.err&&r.num.look?.together&&/말하지 않은 것:[^.]*팔과 다리 같이 접기/.test(r.missed),hit=!r.err&&!blur&&W.some(w=>w[0]!=='!'&&said(w))&&!W.some(w=>w[0]==='!'&&said(w.slice(1)));if(!hit)bad++;
+      blur=!r.err&&r.num.look?.together&&/말하지 않은 것:[^.]*팔과 다리 같이 접기/.test(r.missed),hit=!r.err&&!blur&&(W.every(w=>w[0]==='!')||W.some(w=>w[0]!=='!'&&said(w)))&&!W.some(w=>w[0]==='!'&&said(w.slice(1)));if(!hit)bad++;
     const e=r.keys&&m.ev==='lj'?[['도약 순간',m.to+m.shift],['착지',m.la+m.shift]].map(([n,t])=>Object.fromEntries(r.keys)[n]-t).filter(x=>!(Math.abs(x)<=.07)):[];
     out.push(`${hit?'맞음':'못 잡음'}  ${name} → ${say(r)}${blur?' (팔은 봤는데 안 보인다고 함)':''}${e.length?`   (도약·착지가 ${e.map(x=>Number.isFinite(x)?x.toFixed(2)+'초':'없음').join(', ')} 옮겨짐)`:''}`)
     if(process.env.VALUES&&!r.err){const L=r.num.look||{};out.push('        '+(m.ev==='lj'?Object.entries(L).map(([k,x])=>k+' '+[x.v,x.late,x.drop,x.low,x.lean].filter(Number.isFinite).map(x=>+x.toFixed(3)).join('/')).join(', ')+`, 몸 선 ${r.num.bodyAng?.toFixed(0)}, 장면 ${r.keys.map(q=>q[1]).join(' ')}`:['knee','elbowMin','elbow','kRel','hRel','relAng','headBend','lift','step','order'].map(k=>k+' '+(typeof r.num[k]==='number'?r.num[k].toFixed(1):r.num[k])).join(', ')+`, 빠른 순간 ${['tK','tT','tE','rel'].map(k=>k+' '+(q.fr[r.num.i[k]]?.t??0).toFixed(2)).join(' ')}, 장면 ${r.keys.map(q=>q[1]).join(' ')}`))}}

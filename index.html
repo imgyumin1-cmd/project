@@ -1362,13 +1362,21 @@ function sizeRatio(fr){
   return fr.map(f=>f.p?torsoPx(f)/ref:NaN);
 }
 const sizeOk=r=>r>.4&&r<1.6;
+// The last frame of that stretch: after it the body has the wrong size for good, or for longer than .35 s,
+// or nobody is found any more. A few frames in the blur of the flight in which the jumper is lost, or drawn
+// far too small, say nothing: the landing comes after them. tools/refine-check.mjs tests this.
 function stableEnd(fr,run=3){
   const r=sizeRatio(fr);if(!r)return fr.length-1;
-  let bad=0;
-  for(let i=0;i<fr.length;i++){
-    if(!sizeOk(r[i])){if(++bad>=run){if(location.hash==='#debug')console.log('PHASES stableEnd cut',fr[i].t.toFixed(2));return Math.max(0,i-run)}}else bad=0;
+  let bad=0,good=0,end=-1;
+  for(let i=0;i<fr.length&&end<0;i++){
+    if(!fr[i].p)continue;
+    if(!sizeOk(r[i]))bad++;
+    else if(bad>=run&&fr[i].t-fr[good].t>.35)end=good;
+    else{bad=0;good=i}
   }
-  return fr.length-1;
+  if(end<0)end=fr.length-1-good>=run?good:fr.length-1;
+  if(end<fr.length-1&&location.hash==='#debug')console.log('PHASES stableEnd cut',fr[end+1].t.toFixed(2));
+  return end;
 }
 // not: stretches already looked at, for the next best one
 function actionWindow(fr,t0,t1,not){
@@ -1515,10 +1523,12 @@ async function seekCollect(t0,t1,target,tStart){
    - cut out around the athlete at the video's full resolution, so the model sees them big;
    - where that answer is doubtful (bones too long or short, upside down, a jump from the frame
      before), looked at again a little wider and turned: the model knows upright bodies best, and a
-     flat body turned upright is found where the plain picture fails.
+     flat body turned upright is found where the plain picture fails;
+   - in a long jump, once more where there is still no answer worth having: much wider, in a mirror,
+     stood upright (see "Third look").
    Of all these, the run that moves the way a body can wins (steadyPick): joints move little from one
    frame to the next, hips and shoulders keep their speed. A frame with no answer that fits is left
-   out and filled in half-way between its neighbours, marked unsure. */
+   out; up to .2 s of them are filled in between their neighbours, marked unsure. */
 let poseImg=null,poseImgP=null,modelBuf=null;
 const rc=document.createElement('canvas'),rcx=rc.getContext('2d');rc.width=rc.height=512;
 function imgModel(){
@@ -1535,16 +1545,17 @@ function imgModel(){
   return poseImgP;
 }
 // the S x S square around (cx, cy) in video pixels, turned by deg, at 512 px; the answers come back
-// in the whole picture's coordinates (and the 3D skeleton turned back the same way)
-function cropDetect(L,cx,cy,S,deg){
-  const CP=rc.width,k=CP/S,th=deg*Math.PI/180,co=Math.cos(th),si=Math.sin(th),W=v.videoWidth,H=v.videoHeight;
+// in the whole picture's coordinates (and the 3D skeleton turned back the same way). mir -1: shown in a
+// mirror, where the left arm looks like a right one
+function cropDetect(L,cx,cy,S,deg,mir=1){
+  const CP=rc.width,k=CP/S,th=deg*Math.PI/180,co=Math.cos(th),si=Math.sin(th),W=v.videoWidth,H=v.videoHeight,side=a=>mir<0?swapLR(a):a;
   rcx.setTransform(1,0,0,1,0,0);rcx.fillStyle='#000';rcx.fillRect(0,0,CP,CP);
-  rcx.setTransform(co*k,si*k,-si*k,co*k,CP/2,CP/2);rcx.drawImage(v,-cx,-cy);rcx.setTransform(1,0,0,1,0,0);
+  rcx.setTransform(mir*co*k,si*k,-mir*si*k,co*k,CP/2,CP/2);rcx.drawImage(v,-cx,-cy);rcx.setTransform(1,0,0,1,0,0);
   let r;try{r=L.detect(rc)}catch(e){console.warn(e);return []}
   return (r.landmarks||[]).map((lm,ci)=>{
-    const p=lm.map(q=>{const dx=(q.x*CP-CP/2)/k,dy=(q.y*CP-CP/2)/k;return {x:(cx+co*dx+si*dy)/W,y:(cy-si*dx+co*dy)/H,z:q.z*S/W,visibility:q.visibility}});
+    const p=lm.map(q=>{const dx=mir*(q.x*CP-CP/2)/k,dy=(q.y*CP-CP/2)/k;return {x:(cx+co*dx+si*dy)/W,y:(cy-si*dx+co*dy)/H,z:q.z*S/W,visibility:q.visibility}});
     const wl=r.worldLandmarks?.[ci];
-    return {p,w:wl?wl.map(q=>({x:co*q.x+si*q.y,y:-si*q.x+co*q.y,z:q.z,visibility:q.visibility})):null,src:String(deg)};
+    return {p:side(p),w:wl?side(wl.map(q=>({x:co*mir*q.x+si*q.y,y:-si*mir*q.x+co*q.y,z:q.z,visibility:q.visibility}))):null,src:deg+(mir<0?'m':'')};
   });
 }
 const RJ=[0,11,12,13,14,15,16,23,24,25,26,27,28,31,32];
@@ -1557,14 +1568,28 @@ function dropBlips(idx,pick,D,dn){
   for(let k=1,a=idx[0];k<idx.length-1;k++){const i=idx[k],c=idx[k+1];
     if(D(pick[a],pick[i])/dn(a,i)>.3&&D(pick[i],pick[c])/dn(i,c)>.3&&D(pick[a],pick[c])/dn(a,c)<.15)pick[i]=null;else a=i}
 }
+// Long jump: which way it goes (1 right, -1 left, 0 no jump seen). The hips' biggest move within half a
+// second, if it is .6 of the body's size or more.
+function jumpWay(cx,t,body){
+  let far=.6*body,go=0;
+  for(let i=0;i<cx.length;i++)for(let j=i+1;j<cx.length&&t[j]-t[i]<=.5;j++){const d=cx[j]-cx[i];if(Math.abs(d)>far){far=Math.abs(d);go=Math.sign(d)}}
+  return go;
+}
+// 0 to 1: how surely such a body was read the wrong way round, the feet for the head. It happens when a
+// stretched body has the head hidden between the arms. In a long jump the trunk stands or leans forward,
+// down to level, and after the landing sits back a little at most. lean: degrees from upright, + to the right.
+const wrongWay=(lean,go)=>go?Math.max(0,Math.min(1,(-go*lean-45)/25)):0;
+// Nor do the feet shoot back against the jump, as they seem to when the legs are drawn on the arms for a
+// frame. a, b: how far along the jump they were and are now, dt seconds later, in body sizes.
+const feetBack=(a,b,dt)=>10*Math.max(0,a-b-2.4*dt);
 // One answer per frame, out of several. The body moves steadily: from one frame to the next the
 // joints move little, and the hips and shoulders keep their speed. The chain of answers that does so
 // best is the athlete, even where single frames look convincing on their own (a body drawn small
 // upon the legs, say). A frame in which nothing fits is left out. Left and right are settled last:
-// the reading that makes the limbs travel least.
-function steadyPick(C,t,em,D,hs){
+// the reading that makes the limbs travel least. step: what else a step from one answer to the next costs.
+function steadyPick(C,t,em,D,hs,step){
   const id=C.map((c,i)=>c.length?i:-1).filter(i=>i>=0);
-  if(id.length<C.length){const o=new Array(C.length).fill(null);if(id.length)steadyPick(id.map(i=>C[i]),id.map(i=>t[i]),(c,i)=>em(c,id[i]),D,hs).forEach((c,k)=>o[id[k]]=c);return o}
+  if(id.length<C.length){const o=new Array(C.length).fill(null);if(id.length)steadyPick(id.map(i=>C[i]),id.map(i=>t[i]),(c,i)=>em(c,id[i]),D,hs,step).forEach((c,k)=>o[id[k]]=c);return o}
   const n=C.length,G=3,SKIP=2,FREE=.06,pick=new Array(n).fill(null),sw=C.map(cs=>cs.map(c=>({...c,p:swapLR(c.p),w:c.w&&swapLR(c.w),sw:1})));
   const e=C.map((cs,i)=>cs.map(c=>em(c,i))),h=C.map(cs=>cs.map(hs)),best=new Map(),back=new Map(),K=(i,g)=>i*4+g;
   for(let i=0;i<n;i++)for(let g=1;g<=G&&i+g<n;g++){
@@ -1581,7 +1606,7 @@ function steadyPick(C,t,em,D,hs){
           if(v<m){m=v;mb=[k,z]}
         }
       }
-      c[a*B+b]=m+w*Math.min(D(C[i][a],C[j][b]),D(C[i][a],sw[j][b]))+e[j][b]+SKIP*(g-1);bk[a*B+b]=mb;
+      c[a*B+b]=m+w*Math.min(D(C[i][a],C[j][b]),D(C[i][a],sw[j][b]))+e[j][b]+SKIP*(g-1)+(step?step(C[i][a],C[j][b],t[j]-t[i]):0);bk[a*B+b]=mb;
     }
     best.set(K(i,g),c);back.set(K(i,g),bk);
   }
@@ -1626,7 +1651,8 @@ async function refinePose(fr){
   // which way the body leans (the pictures are turned to stand it up)
   const lx=fr.map(f=>f.p?sho(f.p)[0]-hip(f.p)[0]:NaN);
   const SQ=z=>Math.min(z*body,1.3*Math.max(W,H));
-  const C=fr.map(()=>[]),T0=performance.now();let nDet=0,nMore=0;
+  const C=fr.map(()=>[]),T0=performance.now();let nDet=0,nMore=0,nThird=0;
+  const tell=(q,sub)=>{pb(PH.a+(PH.b-PH.a)*q);st(`${PH.lab}: ${sub}`);if(loadOn){$('ldT').textContent=PH.lab;$('ldS').textContent=sub}return new Promise(r=>setTimeout(r,0))};
   for(let i=0;i<n;i++){
     const f=fr[i],cs=C[i];
     await seek(f.t+.2/F);
@@ -1640,26 +1666,51 @@ async function refinePose(fr){
     if(sus){const lean=med(lx.slice(Math.max(0,i-3),i+4));
       for(const [z,deg] of [[1.5,40],[1.5,-90],[2,0]]){cs.push(...cropDetect(L,cx[i],cy[i],SQ(z),lean<0?-deg:deg));nDet++}
       nMore++}
-    if(i%3===0){const q=(i+1)/n;pb(PH.a+(PH.b-PH.a)*q);const sub=`${i+1}/${n}장 확대해서 다시 보는 중`;st(`${PH.lab}: ${sub}`);if(loadOn){$('ldT').textContent=PH.lab;$('ldS').textContent=sub}await new Promise(r=>setTimeout(r,0))}
+    if(i%3===0)await tell((i+1)/n*(ev==='lj'?.8:1),`${i+1}/${n}장 확대해서 다시 보는 중`);
   }
   const ref=usual(C.flat());
   // cost of a candidate: low confidence, off the athlete's track, standing on its head (a folded
-  // landing puts the shoulders a little below the hips, never far), limbs too short or too long
+  // landing puts the shoulders a little below the hips, never far) or read the wrong way round, limbs
+  // too short or too long
   const sz=c=>len(c)/lenRef;
   const wrong=c=>limb(c).reduce((a,l,k)=>a+BONEW[k]*l.reduce((b,x)=>b+1.6*Math.max(0,.8-x/ref[k])+1.6*Math.max(0,x/ref[k]-1.3),0),0);
   // the close-up answers are preferred where they hold together: they are sharper, and mixing them
   // with the first pass's answers (which sit a few pixels off in their own way, the feet especially)
   // would move the floor line between the standing frames and the jump
-  const em=(c,i)=>(1-vis(c))+3*Math.max(0,off(c,i)-.35)+2.5*Math.max(0,Math.min(1,(tilt(c)-115)/25))+3*Math.max(0,.6-sz(c))+2*Math.max(0,sz(c)-1.5)+(c.src==='v'?.15:0)+wrong(c);
+  const go=ev==='lj'?jumpWay(cx,fr.map(f=>f.t),body):0,leanOf=c=>{const h=hip(c.p),s=sho(c.p);return Math.atan2(s[0]-h[0],h[1]-s[1])*180/Math.PI};
+  const em=(c,i)=>(1-vis(c))+3*Math.max(0,off(c,i)-.35)+2.5*Math.max(wrongWay(leanOf(c),go),Math.min(1,(tilt(c)-115)/25))+3*Math.max(0,.6-sz(c))+2*Math.max(0,sz(c)-1.5)+(c.src==='v'?.15:0)+wrong(c);
   // cost of moving from one frame to the next: how far the joints jump, in body sizes, per 1/30 s
   const dn=(ia,ib)=>Math.sqrt(Math.max(fr[ib].t-fr[ia].t,1/240)*30);
-  const pick=steadyPick(C,fr.map(f=>f.t),(c,i)=>em(c,i),D,c=>{const h=hip(c.p),s=sho(c.p);return [h[0]/body,h[1]/body,s[0]/body,s[1]/body]});
-  {const idx=pick.map((c,i)=>c?i:-1).filter(i=>i>=0);if(idx.length<3)return fr;
-  dropBlips(idx,pick,D,dn);}
+  // An answer that costs more than 2.5 is no body: a knot of limbs, or one read the wrong way round. A
+  // frame that has no better one is left empty; the frames around it say where the body was.
+  const feet=c=>(c.p[27].x+c.p[28].x)/2*W*go/body;
+  let pick=null;
+  const choose=()=>{
+    pick=steadyPick(C.map((cs,i)=>cs.filter(c=>em(c,i)<2.5)),fr.map(f=>f.t),em,D,c=>{const h=hip(c.p),s=sho(c.p);return [h[0]/body,h[1]/body,s[0]/body,s[1]/body]},go?(a,b,dt)=>feetBack(feet(a),feet(b),dt):null);
+    const idx=pick.map((c,i)=>c?i:-1).filter(i=>i>=0);if(idx.length<3)return false;
+    dropBlips(idx,pick,D,dn);return true};
+  if(!choose())return fr;
+  // Third look, at a long jump's frames that still have no answer worth having: mostly the blur of the
+  // take-off and the flight. The frames before and after say where the body is and how it leans, so it is
+  // put in the middle, shown wider (stretched out, arms up, it is much longer than standing), in a mirror,
+  // and stood upright. Of 52 ways tried on such frames of six jumps (2026-12-26), these three between them
+  // found the body in all 49 in which any did. Without it one jump lost its take-off and half its flight.
+  if(go){
+    const fine=i=>!!pick[i]&&em(pick[i],i)<.8,good=fr.map((_,i)=>i).filter(fine),lost=fr.map((_,i)=>i).filter(i=>i>good[0]&&i<good[good.length-1]&&!fine(i));
+    for(const [k,i] of lost.entries()){
+      const a=good.filter(j=>j<i).pop(),b=good.find(j=>j>i),u=(fr[i].t-fr[a].t)/(fr[b].t-fr[a].t),ha=hip(pick[a].p),hb=hip(pick[b].p);
+      const la=leanOf(pick[a]),up=-(la+(((leanOf(pick[b])-la+540)%360+360)%360-180)*u);
+      cx[i]=ha[0]+(hb[0]-ha[0])*u;cy[i]=ha[1]+(hb[1]-ha[1])*u;
+      await seek(fr[i].t+.2/F);
+      for(const [z,deg,mir] of [[2.25,0,-1],[1.85,0,-1],[1.85,Math.round(up),1]]){C[i].push(...cropDetect(L,cx[i],cy[i],SQ(z),deg,mir));nThird++}
+      if(k%3===0)await tell(.8+.2*(k+1)/lost.length,`${k+1}/${lost.length}장 흐릿한 장면 한 번 더 보는 중`);
+    }
+    if(lost.length&&!choose())return fr;
+  }
   // bad: no candidate was believable (shrunk or low confidence); kept, but not used to pick a scene
   const out=fr.map((f,i)=>{const c=pick[i];return c?{...f,p:c.p.map(q=>({...q})),w:c.w?c.w.map(q=>({...q})):null,src:c.src+(c.sw?'s':''),bad:sz(c)<.6||vis(c)<.45||!holds(c,ref,.6,0)?1:0}:{...f,p:null,w:null,src:'-',bad:1}});
   for(let i=1;i<n-1;i++)if(!out[i].p&&out[i-1].p){let j=i;while(j<n&&!out[j].p)j++;
-    if(j<n&&j-i<=3){const a=out[i-1],b=out[j],mix=(p,q,r)=>p&&q?p.map((x,k)=>({x:x.x+(q[k].x-x.x)*r,y:x.y+(q[k].y-x.y)*r,z:x.z+(q[k].z-x.z)*r,visibility:Math.min(x.visibility??0,q[k].visibility??0)})):null;
+    if(j<n&&(j-i<=3||fr[j].t-fr[i-1].t<=.21)){const a=out[i-1],b=out[j],mix=(p,q,r)=>p&&q?p.map((x,k)=>({x:x.x+(q[k].x-x.x)*r,y:x.y+(q[k].y-x.y)*r,z:x.z+(q[k].z-x.z)*r,visibility:Math.min(x.visibility??0,q[k].visibility??0)})):null;
       for(let k=i;k<j;k++){const r=(fr[k].t-a.t)/(b.t-a.t);out[k]={...out[k],p:mix(a.p,b.p,r),w:mix(a.w,b.w,r)}}}i=j}
   // the close-up answers carry no smoothing of their own: median of three, then a 1-2-1 average
   const ok=i=>!!out[i]?.p;
@@ -1668,7 +1719,7 @@ async function refinePose(fr){
     const m=a.map((x,i)=>ok(i-1)&&ok(i)&&ok(i+1)?Math.max(Math.min(a[i-1],x),Math.min(Math.max(a[i-1],x),a[i+1])):x);
     out.forEach((f,i)=>{if(ok(i-1)&&ok(i)&&ok(i+1))f.p[j][ax]=(m[i-1]+2*m[i]+m[i+1])/4});
   }
-  if(location.hash==='#debug'){const cnt={};out.forEach(f=>cnt[f.src]=(cnt[f.src]||0)+1);console.log(`REFINE ${n} frames, ${nMore} looked at again, ${nDet} looks, ${((performance.now()-T0)/1000).toFixed(1)}s, body ${body.toFixed(0)}px`,JSON.stringify(cnt),out.map(f=>f.src==='v'?'.':f.src==='-'?'_':f.src[0]==='-'?'L':f.src[0]==='0'?'0':'R').join(''),'unsure',out.filter(f=>f.bad).length)}
+  if(location.hash==='#debug'){const cnt={};out.forEach(f=>cnt[f.src]=(cnt[f.src]||0)+1);console.log(`REFINE ${n} frames, ${nMore} looked at again, ${nDet}+${nThird} looks, ${((performance.now()-T0)/1000).toFixed(1)}s, body ${body.toFixed(0)}px`,JSON.stringify(cnt),out.map(f=>f.src==='v'?'.':f.src==='-'?'_':f.src.includes('m')?'M':f.src[0]==='-'?'L':f.src[0]==='0'?'0':'R').join(''),'unsure',out.filter(f=>f.bad).length)}
   return out;
 }
 // A phone that turns its screen off holds the page still, and an analysis or a clip on its way with it.
@@ -2005,11 +2056,21 @@ function jumpEdges(fr,W,H,B,fTo=-1,fLa=-1){
   }
   if(!E)return no('none');
   // The moment itself, between two frames. Take-off: the toes' speed passes 1.5. Landing: the heels'
-  // speed falls through half of what it was in the air, where it falls fastest, so a shaking joint
-  // moves the answer least; they slow down before they touch, 0.04 s in the jumps read frame by frame.
+  // speed falls through .42 of what it was in the air (they slow down before they touch, so half would be
+  // too early). In the nine jumps read frame by frame it was then off by .03 s at most, and a jump that
+  // goes up more than forward, with slower heels, is read at the same moment.
   const cross=(v,a,b,c,up)=>{let r=NaN;for(let k=Math.max(1,a);k<=Math.min(n-1,b);k++){const p=v[k-1],q=v[k];if(ok(p)&&ok(q)&&(up?p<c&&q>=c:p>=c&&q<c)){r=t[k-1]+(t[k]-t[k-1])*(c-p)/((q-p)||1);if(up)return r}}return r};
-  const fly=med(heel.filter((x,i)=>ok(x)&&t[i]>=t[E.la]-.25&&t[i]<=t[E.la]-.08)),a0=cross(toe,E.to-2,E.to+3,1.5,true),b0=cross(heel,E.la-4,E.la+2,Math.max(1.2,fly/2),false);
-  return {...E,dir,S:best,tTo:fTo>=0?t[fTo]:ok(a0)?a0-.01:t[E.to],tLa:fLa>=0?t[fLa]:E.open?t[E.la]:ok(b0)?b0+.04:t[E.la],cx,cy,vy};
+  const fly=med(heel.filter((x,i)=>ok(x)&&t[i]>=t[E.la]-.25&&t[i]<=t[E.la]-.08)),a0=cross(toe,E.to-2,E.to+3,1.5,true),b0=cross(heel,E.la-4,E.la+3,Math.max(1.2,.42*fly),false);
+  // The leg is at its straightest as the toes leave the floor. A blurred shoe is often drawn sliding off
+  // too soon, but the knee is seen well: the take-off is never put more than .02 s (.6 of a frame, if
+  // that is more) before the near knee stops straightening. In the nine jumps read frame by frame it was
+  // then off by .02 s at most, before by up to .07.
+  let up=ok(a0)?a0-.01:t[E.to];
+  {const [h,k,q]=vl>=vr?[23,25,27]:[24,26,28],kn=m3(gap(fr.map(f=>good(f)?ang(...[h,k,q].map(j=>({x:f.p[j].x*W,y:f.p[j].y*H}))):NaN)));
+   let i=nearI(t,up-.03);while(i+1<n&&t[i+1]<=up+.12&&kn[i+1]>kn[i])i++;
+   if(i>0&&i+1<n&&kn[i]>140&&kn[i-1]<=kn[i]&&kn[i+1]<=kn[i]){const d=kn[i-1]-2*kn[i]+kn[i+1],x=d<0?(kn[i-1]-kn[i+1])/(2*d):0;
+     up=Math.max(up,Math.min(up+.08,t[i]+x*(t[i+1]-t[i])-Math.max(.02,.3*(t[i+1]-t[i-1]))))}}
+  return {...E,dir,S:best,tTo:fTo>=0?t[fTo]:up,tLa:fLa>=0?t[fLa]:E.open?t[E.la]:ok(b0)?b0:t[E.la],cx,cy,vy};
 }
 // The floor as a plane in 3D, and how high above it the feet are, in cm, on every frame.
 // Standing still at the start the body is plumb, so the line from the ankles to the shoulders in the
@@ -2164,13 +2225,14 @@ function anJump(r){
     // behind them becomes the new mark (the closest touch to the line counts).
     const cmPerPx=cal?cal.cmPerPx:sc.cmPx;
     let lossPx=0,lossI=-1;
-    // a touch has to show on three frames in a row; a deep squat keeps the hip joint well above
-    // the mat, so only a hip almost at mat level counts as sitting back
-    const touch=j=>{const near=(y,k)=>y>ground[j]-k*sc.bodyPx,c=[];
-      if(near(s.wLY[j],.04))c.push(s.wLX[j]);if(near(s.wRY[j],.04))c.push(s.wRX[j]);
-      if(near(s.hipY[j],.06))c.push(s.hipX[j]);
-      return c.length?Math.max(...c.map(x=>(landX-x)*dir)):0};
-    for(let j=li;j+2<n;j++){const d=Math.min(touch(j),touch(j+1),touch(j+2));if(d>lossPx){lossPx=d;lossI=j}}
+    // A touch shows on three frames in a row, and what touches stays where it is: hands swinging past the feet do
+    // not count, nor do hips on their way forward (in one good landing they pass 5 cm above the mat at 1.3 m/s).
+    // A deep squat keeps the hip joint well above the mat, so only a hip almost at mat level counts. A hand must
+    // really be seen: one that is hidden, or out of the picture, is guessed to be down by the feet.
+    const touch=(x,y,h,j,k)=>{let d=Infinity;
+      for(let q=j;q<j+3;q++){if(!(y[q]>ground[q]-h*sc.bodyPx)||k&&!(r.fr[q]?.p?.[k].visibility>=.5))return 0;d=Math.min(d,(landX-x[q])*dir)}
+      return Math.abs(x[j+2]-x[j])<.3*sc.bodyPx*(s.t[j+2]-s.t[j])?d:0};
+    for(let j=li;j+2<n;j++){const d=Math.max(touch(s.wLX,s.wLY,.04,j,15),touch(s.wRX,s.wRY,.04,j,16),touch(s.hipX,s.hipY,.06,j));if(d>lossPx){lossPx=d;lossI=j}}
     r.num.lossCm=Number.isFinite(cmPerPx)&&lossPx>0?lossPx*cmPerPx:0;r.num.lossI=lossI;
     // how far the heels reach ahead of the hips at touchdown, in leg lengths
     const legPx=(sc.segPx||sc.bodyPx*.78)*.63;
@@ -2292,6 +2354,8 @@ function jumpMets(r,{cr,to,la,lm,dt,back}){
 function lookJump(r,{cr,to,la,tTo,tLa,open,dir}){
   const {s,sc,fr}=r,n=s.n,t=s.t,B=sc.bodyPx,S=s.S,ok=Number.isFinite,R=180/Math.PI,L={};
   const good=fr.map(f=>!!f.p&&!f.bad);
+  // tLa is the first touch. The stretches below are counted from the feet being down, just after it
+  if(!open)tLa+=.02;
   // Filmed from the side, left and right shoulders and hips lie on top of each other. The further apart
   // they are, the more the camera stands at an angle and the less the picture's angles mean.
   r.num.turned=med(fr.filter((f,i)=>good[i]&&t[i]<tTo-.1).map(f=>Math.max(Math.abs(f.p[11].x-f.p[12].x),Math.abs(f.p[23].x-f.p[24].x))*s.W/B));
@@ -2342,9 +2406,10 @@ function lookJump(r,{cr,to,la,tTo,tLa,open,dir}){
   if(armV>=.4){
     const w=win(tTo-.95,tTo-.12),q=w.filter(i=>good[i]).sort((a,b)=>arm[a]-arm[b]);if(seen(w)&&q.length>1)put('back',(arm[q[0]]+arm[q[1]])/2,q[0]);
     const f=win(tTo-.075,tTo+.075);if(seen(f)){const i=best(arm,f,1);put('front',arm[i],i)}
-    // the hardest tenth of a second of the swing: how fast it is, and when it comes
+    // the hardest tenth of a second of the swing: how fast it is, and when it comes. In eleven jumps it was
+    // 960 to 1580 degrees a second; from 2000 on it is no swing but the hand found somewhere else
     let bv=0,bt=NaN,bi=-1;for(const i of win(tTo-.5,tTo+.03)){let j=i;while(j+1<n&&t[j]-t[i]<.085)j++;const dt=t[j]-t[i];if(dt<.06||dt>.14||!good[i]||!good[j])continue;const v=(arm[j]-arm[i])/dt;if(v>bv){bv=v;bt=(t[i]+t[j])/2;bi=nearI(t,bt)}}
-    if(bi>=0){put('power',bv,bi);put('beat',bt-tTo,bi)}
+    if(bi>=0&&bv<2000){put('power',bv,bi);put('beat',bt-tTo,bi)}
   }
   {const w=win(tTo-.1,tTo+.1);if(seen(w))put('push',Math.min(Math.max(...w.map(i=>knee[i]).filter(ok)),Math.max(...w.map(i=>hipA[i]).filter(ok))),to)}
   if(open||!(T>.2))return done();
@@ -2363,8 +2428,13 @@ function lookJump(r,{cr,to,la,tTo,tLa,open,dir}){
     const half=(q,hi,lo)=>{const m=(hi+lo)/2;for(let i=b[b.length-1];i>a[0];i--)if(q[i-1]>=m&&q[i]<m)return t[i-1]+(t[i]-t[i-1])*(q[i-1]-m)/((q[i-1]-q[i])||1);return NaN};
     const A0=armUp[best(armUp,a,1)],A1=armUp[best(armUp,b,-1)],H0=hipA[best(hipA,a,1)],H1=hipA[best(hipA,b,-1)],h=half(hipA,H0,H1);
     if(armV>=.4&&seen(a)&&ok(h))put('together',half(armUp,A0,A1)-h,nearI(t,h),{drop:A0-A1,low:A1,la});
-    const w=win(tLa-.07,tLa+.08);if(held(w)){const i=best(hipA,w,-1);put('fold',hipA[i],la,{lean:Math.max(...w.map(j=>lean[j]))})}
-    const e=win(tLa-.1,tLa+.02);if(held(e)){const i=best(t.map((_,j)=>he.x[j]-cx[j]),e,1);put('reach',he.x[i]-cx[i],la)}}}
+    const w=win(tLa-.07,tLa+.09);if(held(w)){const i=best(hipA,w,-1);put('fold',hipA[i],la,{lean:Math.max(...w.map(j=>lean[j]))})}
+    // A shoe coming down fast is a blur, and is drawn behind where it is; once on the floor it is drawn well
+    // and stays put. So the heels are read a second time from there, against the body's weight at the touch
+    // (by up to .1 more: they may still slide), and the longer of the two counts.
+    const e=win(tLa-.1,tLa+.02),pl=win(tLa+.03,tLa+.2).filter(i=>good[i]);
+    if(held(e)){const i=best(t.map((_,j)=>he.x[j]-cx[j]),e,1),a=he.x[i]-cx[i],k=Math.max(1,t.findIndex(x=>x>=tLa-.02)),u=(tLa-.02-t[k-1])/((t[k]-t[k-1])||1);
+     const b=pl.length>1&&good[k-1]&&good[k]?med(pl.map(j=>he.x[j]))-(cx[k-1]+(cx[k]-cx[k-1])*u):a;put('reach',Math.max(a,Math.min(b,a+.1)),la)}}}
   return done();
 }
 function anBall(r){
@@ -3170,7 +3240,7 @@ function showResults(again){
 // Where to send (config.js clipUrl): the owner's Apps Script web app, which keeps what visitors choose to
 // send in a private Google Drive folder and deletes it after a year (tools/apps-script/Code.gs).
 const CFG=window.PEC_CFG||{},CLIP_URL=CFG.clipUrl||'';
-const FB_VER='2026-12-26.3';
+const FB_VER='2026-12-26.4';
 let fbFix={},fbAsked={},anaId=null,clipSent=null,sendKey=null;
 const fbReady=()=>!!CLIP_URL;
 function fbOn(){return fbReady()||location.hash==='#debug'}
@@ -3737,7 +3807,7 @@ const SAY={lj:{
  pause:{n:'반동',ph:'앉기',w:48,good:'앉았다가 멈추지 않고 바로 튀어 올라왔어요.',
   stop:['앉은 자리에서 멈췄다가 뛰어요. 모아 둔 반동이 다 사라져요.','앉은 자리에서 멈칫해요. 그 사이에 반동이 새요.','앉기와 뛰기를 한 동작으로 이어요. 내려가자마자 바로 올라와요.']},
  back:{n:'팔 뒤로 빼기',ph:'팔 스윙',w:54,good:'팔을 뒤로 끝까지 빼서 스윙이 커요.',
-  small:['팔을 뒤로 거의 안 빼요. 스윙이 짧아서 힘이 안 실려요.','팔을 뒤로 덜 빼요. 스윙이 짧은 만큼 힘도 덜 실려요.','앉으면서 손이 등 높이까지 올라가게 팔을 뒤로 쭉 빼요.']},
+  small:['팔을 뒤로 거의 안 빼요. 스윙이 짧아서 힘이 안 실려요.','팔을 뒤로 덜 빼요. 스윙이 짧은 만큼 힘도 덜 실려요.','앉으면서 손끝이 천장을 가리킬 때까지 팔을 뒤로 쭉 빼요.']},
  front:{n:'팔 올리기',ph:'팔 스윙',w:58,good:'발이 떨어질 때 팔이 귀 옆까지 잘 올라갔어요.',
   low:['발이 떨어질 때 팔이 다 안 올라왔어요. 스윙을 하다 말았어요.','팔이 끝까지 안 올라가요. 마지막에 끌어 주는 힘을 버리고 있어요.','손끝이 귀 옆을 지나 앞쪽 위를 찌르게 끝까지 올려요.']},
  power:{n:'팔 치는 힘',ph:'팔 스윙',w:64,good:'팔을 빠르고 힘 있게 쳐올렸어요.',
@@ -3932,7 +4002,7 @@ function coachJudge(d){
   const band=(id,x,i,[a0,g0,b0,b1,g1,a1],below,above)=>{if(ok(x))add(id,x<a0||x>a1?'bad':x<g0||x>g1?'mid':'good',x<b0?below:x>b1?above:null,i,x<b0?(b0-x)/(b0-g0):x>b1?(x-b1)/(g1-b1):0)};
   if(d.ev==='lj'){
     const L=n.look||{},g=(id,...a)=>{if(L[id])band(id,L[id].v,L[id].i,...a)};
-    // The body's centre as the feet leave. Seven good jumps of 2.3 to 3 m read 42 to 46 degrees, and 41 to 48
+    // The body's centre as the feet leave. Ten good jumps of 2.3 to 3 m read 41 to 47 degrees, and 41 to 48
     // seen with the camera up to 20 degrees off the side (2026-12-26). One of 249 cm by the tape reads 49, and
     // measured by hand on the picture it does stay back a little. In Wakai & Linthorne 2005 (Hum Mov Sci
     // 24:81) the best launch, 19 to 27 degrees, goes with about 45 to 55, and men who went up more left with it
@@ -3948,10 +4018,14 @@ function coachJudge(d){
     // Good jumps then looked too deep or too shallow in the crouch, and short of reach at landing (14 of 25 views
     // of the seven, 2026-12-26), so neither is judged.
     const skew=Math.abs(n.slope)>6;
-    if(!skew)g('depth',[66,78,82,95,100,112],'deep','shallow');
+    // Side by side, nine jumps of 249 to 302 cm (2026-12-26): one that reads 101 bends the knees as far as those
+    // at 95, two at 68 and 71 plainly sit deeper than the rest.
+    if(!skew)g('depth',[66,78,82,95,104,112],'deep','shallow');
     g('chest',[-O,-O,-O,50,65,85],null,'up');
     g('pause',[-O,-O,-O,.034,.04,.1],null,'stop');
-    g('back',[-O,-O,-O,-95,-85,-60],null,'small');
+    // In the same nine the arms all end straight up behind a level trunk. They read -77 to -117, and 300 cm and
+    // more were jumped at either end of that.
+    g('back',[-O,-O,-O,-80,-70,-35],null,'small');
     g('front',[130,150,160,O,O,O],'low');
     g('power',[750,1000,1050,O,O,O],'weak');
     g('beat',[-.33,-.28,-.21,-.1,-.07,-.02],'early','late');
