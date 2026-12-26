@@ -1,7 +1,9 @@
 // Checks what happens in a crowd: the pose engine sees only the bystanders in the whole picture, and the
 // jumper is small, among people who stand. The page must not make a jump up out of them; it must ask to
 // point at the athlete, follow whoever is pointed at close up (and nobody else), and coach nobody when that
-// person does not jump or is hidden while jumping.
+// person does not jump or is hidden while jumping. A participant's analysis without a result is sent too (from
+// 2027-01-03, to a stand-in for the store here), and the same video, with the athlete pointed at, goes on
+// under the same number: its clip is sent once.
 // The pose engine is a stand-in that looks at a made-up gym. It knows which part of the video each picture
 // it is given shows, and finds only people who are big enough in that picture and wholly inside it. The
 // jump and the throw are the ones kept in tests/fixtures, made small.
@@ -57,9 +59,12 @@ const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[
 const b=await chromium.launch();let bad=0,cases=0;
 const check=(name,ok,msg)=>{cases++;if(ok)console.log(`  통과: ${name}`);else{bad++;console.log(`  틀림: ${name}: ${msg}`)}};
 const END=/분석 완료|못했|찾지|문제|짧아/;
-async function open(scene){
-  const p=await (await b.newContext({serviceWorkers:'block',viewport:{width:390,height:844}})).newPage();p.on('pageerror',e=>console.log('  페이지 오류:',e.message));
+async function open(scene,share){
+  const p=await (await b.newContext({serviceWorkers:'block',viewport:{width:390,height:844}})).newPage(),posts=[];p.on('pageerror',e=>console.log('  페이지 오류:',e.message));
   await p.addInitScript(GYM+`window.__scene=${JSON.stringify(scene)};`);
+  // the store must never be reached from a check
+  await p.route(/script\.google(usercontent)?\.com/,r=>{const q=JSON.parse(r.request().postData()||'{}');posts.push(q);r.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'application/json'},body:JSON.stringify({ok:true,id:q.id})})});
+  if(share){await p.clock.setFixedTime(new Date('2027-01-03T09:00:00+09:00'));await p.addInitScript(s=>{window.__shareTest=true;localStorage.setItem('pec.share',s)},JSON.stringify(share))}
   await p.goto(`http://localhost:${srv.address().port}/#debug`);
   await p.waitForFunction(()=>/준비 완료/.test(document.getElementById('st').textContent),null,{timeout:60000});
   if(scene.ev==='mb')await p.click('#evs button[data-ev="mb"]');
@@ -74,7 +79,7 @@ async function open(scene){
     await p.waitForFunction(e=>/못 찾았어요/.test(document.getElementById('tapH')?.textContent)||new RegExp(e).test(document.getElementById('st').textContent)&&!document.getElementById('go').disabled&&document.getElementById('load').classList.contains('hidden'),END.source,{timeout:240000});
     await p.waitForFunction(()=>document.body.classList.contains('has-res')||document.getElementById('player').classList.contains('pick'),null,{timeout:3000}).catch(()=>{});await p.waitForTimeout(250);return state()};
   const wipe=()=>p.evaluate(()=>{window.__pec=null;for(const i of ['st','tapH']){const e=document.getElementById(i);if(e)e.textContent=''}});
-  return {state,p,
+  return {state,p,posts,
     go:async()=>{await wipe();await p.click('#go');return done()},
     // to a moment of the video, then a real tap on a place in it (in video pixels)
     tap:async(t,x,y)=>{await wipe();
@@ -87,17 +92,24 @@ async function open(scene){
 const whole=async p=>{const out=[];for(const [width,height] of [[1280,900],[390,844]]){await p.setViewportSize({width,height});await p.waitForTimeout(200);
   out.push(await p.evaluate(()=>{const P=document.getElementById('player');P.scrollIntoView({block:'center'});const r=document.getElementById('vid').getBoundingClientRect();
     return [[.01,.02],[.99,.02],[.01,.98],[.99,.98]].map(([x,y])=>P.contains(document.elementFromPoint(r.left+r.width*x,r.top+r.height*y))?1:0).join('')}))}return out.join(' ')};
-const lj={ev:'lj',x:760,y:470},mb={ev:'mb',x:900,y:430};
+const lj={ev:'lj',x:760,y:470},mb={ev:'mb',x:900,y:430},P0=[];
 const crowd=async()=>{const o=await open(lj),R={};
   R.auto=await o.go();R.whole=await whole(o.p);
   R.none=await o.tap(3,1180,120);
   R.other=await o.tap(3,lj.x+150,lj.y-30);
   R.right=await o.tap(3,lj.x,lj.y);
   if(R.right.res){R.again=await o.go();await o.p.click('#pick');R.off=await o.state()}
-  return R};
+  P0.push(o.posts.length);return R};
 const hidden=async()=>{const o=await open({...lj,hide:[4.2,4.85]});await o.p.click('#pick');return o.tap(3,lj.x,lj.y)};
-const thrower=async()=>{const o=await open(mb),a=await o.go();return {a,b:await o.tap(2.6,mb.x,mb.y)}};
+const thrower=async()=>{const o=await open(mb),a=await o.go(),b=await o.tap(2.6,mb.x,mb.y);P0.push(o.posts.length);return {a,b}};
 const [C,H,M]=await Promise.all([crowd(),hidden(),thrower()]);
+// a participant: nobody found, a bystander tapped, then the jumper; then the analysis is deleted
+const sent=async()=>{const o=await open(lj,{on:true,age:true,asked:true,at:Date.parse('2027-01-02T09:00:00+09:00'),v:3}),R={},upto=async n=>{const end=Date.now()+20000;while(o.posts.filter(x=>x.action!=='count').length<n&&Date.now()<end)await o.p.waitForTimeout(200);await o.p.waitForTimeout(700);return o.posts.filter(x=>x.action!=='count').splice(0)};
+  await o.go();R.none=await upto(2);R.note=(await o.state()).st;
+  await o.tap(3,lj.x+150,lj.y-30);R.other=(await upto(3)).slice(2);
+  R.right=await o.tap(3,lj.x,lj.y);R.res=(await upto(4)).slice(3);R.counts=o.posts.filter(x=>x.action==='count').length;
+  R.codes=await o.p.evaluate(()=>JSON.parse(localStorage.getItem('pec.sent')||'[]'));return R};
+const S=await sent();
 check('서 있는 사람들만 보이면 뛰었다고 지어내지 않아요',/멀리뛰는 동작을 찾지 못했어요/.test(C.auto.st)&&!C.auto.res,`${C.auto.st} (결과 화면 ${C.auto.res}, ${C.auto.keys})`);
 check('못 찾으면 뛰는 학생을 눌러 달라고 해요',C.auto.ask&&/뛰는 학생을 눌러 주세요/.test(C.auto.hint),`${C.auto.ask} ${C.auto.hint}`);
 check('물어볼 때 영상이 잘리지 않고 다 보여서 어디든 누를 수 있어요 (컴퓨터, 폰)',C.whole==='1111 1111',C.whole);
@@ -110,5 +122,12 @@ check('「해제」를 누르면 선수 지정이 풀려요',C.off?.on==='false'
 check('뛰는 동안 가려진 학생은 코칭하지 않고 솔직하게 알려요',/누른 학생이 뛰는 모습을/.test(H.st)&&!H.res&&H.ask,`${H.st} (결과 화면 ${H.res}, ${H.keys})`);
 check('메디신볼: 던지는 사람이 안 보이면 눌러 달라고 해요',/던지는 동작을 찾지 못했어요/.test(M.a.st)&&M.a.ask&&/던지는 학생을 눌러 주세요/.test(M.a.hint)&&!M.a.res,`${M.a.st} ${M.a.hint}`);
 check('메디신볼: 누른 학생의 공 놓는 순간이 맞아요 (3.68초)',/분석 완료/.test(M.b.st)&&Math.abs(M.b.to-3.683)<.07&&Math.abs(M.b.x-mb.x)<120,JSON.stringify(M.b));
+{const [d,c]=S.none,id=d?.id,brief=JSON.stringify([S.none,S.other,S.res].map(a=>a.map(x=>[x.action,x.kind,x.id?.slice(0,4),x.auto?.err?.slice(0,20),x.fr?.length])));
+check('참여자: 결과를 못 낸 분석은 까닭과 영상을 보내요',S.none.length===2&&d.action==='fb'&&d.kind==='auto'&&/멀리뛰는 동작을 찾지 못했어요/.test(d.auto.err)&&d.auto.keys.length===0&&d.auto.vw===1280&&d.auto.rec===250&&d.agree&&d.age14&&c.action==='clip'&&c.id===id&&c.h===d.h&&c.t0<=.1&&c.t1>=6.8,brief);
+check('참여자: 보냈다고 알려요',/분석 개선용 데이터와 영상을 보냈어요\.$/.test(S.note),S.note);
+check('같은 영상에서 다른 사람을 눌러 또 못 냈으면 숫자만 더 보내고, 누른 곳을 함께 적어요',S.other.length===1&&S.other[0].action==='fb'&&S.other[0].id===id&&/누른 학생이 뛰는 모습을|멀리뛰는 동작을/.test(S.other[0].auto.err)&&Math.abs(S.other[0].auto.tap?.[1]-lj.x-150)<60,brief);
+check('이어서 뛰는 학생을 눌러 결과가 나오면 같은 번호로 결과를 보내고, 영상을 두 번 보내지 않아요',S.right.res&&S.res.length===1&&S.res[0].action==='fb'&&S.res[0].id===id&&S.res[0].auto.keys.length>3&&!S.res[0].auto.err&&Math.abs(S.res[0].auto.tap?.[1]-lj.x)<60,brief);
+check('참여자: 횟수는 결과가 나온 분석만 세고, 삭제 코드는 그 영상에 하나예요',S.counts===1&&S.codes.length===1&&S.codes[0].id===id&&S.codes[0].doc&&S.codes[0].clip,`${S.counts} ${JSON.stringify(S.codes).slice(0,200)}`)}
+check('참여하지 않은 기기에서는 아무것도 보내지 않아요',P0.every(n=>n===0),JSON.stringify(P0));
 await b.close();srv.close();fs.rmSync(tmp,{recursive:true,force:true});
 console.log(`\n요약: ${cases}개 중 ${bad}개 실패`);process.exit(bad?1:0);

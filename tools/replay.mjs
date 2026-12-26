@@ -22,6 +22,9 @@ async function one(file){
   // 서전트점프 and 윗몸일으키기 were taken off the site on 2026-12-25
   if(!['lj','mb'].includes(P.ev)){say(`\n# ${path.basename(file)} (${P.ev}): 사이트에서 뺀 종목이라 건너뛰어요`);return said}
   const A=typeof P.auto==='string'?JSON.parse(P.auto):P.auto,F=typeof P.fix==='string'?JSON.parse(P.fix):(P.fix||{}),FR=typeof P.fr==='string'?JSON.parse(P.fr):P.fr;
+  // an analysis without a result (auto.err): with joint numbers it is tried again, without them there is only the clip
+  if(A.err)say(`\n# ${path.basename(file)} (${P.ev}): 그때 결과를 못 냄: ${A.err}${A.tap?` (누른 학생 ${A.tap.join(', ')})`:''}`);
+  if(!FR.length){say('  관절 숫자가 없어요. 영상으로 보세요: node tools/analyze-video.mjs');return said}
   const dur=Math.ceil(FR[FR.length-1][0]+1);
   const vid=path.join(tmp,`blank_${A.vw}x${A.vh}_${dur}.mp4`);
   if(!fs.existsSync(vid))execFileSync('ffmpeg',['-loglevel','error','-y','-f','lavfi','-i',`color=c=gray:s=${Math.round(A.vw/2)*2}x${Math.round(A.vh/2)*2}:r=30:d=${dur}`,'-pix_fmt','yuv420p',vid]);
@@ -33,8 +36,9 @@ async function one(file){
   await p.setInputFiles('#file',vid);
   await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:60000});
   const fr=FR.map(([t,pp,ww,bad])=>({t,...(bad?{bad:1}:{}),p:pp?Array.from({length:pp.length/3},(_,i)=>({x:pp[3*i],y:pp[3*i+1],z:0,visibility:pp[3*i+2]})):null,w:ww?Array.from({length:ww.length/4},(_,i)=>({x:ww[4*i],y:ww[4*i+1],z:ww[4*i+2],visibility:ww[4*i+3]})):null}));
-  const r=await p.evaluate(([fr,e,f])=>window.__inject(fr,e,f),[fr,P.ev,P.fps]);
+  const r=await p.evaluate(([fr,e,f])=>window.__inject(fr,e,f).catch(x=>({err:x.message})),[fr,P.ev,P.fps]);
   await p.close();
+  if(r.err){if(P.truth)bad++;say(A.err?`  지금도 결과를 못 냄: ${r.err}`:`\n# ${path.basename(file)} (${P.ev}): 지금은 결과를 못 냄: ${r.err} (그때 ${JSON.stringify(A.keys)})`);return said}
   const now=Object.fromEntries(r.keys),then=Object.fromEntries(A.keys||[]),want={...(F.keys||{}),...(P.truth?.keys||{})};
   const tol=P.tol??(2/P.fps+.01);let miss=[];
   for(const [n,t] of Object.entries(want)){const got=now[n];if(!(Math.abs(got-t)<=tol))miss.push(`${n}: ${got??'없음'} (맞는 값 ${t})`)}

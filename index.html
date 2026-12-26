@@ -745,7 +745,7 @@ button:active:not(:disabled){transform:scale(.97)}
   <h2 id="joinT">분석 개선에 참여할까요?</h2>
   <p class="note" id="joinD"></p>
   <dl class="jd">
-    <dt>보내는 것</dt><dd>분석이 끝날 때마다 관절 위치 숫자, 사이트가 낸 결과, 분석한 구간의 영상(최대 1분, 짧은 변 480픽셀로 줄이고 소리는 뺀 것). 「분석이 틀렸나요?」에서 「고친 내용 보내기」를 누르면 고친 장면, 실제 기록, 메모도 함께 보내요. 이름은 보내지 않고, 원본 파일(원래 화질, 소리)도 보내지 않아요.</dd>
+    <dt>보내는 것</dt><dd>분석이 끝날 때마다 관절 위치 숫자, 사이트가 낸 결과, 분석한 구간의 영상(최대 1분, 짧은 변 480픽셀로 줄이고 소리는 뺀 것). 2027년 1월 3일부터는 결과를 못 낸 분석도 똑같이 보내요 (왜 못 냈는지 찾아서 고쳐요). 「분석이 틀렸나요?」에서 「고친 내용 보내기」를 누르면 고친 장면, 실제 기록, 메모도 함께 보내요. 이름은 보내지 않고, 원본 파일(원래 화질, 소리)도 보내지 않아요.</dd>
     <dt>쓰는 곳</dt><dd>분석 오류를 고치는 데만 써요. 영상이 많이 모일수록 분석이 정확해져요.</dd>
     <dt>보관</dt><dd>운영자만 볼 수 있는 구글 드라이브에 1년, 그 뒤 자동 삭제해요. 구글 서버는 국외(미국 등)에 있을 수 있어요.</dd>
     <dt>안 해도 돼요</dt><dd>참여하지 않아도 아무 불이익이 없어요. 참여해도 언제든 끌 수 있고, 보낸 것은 지울 수 있어요. 2027년 1월 3일부터는 참여와 상관없이 분석한 횟수를 세어요 (누구인지는 알 수 없는 숫자만).</dd>
@@ -1856,7 +1856,7 @@ async function run0(){
   const P={fast:{sk:[100,3,8],d:30},fine:{sk:[180,4,12],d:60},max:{sk:[300,6,15],d:240}}[Q];
   if(location.hash==='#debug')console.log(`PLAN fps ${(+VFPS).toFixed(2)}, pace ${(PER*1000).toFixed(0)} ms`);
   // both passes over what the model is shown: the whole picture, or the part of it round one person
-  let fr=null,err=null,far=[],later=false,askT=t0+Math.min(.3,dur/4);const tapped=!!(roi||tap);
+  let fr=null,err=null,seen=null,far=[],later=false,askT=t0+Math.min(.3,dur/4);const tapped=!!(roi||tap);
   // One person's pictures of the action: every one once more, close up and turned where the body lies flat;
   // then the analysis. false: there is no jump or throw in them.
   const judge=async f1=>{
@@ -1873,7 +1873,7 @@ async function run0(){
       }
       if(location.hash==='#debug')window.__pec=data;
       fr=f1;err=null;return true;
-    }catch(e){console.warn(e);data=null;err=err||e;return false}
+    }catch(e){console.warn(e);data=null;err=err||e;seen=seen||f1;return false}
   };
   // long jump, the athlete pointed at in the video: they and nobody else are followed close up
   const lookAt=async who=>{
@@ -1936,8 +1936,10 @@ async function run0(){
   if(!fr){
     // where somebody else in the picture may be the reason, the visitor is asked to point at the athlete
     const m=(err&&err.message)||'분석 중 문제가 생겼어요.',ask=askable(m);
-    if(ask&&tapped){askT=tap?.t??askT;setRoi(null)}
-    st(ask&&tapped?LOST[ev]:m);pb(0);upd();return ask?{t:askT}:null}
+    if(tap)askT=tap.t;
+    st(ask&&tapped?LOST[ev]:m);pb(0);failShare(m,seen,askT).catch(e=>console.log('share',e?.message));
+    if(ask&&tapped)setRoi(null);
+    upd();return ask?{t:askT}:null}
   if(loadOn)setLoad(1,'결과 정리 중');
   st('핵심 장면 정리 중…');
   await grabKeys();
@@ -3402,7 +3404,7 @@ function showResults(again){
   show3();
   $('out').classList.add('hidden');$('out').textContent='';$('ask').classList.add('hidden');chat=[];
   $('coachBtn').disabled=false;$('coachBtn').textContent='AI 코치에게 자세한 피드백 받기';
-  if(!again||!anaId){anaId=crypto.randomUUID();clipSent=null}
+  if(!again||!anaId){if(again||!goesOn())newAna();tried=null}
   fbDraw();$('fbSend').disabled=false;
   if(!again){addHist();libSave();autoShare();countRun()}
   calUI();
@@ -3413,7 +3415,7 @@ function showResults(again){
 // Where to send (config.js clipUrl): the owner's Apps Script web app, which keeps what visitors choose to
 // send in a private Google Drive folder and deletes it after a year (tools/apps-script/Code.gs).
 const CFG=window.PEC_CFG||{},CLIP_URL=CFG.clipUrl||'';
-const FB_VER='2026-12-26.5';
+const FB_VER='2026-12-26.6';
 let fbFix={},fbAsked={},anaId=null,clipSent=null,sendKey=null;
 const fbReady=()=>!!CLIP_URL;
 function fbOn(){return fbReady()||location.hash==='#debug'}
@@ -3516,10 +3518,13 @@ $('fbUndo').addEventListener('click',async()=>{
 $('fbKeys').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!data)return;const j=+b.dataset.j,k=data.keys[j],t=+v.currentTime.toFixed(3);
   fbFix[k.n]=t;const el=$('fbT'+j);el.textContent=`→ ${t.toFixed(2)}초`;el.classList.add('fixd')});
 const r4=x=>Math.round(x*1e4)/1e4;
+const frNums=fr=>fr.map(f=>[r4(f.t),f.p?f.p.flatMap(q=>[r4(q.x),r4(q.y),r4(q.visibility??1)]):null,f.w?f.w.flatMap(q=>[r4(q.x),r4(q.y),r4(q.z),r4(q.visibility??1)]):null,...(f.bad?[1]:[])]);
+// the athlete the visitor pointed at, or the part of the picture that was enlarged
+const whoNums=()=>tap?{tap:[tap.t,tap.x,tap.y,tap.h].map(r4)}:roi?{roi:[roi.x,roi.y,roi.w,roi.h].map(r4)}:{};
 function fbPayload(){
-  const d=data,fr=d.fr.map(f=>[r4(f.t),f.p?f.p.flatMap(q=>[r4(q.x),r4(q.y),r4(q.visibility??1)]):null,f.w?f.w.flatMap(q=>[r4(q.x),r4(q.y),r4(q.z),r4(q.visibility??1)]):null,...(f.bad?[1]:[])]);
+  const d=data,fr=frNums(d.fr);
   const auto={main:d.main.val,unit:d.main.unit,keys:d.keys.map(k=>[k.n,+d.fr[k.i].t.toFixed(3)]),vw:v.videoWidth,vh:v.videoHeight,h:null,rec:data.rec?.v??null,cal:false,
-    model:'full',prec:PREC,coach:Object.fromEntries((d.coach||[]).map(c=>[c.id,c.why?c.st+':'+c.why:c.st])),rel:d.ev==='mb'&&d.num?.i?+d.fr[d.num.i.rel].t.toFixed(3):null};
+    model:'full',prec:PREC,coach:Object.fromEntries((d.coach||[]).map(c=>[c.id,c.why?c.st+':'+c.why:c.st])),rel:d.ev==='mb'&&d.num?.i?+d.fr[d.num.i.rel].t.toFixed(3):null,...whoNums()};
   const val=parseFloat($('fbVal').value);
   const fix={keys:{...fbAsked,...(KEYFIX||{}),...fbFix},val:Number.isFinite(val)?val:null,memo:$('fbMemo').value.trim().slice(0,400)};
   return {ev:d.ev,ver:FB_VER,fps,auto,fix,fr};
@@ -3529,13 +3534,14 @@ function scrubMemo(s){return String(s).replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g,'[지
   .replace(/(\+?82[\s.-]?)?0?1[016789][\s.-]?\d{3,4}[\s.-]?\d{4}/g,'[지움]').replace(/\b0\d{1,2}[\s.-]\d{3,4}[\s.-]\d{4}\b/g,'[지움]').replace(/@[A-Za-z0-9_.]{2,}/g,'[지움]')}
 // One choice covers everything sent to the store: the data after every analysis and "고친 내용 보내기".
 // pec.share = {on, age, asked, at, v}; asked: the visitor has answered the screen; at: when; v: the terms
-// answered. v1 (until 2026-12-20) sent the movement only, v2 sends the whole analyzed span. Taking more is a
-// change the privacy page announces 30 days ahead, so a visitor who joined under v1 goes on sending the
-// movement only until JOIN_V1_END, is then asked again, and sends nothing until they say yes.
+// answered. v1 (until 2026-12-20) sent the movement only, v2 (until 2026-12-26) the whole analyzed span, v3
+// also what there is of an analysis without a result. Taking more is a change the privacy page announces 30
+// days ahead, so a visitor who joined under v1 or v2 goes on sending what they agreed to until JOIN_END, is
+// then asked again, and sends nothing until they say yes.
 // A visitor who said no is asked again on an analysis at least 7 days later, never sooner: asking again and
 // again after a no is a banned dark pattern unless the visitor can rest from it for 7 days (전자상거래법
 // 제21조의2 제1항 제5호, 시행령 제27조의2).
-const JOIN_REST=7*864e5,JOIN_V=2,JOIN_V1_END=Date.parse('2027-01-19T00:00:00+09:00');
+const JOIN_REST=7*864e5,JOIN_V=3,JOIN_END={1:Date.parse('2027-01-19T00:00:00+09:00'),2:Date.parse('2027-01-25T00:00:00+09:00')};
 // How many use the site and how many of them send anything: from COUNT_FROM on, each finished analysis adds one
 // to the store's sum of the day and says whether it takes part. No id, event, result or phone goes along, so it
 // is about nobody. On the privacy page since 2026-12-26 (7 days ahead), where a visitor can switch it off for
@@ -3547,10 +3553,10 @@ function countRun(){
   fetch(CLIP_URL,{method:'POST',body:JSON.stringify({action:'count',join:joined()}),keepalive:true}).catch(()=>{});
 }
 const shareV=()=>{const sh=store.get('pec.share',{});return sh.on&&sh.age?(sh.v||1):0};
-const joined=()=>{const w=shareV();return w>=JOIN_V||(w===1&&Date.now()<JOIN_V1_END)};
+const joined=()=>{const w=shareV();return w>0&&(w>=JOIN_V||Date.now()<JOIN_END[w])};
 function joinShow(){
   const sh=store.get('pec.share',{}),w=shareV();$('shareBox').classList.toggle('hidden',!fbOn());
-  $('joinS').innerHTML=joined()?'분석 개선: <b>참여 중</b>'+(w===1?' · 2027년 1월 19일부터 보내는 영상이 바뀌어서 그때 다시 물어봐요.':''):w===1?'분석 개선: 보내는 영상이 바뀌어서 다음 분석 때 다시 물어봐요.':sh.asked?'분석 개선: <b>참여 안 함</b>'+(counted()?` · ${Date.now()<COUNT_FROM?'1월 3일부터 ':''}분석한 횟수만 세어요 (<a href="privacy.html#cnt" target="_blank" rel="noopener">자세히</a>)`:''):'분석 개선: 처음 분석할 때 참여할지 물어봐요.';
+  $('joinS').innerHTML=joined()?'분석 개선: <b>참여 중</b>'+(w<JOIN_V?` · 2027년 1월 ${w===1?19:25}일부터 보내는 영상이 바뀌어서 그때 다시 물어봐요.`:''):w?'분석 개선: 보내는 영상이 바뀌어서 다음 분석 때 다시 물어봐요.':sh.asked?'분석 개선: <b>참여 안 함</b>'+(counted()?` · ${Date.now()<COUNT_FROM?'1월 3일부터 ':''}분석한 횟수만 세어요 (<a href="privacy.html#cnt" target="_blank" rel="noopener">자세히</a>)`:''):'분석 개선: 처음 분석할 때 참여할지 물어봐요.';
   $('joinChg').textContent=sh.asked||joined()?'바꾸기':'지금 고르기';
   $('fbJoinN').textContent=joined()?`분석 개선에 참여 중이라 바로 보낼 수 있어요. 고친 장면, 실제 기록, 메모와 함께 ${w===1?'동작 구간':'분석한 구간'} 영상도 보내요. 메모에 이름, 학교 같은 개인정보는 쓰지 마세요.`:'보내려면 분석 개선에 참여해야 해요. 「고친 내용 보내기」를 누르면 참여할지 물어봐요. 참여하지 않아도 모든 기능을 그대로 쓸 수 있어요.';
 }
@@ -3560,13 +3566,14 @@ function joinShow(){
 // Resolves 'yes', 'no', or '' when the screen is closed without an answer (run mode: true/false).
 const JOIN_WORDS={run:['분석하기 전에 골라 주세요. 어느 쪽을 골라도 분석, 3D, 코칭, 라이브러리를 똑같이 쓸 수 있어요. 참여하지 않으면 7일 동안 다시 묻지 않아요.','참여하고 분석','참여 없이 분석'],
   again:['지난번에는 참여하지 않았어요. 이번 영상부터 참여할까요? 어느 쪽을 골라도 분석, 3D, 코칭, 라이브러리를 똑같이 쓸 수 있어요. 참여하지 않으면 7일 동안 다시 묻지 않아요.','참여하고 분석','참여 없이 분석'],
-  renew:['참여하면 보내는 영상이 바뀌었어요. 지금까지는 동작 부분(약 2~8초)만 보냈는데, 이제는 분석한 구간 전체(최대 1분)를 보내요. 다시 고르기 전에는 아무것도 보내지 않아요. 어느 쪽을 골라도 분석, 3D, 코칭, 라이브러리를 똑같이 쓸 수 있어요. 참여하지 않으면 7일 동안 다시 묻지 않아요.','참여하고 분석','참여 없이 분석'],
+  renew:['참여하면 보내는 영상이 바뀌었어요. 지금까지는 동작 부분(약 2~8초)만 보냈는데, 이제는 분석한 구간 전체(최대 1분)를 보내고, 결과를 못 낸 분석도 똑같이 보내요. 다시 고르기 전에는 아무것도 보내지 않아요. 어느 쪽을 골라도 분석, 3D, 코칭, 라이브러리를 똑같이 쓸 수 있어요. 참여하지 않으면 7일 동안 다시 묻지 않아요.','참여하고 분석','참여 없이 분석'],
+  renew2:['참여하면 보내는 영상이 바뀌었어요. 지금까지는 결과가 나온 분석만 보냈는데, 이제는 결과를 못 낸 분석도 똑같이 보내요. 다시 고르기 전에는 아무것도 보내지 않아요. 어느 쪽을 골라도 분석, 3D, 코칭, 라이브러리를 똑같이 쓸 수 있어요. 참여하지 않으면 7일 동안 다시 묻지 않아요.','참여하고 분석','참여 없이 분석'],
   set:['참여할지 다시 골라 주세요. 어느 쪽이든 분석, 3D, 코칭, 라이브러리를 똑같이 쓸 수 있어요. 참여를 그만둬도 이미 보낸 것은 개인정보 처리방침 페이지에서 지울 수 있어요.','참여하기','참여 안 하기'],
   fix:['고친 내용을 보내려면 분석 개선에 참여해야 해요. 참여하지 않아도 모든 기능을 그대로 쓸 수 있어요.','참여하고 보내기','보내지 않기']};
 function joinAsk(mode='run'){
-  const sh=store.get('pec.share',{}),renew=shareV()===1&&!joined();
+  const sh=store.get('pec.share',{}),renew=shareV()>0&&!joined();
   if(mode==='run'&&(!fbReady()||joined()||(!renew&&sh.asked&&Date.now()-(sh.at||0)<JOIN_REST)||(location.hash==='#debug'&&!window.__joinTest)))return Promise.resolve(true);
-  const D=$('joinDlg'),[t,y,n]=JOIN_WORDS[mode==='run'?(renew?'renew':sh.asked?'again':'run'):mode];
+  const D=$('joinDlg'),[t,y,n]=JOIN_WORDS[mode==='run'?(renew?(shareV()===1?'renew':'renew2'):sh.asked?'again':'run'):mode];
   $('joinD').textContent=t;$('joinYes').textContent=y;$('joinNo').textContent=n;$('joinYesN').textContent=`「${y}」`;$('joinDlg').classList.remove('need');
   $('joinAge').checked=!!sh.age;$('joinSt').textContent='';D.returnValue='';D.showModal();
   return new Promise(res=>D.addEventListener('close',()=>res(mode==='run'?!!D.returnValue:D.returnValue),{once:true}));
@@ -3670,9 +3677,10 @@ async function recClip(o,cw,ch,bps){
 }
 // What the visitor agreed to send. v2: the whole analyzed span, at most CLIP_SEC (a longer span keeps the
 // CLIP_SEC around the movement). v1: the movement only (first key scene - 0.5 s to last + 0.5 s, at most 8 s).
+// mid: without a result, where the movement was looked for.
 const CLIP_SEC=60;
-function clipRange(w){
-  const D=v.duration||1e9,ks=data.keys.map(k=>data.fr[k.i].t);
+function clipRange(w,mid){
+  const D=v.duration||1e9,ks=mid==null?data.keys.map(k=>data.fr[k.i].t):[mid-2.5,mid+2.5];
   let [a,b]=SPAN||[0,D];a=Math.max(0,a);b=Math.min(D,b);
   if(w===1&&ks.length){a=Math.max(0,Math.min(...ks)-.5);return [a,Math.min(D,Math.max(...ks)+.5,a+8)]}
   const m=ks.length?(Math.min(...ks)+Math.max(...ks))/2:(a+b)/2;
@@ -3688,7 +3696,7 @@ const outPut=it=>outDo('readwrite',s=>s.put(it)),outDel=key=>outDo('readwrite',s
 // Leaving the opt-in deletes what waits and cuts off what is on its way; deleting an analysis from the library
 // (lib) does that for this analysis.
 const outCut=new Map(),outLeave=()=>{for(const c of outCut.values())c.abort();return outClear()};
-const outForget=async lib=>{for(const it of (await outDo('readonly',s=>s.getAll()))||[])if((it.lib||it.mk?.lib)===lib){outCut.get(it.key)?.abort();await outDel(it.key)}};
+const outGone=new Set(),outForget=async(lib,ana)=>{if(ana)outGone.add(ana);for(const it of (await outDo('readonly',s=>s.getAll()))||[])if((it.lib||it.mk?.lib)===lib||(ana&&it.k?.id===ana)){outCut.get(it.key)?.abort();await outDel(it.key)}};
 const outItem=(k,kind,q,blob,ev,name,lib)=>({key:k.id+'.'+kind,at:Date.now(),n:0,next:0,kind,k:{id:k.id,code:k.code,h:k.h},ev,name,lib,q,blob});
 // 'ok', 'keep' (try again on the next visit or analysis), 'busy' (the store took all it takes today: in 3
 // hours) or 'drop'
@@ -3737,7 +3745,7 @@ async function sendDoc(P,kind){const k=await anaKey();await storePost(docReq(P,k
 const sendErr=e=>({busy:'오늘은 받을 수 있는 양이 다 찼어요. 내일 다시 보내 주세요.',full:'저장 공간이 가득 차서 지금은 받지 않아요.',size:'영상 구간이 너무 길어서 보낼 수 없어요. 동작 부분만 잘라서 다시 분석해 주세요.'})[e.message]||'보내지 못했어요. 잠시 뒤 다시 눌러 주세요.';
 const shared={};
 function shareNote(id,what){
-  const s=shared[id]=shared[id]||{};s[what]=1;if(id!==anaId)return;
+  const s=shared[id]=shared[id]||{};s[what]=1;if(id!==anaId||busyRun)return;
   const t=s.doc&&s.clip?'분석 개선용 데이터와 영상을 보냈어요.':s.doc?'분석 개선용 데이터를 보냈어요.':'분석 개선용 영상을 보냈어요.';
   st($('st').textContent.replace(/ ?분석 개선용 (데이터와 영상을|데이터를|영상을) 보냈어요\.$/,'')+' '+t);
 }
@@ -3748,12 +3756,31 @@ function sendNote(s,ms){const e=$('sendN');clearTimeout(noteT);$('sendT').textCo
 // right after the result only puts it off: the next visit makes it from the video in the library, within the
 // same 7 days as everything else that waits. Leaving the opt-in, the full reset and deleting the analysis
 // from the library take the to-do away, and with it the clip, even one that is being made at that moment.
-async function shareClip(){
-  if(!joined()||!fbReady()||!data||clipSent===anaId||!clipCan())return;
-  const id=clipSent=anaId,w=shareV(),file=curFile,ev=data.ev,vw=v.videoWidth,vh=v.videoHeight;
-  const mk={lib:curLib,ver:FB_VER,C:CROP||{x:0,y:0,w:vw,h:vh},fps:VFPS,vw,vh,rg:w===1?[clipRange(1)]:[clipRange(w),clipRange(1)]};
-  const it={...outItem(await anaKey(),'todo',null,null,ev,String(file.name||'').slice(0,40),mk.lib),mk};if(it.k.id!==id)return;
-  outLive.add(it.key);it.kept=await outPut(it)!=null;return clipLater(it,file);
+async function shareClip(mid){
+  const none=mid!=null;if(!joined()||!fbReady()||!(data||none)||clipSent===anaId||!clipCan())return;
+  const id=clipSent=anaId,w=shareV(),file=curFile,e=none?ev:data.ev,vw=v.videoWidth,vh=v.videoHeight;
+  const mk={lib:none?null:curLib,ver:FB_VER,C:CROP||{x:0,y:0,w:vw,h:vh},fps:VFPS,vw,vh,rg:w===1?[clipRange(1)]:[clipRange(w,mid),clipRange(1,mid)]};
+  const it={...outItem(await anaKey(),'todo',null,null,e,String(file.name||'').slice(0,40),mk.lib),mk};if(it.k.id!==id)return;
+  // (without a result the library has no video to make it from on another visit: now or not at all)
+  outLive.add(it.key);it.kept=!none&&await outPut(it)!=null;return clipLater(it,file);
+}
+// An analysis without a result teaches more than one that went well, and the page would rather say that it
+// sees no jump than make one up. From FAIL_FROM on (on the privacy page since 2026-12-26) whoever joined under
+// the terms that name them sends these too: why there was none, the joint numbers of the person looked at most
+// closely, and the clip. Tried again, the same video goes on under the same number, so its clip goes once.
+const FAIL_FROM=Date.parse('2027-01-03T00:00:00+09:00');let tried=null;
+const newAna=()=>{anaId=crypto.randomUUID();clipSent=null};
+const goesOn=()=>!!tried&&tried.id===anaId&&tried.file===curFile&&tried.ev===ev&&tried.span===String(SPAN);
+async function failShare(why,seen,mid){
+  if(shareV()<3||Date.now()<FAIL_FROM||!fbReady()||!curFile||(location.hash==='#debug'&&!window.__shareTest))return;
+  if(!goesOn())newAna();
+  // (of a long span the clip is only the part round the movement: another try may need another part)
+  tried=SPAN&&SPAN[1]-SPAN[0]<=CLIP_SEC?{id:anaId,file:curFile,ev,span:String(SPAN)}:null;
+  const id=anaId,name=String(curFile.name||'').slice(0,40),rec=recVal();let fr=seen?frNums(seen):[];if(JSON.stringify(fr).length>900000)fr=[];
+  const P={ev,ver:FB_VER,fps:seen?fps:null,auto:{err:String(why).slice(0,200),main:null,unit:null,keys:[],vw:v.videoWidth,vh:v.videoHeight,rec:Number.isFinite(rec)?rec:null,model:'full',prec:PREC,coach:{},...whoNums()},fix:{keys:{},val:null,memo:''},fr};
+  const k=await anaKey();if(k.id!==id)return;
+  const doc=outGo(outItem(k,'none',docReq(P,'auto',k),null,P.ev,name));
+  shareClip(mid);if(await doc==='ok')shareNote(id,'doc');
 }
 // one at a time, and one that could not be made waits for the next visit
 let clipJob=Promise.resolve();const clipTried=new Set();
@@ -3763,7 +3790,7 @@ function clipLater(it,file){
   clipJob=job.catch(e=>{console.log('clip',e?.message);sendNote('')});return job;
 }
 async function clipDo(it,file){
-  const id=it.k.id,{rg,lib,ver,...o}=it.mk,wanted=async()=>joined()&&(it.kept===false||!!await outDo('readonly',s=>s.get(it.key)));
+  const id=it.k.id,{rg,lib,ver,...o}=it.mk,wanted=async()=>joined()&&!outGone.has(id)&&(it.kept===false||!!await outDo('readonly',s=>s.get(it.key)));
   if(!file)try{file=(await libTx('readonly',s=>s.get(lib)))?.video}catch{}
   let c=null,bg=false;
   for(let i=0,j=0;file&&i<4&&!c;i++){
@@ -3779,7 +3806,7 @@ async function clipDo(it,file){
   if(!c||!await wanted()){
     sendNote('');if(clipSent===id)clipSent=null;clipTried.add(it.key);
     // it may work on another visit (a phone short of memory, say): 3 visits, not more
-    if(file&&it.n<2&&await wanted())await outPut({...it,n:it.n+1});else await outDel(it.key);
+    if(file&&lib&&it.n<2&&await wanted())await outPut({...it,n:it.n+1});else await outDel(it.key);
     return;
   }
   const {k,ev}=it,q={action:'clip',id,h:k.h,ev,mime:c.mime,t0:+c.t0.toFixed(3),t1:+c.t1.toFixed(3),vw:o.vw,vh:o.vh,cw:c.cw,ch:c.ch,crop:c.crop,ver,agree:true,age14:true};
@@ -3867,7 +3894,7 @@ async function libSave(){
   if(!data||!curFile)return;
   const top=coachSum(data).head;
   const item={id:curLib||(curLib='a'+Date.now()),at:Date.now(),ev:data.ev,name:curFile.name||'영상',main:{lab:data.main.lab,val:data.main.val,unit:data.main.unit},
-    fr:packFr(data.frFull||data.fr),ball:data.ballAuto||null,fps,rec:data.rec||null,who:{sex:$('sex').value,ht:$('ht').value},thumb:(keyBlobs[1]||keyBlobs[0])?.b||null,top,video:curFile};
+    fr:packFr(data.frFull||data.fr),ball:data.ballAuto||null,fps,rec:data.rec||null,who:{sex:$('sex').value,ht:$('ht').value},ana:anaId,thumb:(keyBlobs[1]||keyBlobs[0])?.b||null,top,video:curFile};
   try{await navigator.storage?.persist?.()}catch{}
   try{await libTx('readwrite',s=>s.put(item))}
   catch{
@@ -3955,7 +3982,7 @@ $('libDlg').addEventListener('click',async e=>{
   const o=e.target.closest('[data-open]');if(o){libOpen(o.dataset.open);return}
   const sv=e.target.closest('[data-save]');if(sv){const it=await libTx('readonly',s=>s.get(sv.dataset.save));if(!it?.video)return;
     const a=document.createElement('a'),u=URL.createObjectURL(it.video);a.href=u;a.download=it.name||'영상.mp4';a.click();setTimeout(()=>URL.revokeObjectURL(u),6e4);return}
-  const d=e.target.closest('[data-del]');if(d&&confirm('이 분석을 라이브러리에서 지울까요? 영상도 같이 지워져요.')){await libTx('readwrite',s=>s.delete(d.dataset.del));if(curLib===d.dataset.del)curLib=null;outForget(d.dataset.del);libDraw();libCount()}
+  const d=e.target.closest('[data-del]');if(d&&confirm('이 분석을 라이브러리에서 지울까요? 영상도 같이 지워져요.')){const id=d.dataset.del,it=await libTx('readonly',s=>s.get(id)).catch(()=>null);await libTx('readwrite',s=>s.delete(id));if(curLib===id)curLib=null;outForget(id,it?.ana);libDraw();libCount()}
 });
 libCount();
 if(location.hash==='#debug')window.__fbPayload=()=>fbPayload();

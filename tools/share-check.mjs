@@ -9,7 +9,8 @@
 // that analysis meanwhile. Without the quick clip maker (lib/clip-worker.js) the recorder does it, also in a
 // browser that, like iPhone Safari, loads no picture for a video off the page. From 2027-01-03 each new
 // analysis is counted, with nothing but whether it takes part, and not on a device where that is switched
-// off.
+// off. From the same day an analysis without a result is sent too, only by those who joined under the terms
+// that say so.
 //   node tools/share-check.mjs [n/m]      (uses tests/fixtures; needs ffmpeg and playwright with chromium;
 //                                          n/m: only the n-th of m parts, to run the parts side by side)
 import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';import os from 'os';import {execFileSync} from 'child_process';
@@ -29,7 +30,7 @@ const vid2=path.join(tmp,'other.mp4');execFileSync('ffmpeg',['-loglevel','error'
 const fr=FR.map(([tt,pp,ww,u])=>({t:tt,...(u?{bad:1}:{}),p:pp?Array.from({length:pp.length/3},(_,i)=>({x:pp[3*i],y:pp[3*i+1],z:0,visibility:pp[3*i+2]})):null,
   w:ww?Array.from({length:ww.length/4},(_,i)=>({x:ww[4*i],y:ww[4*i+1],z:ww[4*i+2],visibility:ww[4*i+3]})):null}));
 const b=await chromium.launch();let bad=0,cases=0;const DAY=864e5;
-const JOINED={on:true,age:true,asked:true,at:Date.now()-DAY,v:2};
+const JOINED={on:true,age:true,asked:true,at:Date.now()-DAY,v:3};
 // like iPhone Safari: a video that is not on the page never says its first picture is there (no 'loadeddata')
 const IPHONE=`(()=>{const D=Object.getOwnPropertyDescriptor(HTMLElement.prototype,'onloadeddata');
 Object.defineProperty(HTMLElement.prototype,'onloadeddata',{configurable:true,get(){return D.get.call(this)},set(f){D.set.call(this,typeof f==='function'?function(e){if(this.isConnected)return f.call(this,e)}:f)}});
@@ -67,6 +68,11 @@ async function analyze(p){
   await p.click(`#evs button[data-ev="${P.ev}"]`);await p.setInputFiles('#file',vid);
   await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:60000});
   return p.evaluate(([fr,e,f])=>window.__inject(fr,e,f),[fr,P.ev,P.fps]);
+}
+// a real analysis of a video in which there is nobody
+async function analyzeGray(p){
+  await p.setInputFiles('#file',vid2);await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:30000});
+  await p.fill('#rec','250');await p.selectOption('#sex','남');await p.fill('#ht','172');await p.click('#go');
 }
 const until=async(f,ms=60000)=>{const end=Date.now()+ms;while(Date.now()<end){if(await f())return true;await new Promise(r=>setTimeout(r,250))}return false};
 const magic=b64=>{const x=Buffer.from(b64.slice(0,24),'base64');return x.subarray(0,4).toString('hex')==='1a45dfa3'?'webm':x.subarray(4,8).toString()==='ftyp'?'mp4':'?'};
@@ -168,9 +174,8 @@ await check('화면을 닫은 뒤 그 분석을 라이브러리에서 지우거�
 await check('결과가 나오자마자 다른 영상을 열어 분석한 사람 → 앞 영상도 가요 (빠른 방법, 녹화 방법 둘 다)',async miss=>{
   await Promise.all(['',SLOW].map(async init=>{
     const S=await device(JOINED,init),p=await open(S);await analyze(p);
-    await p.setInputFiles('#file',vid2);
     // and analyses it at once: the first clip waits for that
-    await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:30000});await p.click('#go');
+    await analyzeGray(p);
     if(!await until(()=>S.posts.some(x=>x.action==='clip'),60000)){miss.push((init?'녹화':'빠른')+' 방법: 앞 영상이 가지 않았어요');await S.ctx.close();return}
     const c=S.posts.find(x=>x.action==='clip');if(!(c.t0<=.3&&c.t1>=DUR-.6))miss.push(`앞 영상의 구간이 아니에요 (${c.t0}~${c.t1}초)`);
     await S.ctx.close();
@@ -253,6 +258,29 @@ await check('2027년 1월 3일부터 분석한 횟수 세기 → 참여함·안 
       if(/횟수/.test(line))miss.push('끔: 껐는데 센다고 해요: '+line);
       await wait(2500);if(S.posts.length)miss.push(`끔: 껐는데 보냈어요: ${JSON.stringify(S.posts).slice(0,120)}`);await S.ctx.close()}),
   ]);
+});
+await check('결과를 못 낸 분석 → 2027년 1월 3일부터, 그렇게 보낸다는 조건으로 참여한 사람 것만',async miss=>{
+  const from=Date.parse('2027-01-03T00:00:00+09:00');
+  const run=async(name,saved,now,how)=>{
+    const S=await device(saved);S.now=now;if(how==='그만두기')S.quick=false;const p=await open(S);await analyzeGray(p);
+    await p.waitForFunction(()=>/못했|찾지|문제/.test(document.getElementById('st').textContent)&&!document.getElementById('go').disabled,null,{timeout:120000});
+    if(how==='보내기'){
+      if(!await until(()=>S.posts.length>=2,30000))miss.push(`${name}: 보낸 것이 ${S.posts.length}개예요 (까닭과 영상, 2개여야 해요)`);
+      const [d,c]=S.posts;
+      if(!(d?.action==='fb'&&d.kind==='auto'&&/찾지 못했|안 보여|보이지/.test(d.auto?.err||'')&&d.auto.keys.length===0&&Array.isArray(d.fr)&&d.agree&&d.age14))miss.push(name+': 까닭을 보내지 않았어요: '+JSON.stringify(d).slice(0,200));
+      if(!(c?.action==='clip'&&c.id===d.id&&c.h===d.h&&c.t0<=.1&&c.t1>=1.8))miss.push(name+': 영상을 보내지 않았거나 구간이 달라요');
+      if(!(await sentCodes(p))[0]?.clip)miss.push(name+': 삭제 코드가 저장되지 않았어요');
+    }else if(how==='그만두기'){
+      if(!await until(()=>S.posts.length>=1,20000))miss.push(name+': 까닭을 보내지 않았어요');
+      await p.click('#joinChg');await p.click('#joinNo');S.quick=true;await p.waitForTimeout(4000);
+      if((await queue(p))?.length)miss.push(name+': 기기에 남은 것이 있어요');await p.close();const w=await open(S);await w.waitForTimeout(7000);
+      if(S.posts.some(x=>x.action==='clip'))miss.push(name+': 그만뒀는데 영상을 보냈어요');
+    }else{await p.waitForTimeout(6000);if(S.posts.length)miss.push(`${name}: 보냈어요: ${JSON.stringify(S.posts).slice(0,160)}`)}
+    await S.ctx.close();
+  };
+  const v=(on,n)=>({on,age:on,asked:true,at:from-2*DAY,v:n});
+  await Promise.all([run('새 조건, 1월 3일',v(true,3),from,'보내기'),run('새 조건, 전날',v(true,3),from-1000)]);
+  await Promise.all([run('전 조건, 1월 3일',v(true,2),from),run('참여 안 함, 1월 3일',v(false,3),from),run('영상을 만드는 동안 그만두기',v(true,3),from,'그만두기')]);
 });
 console.log(`\n요약: ${cases}개 중 ${bad}개 실패`);
 await b.close();srv.close();fs.rmSync(tmp,{recursive:true,force:true});process.exit(bad?1:0);
