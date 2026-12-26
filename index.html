@@ -456,6 +456,9 @@ body.has-res .pre{display:none!important}
 }
 .player{position:relative;display:none;overflow:hidden}
 .player.tap{cursor:crosshair;outline:3px solid var(--lime);outline-offset:-3px}
+.taph{display:none;margin:0;padding:12px;background:var(--sf);color:var(--ink);font-size:13px;line-height:1.45;text-align:center}
+.taph b{display:block;font-size:16px;font-weight:900;color:var(--lime)}
+.player.pick .taph{display:block}
 
 /* loading poster overlay */
 .load{
@@ -829,7 +832,7 @@ button:active:not(:disabled){transform:scale(.97)}
         </div>
       </div>
       <div class="load hidden" id="load" role="status" aria-live="polite"><div><b id="ldP">0%</b><span id="ldT">영상 불러오는 중</span><div class="lbar"><i id="ldB"></i></div><small id="ldS"></small></div></div>
-      <div class="player" id="player"><div class="pin" id="pin"><video id="vid" playsinline muted preload="metadata"></video><canvas id="ov"></canvas></div></div>
+      <div class="player" id="player"><p class="taph" id="tapH" role="status"></p><div class="pin" id="pin"><video id="vid" playsinline muted preload="metadata"></video><canvas id="ov"></canvas></div></div>
     </div>
     <div class="ctrl" id="ctrl">
       <button id="play">재생</button>
@@ -1045,10 +1048,10 @@ function askNeed(){
   st(`먼저 ${jo(no.map(k=>({rec:`이번 영상의 기록(${q[1]}~${q[2]}${q[0]})`,sex:'성별',ht:'키(130~210cm)'})[k]).join(', '),'을','를')} 넣어 주세요.`);
   $(no[0]).focus();$(no[0]).scrollIntoView({block:'center',behavior:'smooth'});return true;
 }
-$('evs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busyRun)return;const was=ev;ev=b.dataset.ev;drawEvs();recNew();saveProf();if(data&&was!==ev)newSession()});
+$('evs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busyRun)return;const was=ev;ev=b.dataset.ev;drawEvs();recNew();saveProf();if(was===ev)return;pickOff();setRoi(null);if(data)newSession()});
 // after switching events the finished analysis stays in the library and the page starts fresh
 function newSession(msg){
-  data=null;KEYFIX=null;curFile=null;curLib=null;pendingLib=null;$('rec').value='';
+  data=null;KEYFIX=null;curFile=null;curLib=null;pendingLib=null;$('rec').value='';pickOff();setRoi(null);
   setRes(false);v.pause();v.removeAttribute('src');v.load();
   if(url){URL.revokeObjectURL(url);url=null}
   vidReady=false;vidLoaded=false;upd();clear();
@@ -1095,7 +1098,7 @@ const v=$('vid'),ov=$('ov'),oc=ov.getContext('2d');
 let vidReady=false,url=null,fps=30;
 function upd(){$('go').disabled=!(modelReady&&vidReady)}
 function openFile(f,keep){CROP=null;barsTried=0;
-  roi=null;pickMode=false;VFPS=0;try{setRoi(null)}catch{}
+  VFPS=0;try{pickOff();setRoi(null)}catch{}
   if(!f||!(f.type.startsWith('video')||/\.(mp4|mov|m4v|webm|avi|3gp)$/i.test(f.name)))return st('영상 파일을 골라 주세요.');
   if(!keep){curFile=f;curLib=null;pendingLib=null;ownWho()}
   if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);
@@ -1236,13 +1239,13 @@ function frameSrc(){
 }
 const unRoi=p=>roi&&p?p.map(q=>({x:roi.x+q.x*roi.w,y:roi.y+q.y*roi.h,z:q.z,visibility:q.visibility})):p;
 function setRoi(cx,cy){
-  if(cx==null){roi=null}else{
+  tap=null;if(cx==null){roi=null}else{
     const VW=v.videoWidth,VH=v.videoHeight,side=Math.min(VW,VH)*.62;
     const w=side/VW,h=side/VH;roi={x:Math.max(0,Math.min(1-w,cx-w/2)),y:Math.max(0,Math.min(1-h,cy-h/2)),w,h};
   }
-  $('pick').setAttribute('aria-pressed',String(!!roi));$('pick').textContent=roi?'선수 지정됨 (해제)':'선수 지정';
-  drawRoi();
+  pickUI();drawRoi();
 }
+const pickUI=()=>{const on=!!(roi||tap);$('pick').setAttribute('aria-pressed',String(on));$('pick').textContent=on?'선수 지정됨 (해제)':'선수 지정'};
 function drawRoi(){if(!roi||!vidReady)return;const u=Math.max(ov.width,ov.height)/600;oc.save();oc.setLineDash([10*u,7*u]);oc.strokeStyle='#C8F03C';oc.lineWidth=3*u;oc.strokeRect(roi.x*ov.width,roi.y*ov.height,roi.w*ov.width,roi.h*ov.height);oc.restore()}
 let tsc=1000,lastW=null,lastC=null;
 function detect(){
@@ -1303,8 +1306,19 @@ function armTravel(fr){
   let far=0;for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++)far=Math.max(far,Math.hypot(g[j][0]-g[i][0],g[j][1]-g[i][1]));
   return far;
 }
-const NOJUMP='멀리뛰는 동작을 찾지 못했어요. 다른 사람이 같이 찍혔다면 "선수 지정"을 누르고 영상에서 뛰는 학생을 눌러 다시 분석해 보세요. 출발부터 착지까지 영상에 들어 있는지도 확인해 주세요.';
-const NOTHROW='공을 머리 위로 던지는 동작을 찾지 못했어요. 던지는 학생이 화면에 작게 나왔거나 다른 사람이 같이 찍혔다면 "선수 지정"을 누르고 영상에서 던지는 학생을 눌러 다시 분석해 보세요.';
+// long jump: slower than this, in body heights a second (runPace), nobody jumps. Nine clips read 1.6 to 2.6
+// in the skim and 1.8 to 3.2 in the full pass, people who stand or walk about .8 and less (2026-12-26).
+const RUN=.9;
+const NOJUMP='멀리뛰는 동작을 찾지 못했어요. 영상에서 뛰는 학생을 눌러 주면 그 학생만 따라가며 다시 볼게요. 출발부터 착지까지 영상에 들어 있는지도 확인해 주세요.';
+const NOTHROW='공을 머리 위로 던지는 동작을 찾지 못했어요. 영상에서 던지는 학생을 눌러 주면 그 학생만 크게 다시 볼게요. 준비부터 던진 뒤까지 영상에 들어 있는지도 확인해 주세요.';
+const NOLAND='착지 순간을 찾지 못했어요. 착지까지 영상에 담겨 있는지 확인해 주세요. 다른 사람이 같이 찍혔다면 영상에서 뛰는 학생을 눌러 주세요. 그 학생만 따라가며 다시 볼게요.';
+const HIDDEN='발이 떨어지는 순간을 찾지 못했어요. 그때 뛰는 학생이 다른 사람에게 가려졌거나 너무 흐리게 나온 것 같아요. 틀린 말을 하지 않으려고 여기서 멈췄어요. 영상에서 뛰는 학생을 눌러 주면 그 학생만 따라가며 다시 볼게요. 그래도 안 되면 학생 앞에 아무도 없게 옆에서 다시 찍어 주세요.';
+const NOBODY='사람을 잘 찾지 못했어요. 영상에서 분석할 학생을 눌러 주면 그 학생만 크게 다시 볼게요. 그래도 안 되면 온몸이 크게 나오게 다시 찍어 주세요.';
+// the athlete was pointed at already
+const LOST={lj:'누른 학생이 뛰는 모습을 끝까지 따라가지 못했어요. 다른 사람에게 가려졌거나, 화면 밖으로 나갔거나, 너무 작거나 흐리게 나온 것 같아요. 다른 학생을 눌러 볼 수 있어요. 뛰는 학생이 출발부터 착지까지 가려지지 않게 옆에서 다시 찍으면 제일 정확해요.',
+  mb:'누른 학생이 던지는 모습을 찾지 못했어요. 다른 사람에게 가려졌거나 너무 작거나 흐리게 나온 것 같아요. 다른 학생을 눌러 볼 수 있어요. 던지는 학생이 가려지지 않게 가까이서 다시 찍으면 제일 정확해요.'};
+// what somebody else in the picture may solve: the page then asks to point at the athlete
+const askable=m=>[NOJUMP,NOLAND,HIDDEN,NOTHROW,NOBODY].includes(m);
 // Where the small people in the picture stand, the most often seen first. The model is shown the whole
 // picture shrunk to 640 px, in which somebody at the far end of a gym is a few dots.
 function farPeople(fr){
@@ -1355,6 +1369,26 @@ function pickAthlete(fr,k=0){
   if(location.hash==='#debug')console.log('TRACKS '+tracks.map(tr=>{const k=[...tr.items.keys()];return `n${tr.items.size} [${fr[k[0]].t.toFixed(2)}-${fr[k[k.length-1]].t.toFixed(2)}] z${Math.round(tr.z)} x${Math.round(tr.h[0])} m${Math.round(score(tr))}${tr===best?' *':''}`}).join(' | '));
   for(let i=0;i<fr.length;i++){const c=best?.items.get(i);fr[i].p=c?.p||null;fr[i].w=c?.w||null;delete fr[i].c}
   return fr;
+}
+// A person as found in one picture, in video pixels: the hips, the height (measured along the limbs, so
+// folding up does not change it) and how clearly the joints are seen
+function bodyOf(c){
+  const W=v.videoWidth,H=v.videoHeight,p=c.p,d=(a,b)=>Math.hypot((p[a].x-p[b].x)*W,(p[a].y-p[b].y)*H);
+  return {c,x:(p[23].x+p[24].x)/2*W,y:(p[23].y+p[24].y)/2*H,h:(d(11,23)+d(23,25)+d(25,27)+d(12,24)+d(24,26)+d(26,28))/1.56,see:RJ.reduce((a,j)=>a+(p[j].visibility??0),0)/RJ.length};
+}
+// How fast somebody gets along for a good while, in body heights a second: the best .28 to .45 s, by the
+// middle one of its steps (each counts for as long as it takes). One leap does not count that way: in a
+// crowd the model often loses one person and goes on with another. seen: what happens out of sight counts
+// for nothing.
+function runPace(fr,seen){
+  const q=fr.filter(f=>f.p).map(f=>({...bodyOf(f),t:f.t})),tall=pct(q.map(b=>b.h),.85);let best=0;
+  const step=med(q.slice(1).map((b,i)=>b.t-q[i].t)),room=Math.max(.45,2.2*step);   // a long clip is skimmed at 4 pictures a second
+  for(let i=0;i<q.length;i++){const st=[];
+    for(let k=i,T=0;k+1<q.length&&q[k+1].t<=q[i].t+room;k++){
+      const dt=q[k+1].t-q[k].t;if(!(dt>0))continue;st.push([seen&&dt>1.6*step?0:(q[k+1].x-q[k].x)/tall/dt,dt]);T+=dt;
+      if(T<.28||st.length<2)continue;
+      let c=0;const m=st.slice().sort((a,b)=>a[0]-b[0]).find(a=>(c+=a[1])>=T/2)[0];best=Math.max(best,Math.abs(m))}}
+  return best;
 }
 // size of the body on each frame against the start of the clip
 function sizeRatio(fr){
@@ -1505,13 +1539,16 @@ async function collect1(t0,t1,target){
     v.play().catch(async()=>{if(done)return;done=true;res(await seekCollect(t0,t1,target,tStart))});
   });
 }
+// The moments looked at from a to b, up to rate a second: every step-th frame, each in its middle, so every
+// step shows a different picture, and the same pictures on every run
+function stepTimes(a,b,rate){
+  const F=VFPS||30,step=Math.max(1,F/rate),i0=Math.floor(a*F+1e-6),i1=Math.floor(b*F+1e-6),out=[];
+  for(let k=0,last=-1;;k++){const i=i0+Math.round(k*step);if(i>i1)return out;if(i!==last)out.push((i+.5)/F);last=i}
+}
 async function seekCollect(t0,t1,target,tStart){
-  const frames=[],F=VFPS||30,step=Math.max(1,F/target),i0=Math.floor(t0*F+1e-6),i1=Math.floor(t1*F+1e-6);
-  // every step-th frame, each looked at in its middle: every step shows a different picture, and the
-  // same pictures on every run
-  for(let k=0,last=-1;;k++){
-    const i=i0+Math.round(k*step);if(i>i1)break;if(i===last)continue;last=i;
-    const t=(i+.5)/F;await seek(t);
+  const frames=[];
+  for(const t of stepTimes(t0,t1,target)){
+    await seek(t);
     const lm=detect();frames.push({t:v.currentTime,p:lm,w:lastW,c:lastC});
     if(frames.length%4===0){drawPose(lm);progress(frames.length,t,t0,t1);await new Promise(r=>setTimeout(r,0))}
   }
@@ -1560,6 +1597,64 @@ function cropDetect(L,cx,cy,S,deg,mir=1){
   });
 }
 const RJ=[0,11,12,13,14,15,16,23,24,25,26,27,28,31,32];
+/* ---------- one person, followed close up ----------
+   The first pass shows the model the whole picture, shrunk to 640 px. In a crowd, or where the athlete is
+   small, it may never find them there, and in a long jump they leave any fixed part of the picture. So the
+   athlete the user points at is followed: in picture after picture a close-up look round the place they
+   must have got to by now. */
+let tap=null;   // the athlete pointed at: when and where the hips are, and how tall, {t,x,y,h}
+// whoever is at this place of the picture on show
+async function personAt(x,y){
+  const L=await imgModel(),W=v.videoWidth,H=v.videoHeight,m=Math.min(W,H),all=[];if(!L)return null;
+  for(const z of [.25,.4,.65,1])for(const c of cropDetect(L,x,y,z*m,0)){
+    const b=bodyOf(c),X=RJ.map(j=>c.p[j].x*W),Y=RJ.map(j=>c.p[j].y*H),r=.12*b.h;
+    // the place is on the body, and the picture that was shown had room for the whole of it
+    if(x>Math.min(...X)-r&&x<Math.max(...X)+r&&y>Math.min(...Y)-r&&y<Math.max(...Y)+r&&b.h<1.2*z*m)all.push(b)}
+  // the answer that the looks agree on
+  const like=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)<.2*a.h&&a.h<1.4*b.h&&b.h<1.4*a.h;
+  const rate=b=>all.filter(q=>like(b,q)).length+b.see-Math.hypot(b.x-x,b.y-y)/b.h;
+  return all.sort((a,b)=>rate(b)-rate(a))[0]||null;
+}
+// ts: the moments to look at; from: where the person is at one moment. way: where they are all along, from an
+// earlier and coarser look. Without it they are followed forwards and backwards from there, each time until
+// they have been out of sight for half a second.
+async function follow(ts,from,way){
+  const L=await imgModel(),out=ts.map(t=>({t,p:null,w:null}));if(!L)return out;
+  const known=way?.filter(f=>f.p).map(f=>({...bodyOf(f),t:f.t}));let n=0;
+  const walk=async ids=>{
+    const seen=[from],hs=[from.h];
+    for(const i of ids){
+      const t=ts[i],a=seen[seen.length-1],g=Math.abs(t-a.t);let x=a.x,y=a.y,room;
+      if(known){
+        const j=known.findIndex(k=>k.t>=t),q=known[j<0?known.length-1:j],o=known[j<0?known.length-1:Math.max(0,j-1)],u=q.t>o.t?Math.max(0,Math.min(1,(t-o.t)/(q.t-o.t))):0;
+        if(Math.min(Math.abs(q.t-t),Math.abs(o.t-t))>.5)continue;   // lost by then
+        x=o.x+(q.x-o.x)*u;y=o.y+(q.y-o.y)*u;room=.45;
+      }else{
+        if(g>.5)return;
+        // on at the speed of the last tenth of a second. From one picture to the next that is hardly .05 of
+        // the height off, even in the push and at the landing; the longer out of sight, the less sure
+        const b=seen.filter(k=>Math.abs(k.t-a.t)>=.07).pop();
+        if(b){x+=(a.x-b.x)/(a.t-b.t)*(t-a.t);y+=(a.y-b.y)/(a.t-b.t)*(t-a.t)}
+        room=.15+.8*g;
+      }
+      const h=med(hs.slice(-9));let best=null;
+      await seek(t);
+      // (not the size refinePose looks at, so that the two answers can check each other)
+      for(const [z,mir] of [[1.9,1],[1.25,1],[2.25,-1]]){
+        for(const c of cropDetect(L,x,y,z*h,0,mir)){
+          const b=bodyOf(c),d=Math.hypot(b.x-x,b.y-y)/h/room,r=Math.abs(Math.log(b.h/h));
+          if(d<1&&r<.55){const cost=d+1.5*(1-b.see)+r;if(!best||cost<best.cost)best={...b,cost}}}
+        if(best&&best.see>=.6&&best.cost<1.2)break;
+      }
+      if(best){out[i]={t,p:best.c.p,w:best.c.w};seen.push({t,x:best.x,y:best.y});hs.push(best.h)}
+      if(++n%4===0){drawPose(out[i].p);progress(n,n,0,ts.length);await new Promise(r=>setTimeout(r,0))}
+    }
+  };
+  const i0=ts.findIndex(t=>t>=from.t),ids=ts.map((_,i)=>i),k=i0<0?ts.length:i0;
+  if(known)await walk(ids);else{await walk(ids.slice(k));await walk(ids.slice(0,k).reverse())}
+  if(location.hash==='#debug')console.log(`FOLLOW ${out.filter(f=>f.p).length}/${out.length}`,out.map(f=>f.p?'#':'_').join(''));
+  return out;
+}
 // trunk, thigh, shank, upper arm, forearm: [left from, to, right from, to], and how much each counts
 const BONE=[[11,23,12,24],[23,25,24,26],[25,27,26,28],[11,13,12,14],[13,15,14,16]],BONEW=[1,1.2,1.2,.5,.5];
 // A single frame that still jumps away and back is dropped (pick[i] = null). The frame after it is
@@ -1733,7 +1828,10 @@ document.addEventListener('visibilitychange',()=>awake(0));
 async function run(){
   if(askNeed())return;
   if(!await joinAsk()){st('참여할지 고르면 분석을 시작해요. 「영상 분석하기」를 다시 눌러 주세요.');return}
-  busyRun=true;awake(1);v.loop=false;v.pause();showLoad('분석 준비 중');try{await run0()}finally{busyRun=false;awake(-1);hideLoad()}}
+  pickOff();busyRun=true;awake(1);v.loop=false;v.pause();showLoad('분석 준비 중');let ask=null;
+  try{ask=await run0()}finally{busyRun=false;awake(-1);hideLoad()}
+  if(ask){await seek(ask.t);pickOn()}
+}
 async function run0(){
   saveProf();
   $('go').disabled=true;v.pause();
@@ -1757,7 +1855,36 @@ async function run0(){
   const P={fast:{sk:[100,3,8],d:30},fine:{sk:[180,4,12],d:60},max:{sk:[300,6,15],d:240}}[Q];
   if(location.hash==='#debug')console.log(`PLAN fps ${(+VFPS).toFixed(2)}, pace ${(PER*1000).toFixed(0)} ms`);
   // both passes over what the model is shown: the whole picture, or the part of it round one person
-  let fr=null,err=null,far=[],later=false;const tapped=!!roi;
+  let fr=null,err=null,far=[],later=false,askT=t0+Math.min(.3,dur/4);const tapped=!!(roi||tap);
+  // One person's pictures of the action: every one once more, close up and turned where the body lies flat;
+  // then the analysis. false: there is no jump or throw in them.
+  const judge=async f1=>{
+    PH.a=.8;PH.b=.97;PH.lab='3단계: 자세 다시 확인';try{f1=await refinePose(f1)}catch(e){console.warn('REFINE failed',e)}
+    const dts=f1.slice(1).map((f,i)=>f.t-f1[i].t);fps=Math.round(1/med(dts))||30;
+    try{
+      const fr2=ev==='lj'?f1.slice(0,stableEnd(f1)+1):f1;if(location.hash==="#debug")window.__fr=f1;
+      data=analyzeCut(fr2);
+      if(ev==='mb'&&!data.num?.tiny){
+        if(loadOn)setLoad(.97,'공 따라가는 중');
+        let bt=null;try{bt=await ballTrack(data)}catch(e){console.warn(e)}
+        if(location.hash==='#debug')console.log('BALL',JSON.stringify(bt));
+        if(bt&&bt.rel!=null&&Math.abs(bt.shift)<=Math.round(.25*fps)){RELFIX={i:bt.rel,ang:bt.ang};try{data=analyzeCut(fr2)}finally{RELFIX=null}data.ball=data.ballAuto={rel:bt.rel,ang:bt.ang,n:bt.n}}
+      }
+      if(location.hash==='#debug')window.__pec=data;
+      fr=f1;err=null;return true;
+    }catch(e){console.warn(e);data=null;err=err||e;return false}
+  };
+  // long jump, the athlete pointed at in the video: they and nobody else are followed close up
+  const lookAt=async who=>{
+    const a0=Math.max(t0,who.t-10),b0=Math.min(t1,who.t+10);   // the jump is looked for here
+    PH.a=0;PH.b=.45;PH.lab='1단계: 누른 학생을 따라가는 중';
+    // (they may have been pointed at outside the stretch that is analysed)
+    const way=(await follow(stepTimes(Math.min(a0,who.t),Math.max(b0,who.t),12),who)).filter(f=>f.t>=a0&&f.t<=b0),w=runPace(way,true)>=RUN&&actionWindow(way,a0,b0);
+    if(!w){err=new Error(NOJUMP);return}
+    PH.a=.45;PH.b=.8;PH.lab='2단계: 동작 구간 정밀 분석';
+    const f1=await follow(stepTimes(w[0],w[1],P.d),who,way),on=f1.map(f=>!!f.p);
+    await judge(f1.slice(on.indexOf(true),on.lastIndexOf(true)+1));
+  };
   const look=async all=>{
   const wins=[],zoom=!!roi&&!tapped;   // zoom: on somebody the page picked by itself
   // pass 1: skim the whole clip to find the jump/throw (for the likeliest athlete first, then the others)
@@ -1765,10 +1892,14 @@ async function run0(){
     PH.a=zoom?.45:0;PH.b=zoom?.6:.45;PH.lab=zoom?'작게 나온 선수를 확대해서 찾는 중':'1단계: 동작 찾는 중';
     const coarse=await collect(t0,t1,clamp(P.sk[0]/dur,P.sk[1],P.sk[2]),true);
     for(let k=0;k<3;k++){const ck=pickAthlete(snapFr(coarse),k);if(!ck)break;const ww=actionWindow(ck,t0,t1);
-      if(ww&&!wins.some(x=>Math.abs(x[0]-ww[0])<.5))wins.push(ww)}
+      if(ww&&!wins.some(x=>Math.abs(x[0]-ww[0])<.5)){ww.run=ev!=='lj'||runPace(ck)>=RUN;wins.push(ww)}}
     // and the next best stretch of the first person, if none of these turns out to be a jump or throw
-    if(wins.length){const ck=pickAthlete(snapFr(coarse),0),ww=ck&&actionWindow(ck,t0,t1,wins);if(ww)wins.push(ww)}
+    if(wins.length){const ck=pickAthlete(snapFr(coarse),0),ww=ck&&actionWindow(ck,t0,t1,wins);if(ww){ww.run=wins[0].run;wins.push(ww)}}
+    // long jump: only where somebody flies forward; where nobody does, the best stretch alone is looked at
+    // closer, in case the skim lost the jumper
+    if(ev==='lj'){const q=wins.filter(w=>w.run);wins.splice(0,9,...(q.length?q:wins.slice(0,1)))}
     if(!roi)far=farPeople(coarse);
+    if(wins[0])askT=Math.min(wins[0][0]+.5,t1);   // just before the likeliest stretch, where they get ready
   }
   if(!wins.length){
     // nobody throws, as far as the whole picture shows: the people further back go first
@@ -1785,40 +1916,32 @@ async function run0(){
       const fk=pickAthlete(snapFr(frames),k);if(!fk)break;
       // de-duplicate identical media times (low-fps sources)
       let f1=fk.filter((f,i)=>i===0||Math.abs(f.t-fk[i-1].t)>1e-4);
-      if(f1.filter(f=>f.p).length<f1.length*.4){err=err||new Error('사람을 잘 찾지 못했어요. 다른 사람이 같이 찍혔다면 "선수 지정"을 누르고 영상에서 선수를 눌러 다시 분석해 보세요. 아니면 전신이 크게 나오는 영상으로 다시 시도해 주세요.');continue}
+      if(f1.filter(f=>f.p).length<f1.length*.4){err=err||new Error(NOBODY);continue}
       // the whole clip was looked at: only the jump or throw goes on
       if(!w&&!short){const x=actionWindow(f1,a,b);if(x)f1=f1.filter(f=>f.t>=x[0]&&f.t<=x[1]);else if(ev==='mb'){err=err||new Error(NOTHROW);continue}}
-      // every frame of the action once more, close up and turned where the body lies flat
-      PH.a=.8;PH.b=.97;PH.lab='3단계: 자세 다시 확인';try{f1=await refinePose(f1)}catch(e){console.warn('REFINE failed',e)}
-      const dts=f1.slice(1).map((f,i)=>f.t-f1[i].t);fps=Math.round(1/med(dts))||30;
-      try{
-        const fr2=ev==='lj'?f1.slice(0,stableEnd(f1)+1):f1;if(location.hash==="#debug")window.__fr=f1;
-        data=analyzeCut(fr2);
-        if(ev==='mb'&&!data.num?.tiny){
-          if(loadOn)setLoad(.97,'공 따라가는 중');
-          let bt=null;try{bt=await ballTrack(data)}catch(e){console.warn(e)}
-          if(location.hash==='#debug')console.log('BALL',JSON.stringify(bt));
-          if(bt&&bt.rel!=null&&Math.abs(bt.shift)<=Math.round(.25*fps)){RELFIX={i:bt.rel,ang:bt.ang};try{data=analyzeCut(fr2)}finally{RELFIX=null}data.ball=data.ballAuto={rel:bt.rel,ang:bt.ang,n:bt.n}}
-        }
-        if(location.hash==='#debug'){window.__pec=data;console.log('PICK window',wi,'person',k)}
-        fr=f1;err=null;break;
-      }catch(e){console.warn(e);data=null;err=err||e}
+      // the close-up look takes the longest by far: in a long jump it is spared on whoever only stands or walks
+      if(ev==='lj'&&runPace(f1)<RUN){err=err||new Error(NOJUMP);continue}
+      if(await judge(f1)){if(location.hash==='#debug')console.log('PICK window',wi,'person',k);break}
     }
     if(fr)break;
   }
   };
-  await look(false);
+  if(tap&&ev==='lj')await lookAt(tap);else await look(false);
   // a throw is often filmed from where the ball lands: zoom in on the small people, as if tapped
   if(ev==='mb'&&!tapped)for(const g of far){if(fr)break;setRoi(g.x/v.videoWidth,g.y/v.videoHeight);if(location.hash==='#debug')console.log('ZOOM',Math.round(g.x),Math.round(g.y),'n'+g.n);await look(false)}
   if(!fr&&!tapped&&roi)setRoi(null);
   // still nobody: the whole clip and the whole picture, every frame
   if(!fr&&later)await look(true);
-  if(!fr){st((err&&err.message)||'분석 중 문제가 생겼어요.');pb(0);upd();return}
+  if(!fr){
+    // where somebody else in the picture may be the reason, the visitor is asked to point at the athlete
+    const m=(err&&err.message)||'분석 중 문제가 생겼어요.',ask=askable(m);
+    if(ask&&tapped){askT=tap?.t??askT;setRoi(null)}
+    st(ask&&tapped?LOST[ev]:m);pb(0);upd();return ask?{t:askT}:null}
   if(loadOn)setLoad(1,'결과 정리 중');
   st('핵심 장면 정리 중…');
   await grabKeys();
   showResults();
-  pb(0);st(`분석 완료. ${fr.length}장을 분석했어요 (초당 약 ${fps}장).`+(!roi&&data.sc.segPx<v.videoHeight*.2?' 선수가 화면에 작게 나와요. 결과가 이상하면 아래 "선수 지정"을 누르고 영상에서 선수를 눌러 다시 분석해 보세요.':roi&&data.num?.tiny?' 선수가 멀리 작게 찍혀서 각도와 타이밍은 오차가 커요. 발 판정과 팔꿈치 규정 판정은 빼고 보여 줘요. 가까이서 (선수가 화면 높이의 절반 이상) 찍으면 정확해져요.':''));upd();
+  pb(0);st(`분석 완료. ${fr.length}장을 분석했어요 (초당 약 ${fps}장).`+(!roi&&!tap&&data.sc.segPx<v.videoHeight*.2?' 선수가 화면에 작게 나와요. 결과가 이상하면 아래 "선수 지정"을 누르고 영상에서 선수를 눌러 다시 분석해 보세요.':roi&&data.num?.tiny?' 선수가 멀리 작게 찍혀서 각도와 타이밍은 오차가 커요. 발 판정과 팔꿈치 규정 판정은 빼고 보여 줘요. 가까이서 (선수가 화면 높이의 절반 이상) 찍으면 정확해져요.':''));upd();
   await seek(data.fr[data.keys[0]?.i||0].t);
 }
 
@@ -2071,7 +2194,10 @@ function jumpEdges(fr,W,H,B,fTo=-1,fLa=-1){
    let i=nearI(t,up-.03);while(i+1<n&&t[i+1]<=up+.12&&kn[i+1]>kn[i])i++;
    if(i>0&&i+1<n&&kn[i]>140&&kn[i-1]<=kn[i]&&kn[i+1]<=kn[i]){const d=kn[i-1]-2*kn[i]+kn[i+1],x=d<0?(kn[i-1]-kn[i+1])/(2*d):0;
      up=Math.max(up,Math.min(up+.08,t[i]+x*(t[i+1]-t[i])-Math.max(.02,.3*(t[i+1]-t[i-1]))))}}
-  return {...E,dir,S:best,tTo:fTo>=0?t[fTo]:up,tLa:fLa>=0?t[fLa]:E.open?t[E.la]:ok(b0)?b0:t[E.la],cx,cy,vy};
+  // How long it is not to be seen whether the feet are down: from the last picture before the moment in which
+  // they surely are (or, at the landing, surely are not) to the first in which they surely are not (or are)
+  const unclear=(i,a,b)=>{let k=Math.min(n-1,i),q;while(k>=0&&!(a[k]>0))k--;q=k+1;while(q<n&&!(b[q]>0))q++;return k<0||q>=n?9:t[q]-t[k]},neg=a=>a.map(x=>-x);
+  return {...E,dir,S:best,tTo:fTo>=0?t[fTo]:up,tLa:fLa>=0?t[fLa]:E.open?t[E.la]:ok(b0)?b0:t[E.la],dTo:unclear(E.to+1,S0,neg(S1)),dLa:unclear(E.la,neg(S2),S2),cx,cy,vy};
 }
 // The floor as a plane in 3D, and how high above it the feet are, in cm, on every frame.
 // Standing still at the start the body is plumb, so the line from the ankles to the shoulders in the
@@ -2105,6 +2231,9 @@ function floorModel(fr,s,sc,ground){
   out.mod=mod;out.d0=d0;out.ok=true;
   return out;
 }
+// How fast the hips go forward from frame a to b, in pixels a second: the middle one of all steps, so one
+// leap to somebody else does not count
+const flyPace=(x,t,a,b)=>{const d=[];for(let i=a;i<b;i++){const u=(x[i+1]-x[i])/(t[i+1]-t[i]);if(Number.isFinite(u))d.push(u)}return d.length?Math.abs(med(d)):0};
 function flight(s,sc,fr){
   const n=s.n,e=Math.max(5,Math.floor(n*.15));
   // Ground line: feet before the jump and after landing. With a wide phone lens the floor is not
@@ -2150,9 +2279,9 @@ function flight(s,sc,fr){
     // fallback: feet not trackable (shoes blend into the wall/floor) -> use the hip arc
     const pk=argmin(s.hipY,0,n);
     to=argmax(s.knee,Math.max(1,pk-Math.round(.6*fps)),pk+1);
-    if(to<1)throw new Error('도약 순간을 찾지 못했어요. 다른 사람이 같이 찍혔다면 "선수 지정"을 누르고 영상에서 선수를 눌러 다시 분석해 보세요. 출발부터 착지까지 영상에 들어 있는지도 확인해 주세요.');
+    if(to<1)throw new Error(NOJUMP);
     for(let j=pk+1;j<n;j++)if(s.hipY[j]>=s.hipY[to]){la=j;break}
-    if(la<0)throw new Error('착지 순간을 찾지 못했어요. 착지까지 영상에 담겨 있는지 확인해 주세요.');
+    if(la<0)throw new Error(NOLAND);
     est=true;
   }
   // Never coach somebody who is not jumping (a classmate walking by, an athlete who only stands there): in
@@ -2162,14 +2291,30 @@ function flight(s,sc,fr){
     const up=[];for(let i=to;i<=la;i++){const c=floor?.ok?floor.clr[i]:(ground[i]-s.footLow[i])*sc.cmPx;if(Number.isFinite(c))up.push(c)}
     if(up.length>=3?Math.max(...up)<10:Math.abs(s.hipX[la]-s.hipX[to])<1.2*(s.t[la]-s.t[to])*sc.bodyPx)throw new Error(NOJUMP);
   }
+  // Nor somebody who only seems to: where the page loses one person in a crowd and goes on with another
+  // who stands behind, the feet are suddenly higher up too. But in the air the hips fly on, all the way: in
+  // eleven jumps by 1.5 to 2.1 body heights a second, there by .05 (2026-12-26).
+  if(!byHand&&flyPace(s.hipX,s.t,to,la)<.35*sc.bodyPx)throw new Error(NOJUMP);
+  // The two moments themselves must have been seen. In nine jumps with the jumper hidden for .2 s, by somebody
+  // in front or by blur, the take-off was read .10 to .15 s too early and the landing off by as much, and what
+  // the coach said of them was wrong. It was then unclear for .25 s and more whether the feet were down, in jumps
+  // read right for .13 at most; hidden for .4 s in mid-air, both moments were still right (2026-12-26).
+  let shut=false;
+  if(!byHand){
+    // how long there is no sure picture of the body round a moment
+    const sure=fr.filter(f=>f.p&&!f.bad).map(f=>f.t),hole=x=>{const k=sure.findIndex(y=>y>x);return k<1?9:sure[k]-sure[k-1]};
+    const [a,b]=E.S>=1.5?[E.dTo,E.dLa]:[hole(s.t[to]),hole(s.t[la])];
+    if(a>.2)throw new Error(HIDDEN);
+    shut=!open&&b>.2;   // nothing is said about the landing then
+  }
   const [tTo,tLa]=tE||[s.t[to],s.t[la]];
-  return {base:g0,thr:thrF,to,la,e,tTo,tLa,est,open,ground,floor,cx:E.cx,cy:E.cy,vy:E.vy};
+  return {base:g0,thr:thrF,to,la,e,tTo,tLa,est,open,shut,ground,floor,cx:E.cx,cy:E.cy,vy:E.vy};
 }
 function anJump(r){
   const {s,sc}=r,n=s.n;
   r.num={};
   const pkAround=(a,i)=>Math.max(...a.slice(Math.max(0,i-2),Math.min(n,i+3)).filter(Number.isFinite));
-  const {to,la,e,base,tTo,tLa,est,open,ground,floor}=flight(s,sc,r.fr);r.gl=ground;r.floor=floor;
+  const {to,la,e,base,tTo,tLa,est,open,shut,ground,floor}=flight(s,sc,r.fr);r.gl=ground;r.floor=floor;
   const dt=tLa-tTo;
   const dir=Math.sign(s.hipX[la]-s.hipX[0])||1;
   // lowest position = where the hips are lowest before take-off (the knee angle alone can read
@@ -2315,7 +2460,7 @@ function anJump(r){
    r.num.armRough=d1.length>=6?med(d2)/Math.max(med(d1),1e-6):NaN;
    if((ws.length&&med(ws)<.5)||r.num.armRough>=1.6){r.num.shA=NaN;r.num.armPeak=NaN;r.num.armLead=NaN;r.armHid=true}}
   saneNum(r);
-  r.num.look=lookJump(r,{cr,to,la,tTo,tLa,open,dir});r.num.open=open;
+  r.num.look=lookJump(r,{cr,to,la,tTo,tLa,open:open||shut,dir});r.num.open=open;r.num.shut=shut;
   r.mets=jumpMets(r,{cr,to,la,lm,dt,back});
 }
 // The table for teachers: measures in plain words, most with a figure to compare them with. It says where
@@ -2325,7 +2470,7 @@ function anJump(r){
 // [name, value, unit, plain explanation, {txt,src} or null, phase]
 function jumpMets(r,{cr,to,la,lm,dt,back}){
   const s=r.s,n=r.num,ok=Number.isFinite,out=[];
-  const A=(ph,k,v,u,plain,ideal)=>{if(v==null||(typeof v==='number'&&!ok(v)))return;out.push([k,typeof v==='number'?r0(v):v,u,plain,ideal||null,ph])};
+  const A=(ph,k,v,u,plain,ideal)=>{if(v==null||(typeof v==='number'&&!ok(v))||n.shut&&ph==='착지')return;out.push([k,typeof v==='number'?r0(v):v,u,plain,ideal||null,ph])};
   const sec=ms=>(ms/1000).toFixed(2);
   A('준비 (앉기)','앉은 깊이 (무릎 각도)',n.crouchKnee,'°','가장 낮게 앉았을 때 무릎이 접힌 정도. 숫자가 작을수록 깊이 앉은 거예요.',{txt:'86~101°',src:'연구'});
   A('준비 (앉기)','상체 숙이기 (엉덩이 각도)',n.crHip,'°','앉았을 때 상체와 허벅지 사이 각도. 작을수록 가슴이 무릎에 가까워요.',{txt:'100° 이하 (가슴이 무릎 가까이)',src:'학원'});
@@ -2338,7 +2483,7 @@ function jumpMets(r,{cr,to,la,lm,dt,back}){
   A('도약 (밀기)','날아가는 몸 각도',n.bodyAng,'°','발이 떨어질 때 발목에서 어깨까지 이은 선이 바닥과 이루는 각도.',{txt:'약 45° (40~50°)',src:'학원'});
   A('도약 (밀기)','뛰기 직전 중심 위치',n.look?.center?.v,'°','발끝에서 몸의 중심(무게 한가운데)까지 이은 선이 바닥과 이루는 각도. 90°면 중심이 발끝 바로 위, 작을수록 앞에 있는 거예요.',{txt:'41~47°',src:'측정'});
   A('공중','무릎 당기기 (허벅지 각도)',n.thigh,'°','공중에서 허벅지가 바닥과 이루는 각도. 0°면 허벅지가 바닥과 나란해요 (끝까지 당긴 것).',{txt:'0~12°',src:'학원'});
-  A('공중','공중에 떠 있던 시간',sec(dt*1000),'초','발이 떨어져서 다시 닿을 때까지.',null);
+  A('공중','공중에 떠 있던 시간',n.shut?null:sec(dt*1000),'초','발이 떨어져서 다시 닿을 때까지.',null);
   A('착지','발 뻗기',ok(n.reach)?n.reach*100:null,'%','착지 때 뒤꿈치가 엉덩이보다 얼마나 앞에 있는지 (다리 길이를 100%로).',{txt:'60% 이상',src:'연구'});
   A('착지','착지 무릎 굽히기',n.landKnee,'°','착지 후 무릎을 가장 많이 굽혔을 때. 작을수록 충격을 잘 받아낸 거예요.',{txt:'140° 이하',src:'지도'});
   A('착지','착지 후 몸 방향',back?'뒤로 쏠림':'앞으로','','착지하고 나서 엉덩이가 앞으로 가는지, 뒤로 돌아오는지.',{txt:'앞으로',src:'지도'});
@@ -2389,7 +2534,8 @@ function lookJump(r,{cr,to,la,tTo,tLa,open,dir}){
   // An angle over the floor, with the slope taken out where that brings it nearer to a good jump's (a tilted
   // camera needs it, a turned one does not, and the doubt is the athlete's); none where the slope is too big.
   // Jumping towards the camera (a slope below nought) puts the centre 4 to 6 degrees too far behind at 30 degrees.
-  const level=(a,best,lo,hi)=>!ok(slope)?a:slope<lo||slope>hi?NaN:Math.abs(a-slope-best)<Math.abs(a-best)?a-slope:a;
+  // Where the landing was not seen the slope is not known: it may be the 3 degrees that good clips have.
+  const level=(a,best,lo,hi)=>!ok(slope)?a+Math.max(-3,Math.min(3,best-a)):slope<lo||slope>hi?NaN:Math.abs(a-slope-best)<Math.abs(a-best)?a-slope:a;
   // getting ready
   if(seen(near)){const k2=med(near.map(i=>knee[i])),k3=s.knee[cr];put('depth',ok(k3)&&Math.abs(k2-k3)<40?(k2+k3)/2:k2,cr)}
   // Just before the feet leave: how far the body's centre has gone ahead of the toes, as the angle of the line
@@ -2455,7 +2601,7 @@ function anBall(r){
   let rel=-1,bv=-Infinity;
   for(let pass=0;pass<2&&rel<0;pass++)for(let i=pass?2:Math.max(2,from);i<n-2;i++){if(!(s.wrTop[i]<s.shY[i])||!(s.wrTop[i+1]<s.wrTop[i-1]))continue;if(sp[i]>bv){bv=sp[i];rel=i}}
   if(rel<0)rel=argmax(sp,2,n-2);
-  if(rel<0)throw new Error('던지는 순간을 찾지 못했어요.');
+  if(rel<0)throw new Error(NOTHROW);
   // never coach somebody who is not throwing: the next person in the picture is tried then
   if(!KEYFIX&&!RELFIX){let up=0;for(let i=Math.max(0,rel-Math.round(fps));i<=Math.min(n-1,rel+Math.round(.3*fps));i++)if(fr[i].p&&handsUp(fr[i].p))up++;if(up<2||armTravel(fr.slice(Math.max(0,rel-Math.round(.4*fps)),rel+Math.round(.4*fps)))<.5)throw new Error(NOTHROW)}
   const byBall=!!(RELFIX&&RELFIX.i>=2&&RELFIX.i<n-2);if(byBall)rel=RELFIX.i;
@@ -2599,19 +2745,42 @@ let tapPts=null;
 const vidXY=e=>{const r=v.getBoundingClientRect(),k=Math.min(r.width/v.videoWidth,r.height/v.videoHeight),ox=(r.width-v.videoWidth*k)/2,oy=(r.height-v.videoHeight*k)/2;return {x:(e.clientX-r.left-ox)/k,y:(e.clientY-r.top-oy)/k}};
 $('calMat').addEventListener('click',()=>{
   if(!vidReady)return;
-  v.pause();tapPts=[];$('player').classList.add('tap');$('matIn').classList.add('hidden');
+  pickOff();v.pause();tapPts=[];$('player').classList.add('tap');$('matIn').classList.add('hidden');
   $('calMsg').textContent='영상에서 제멀판 위 두 지점을 차례로 눌러 주세요. 예: 출발선과 2m 선.';
   $('stage').scrollIntoView({block:'center',behavior:'smooth'});
 });
-let pickMode=false;
+// The athlete is pointed at in the video, and the analysis starts with them. The page asks for it by itself
+// where it finds nobody jumping or throwing.
+let pickMode=false,pickBusy=false;
+const pickSay=(b,m)=>{const h=$('tapH');h.textContent='';const e=document.createElement('b');e.textContent=b;h.append(e,m||'')};
+function pickOn(){pickMode=true;tapPts=null;v.loop=false;v.pause();$('player').classList.add('tap','pick');
+  pickSay(`${ev==='lj'?'뛰는':'던지는'} 학생을 눌러 주세요`,'안 보이면 아래 막대로 영상을 옮긴 다음 눌러요');$('stage').scrollIntoView({block:'center',behavior:'smooth'})}
+function pickOff(){if(pickMode)$('player').classList.remove('tap','pick');pickMode=false}
 $('pick').addEventListener('click',()=>{
   if(!vidReady||busyRun)return;
-  if(roi){setRoi(null);clear();st('선수 지정을 풀었어요. 화면 전체에서 찾아요.');return}
-  pickMode=true;tapPts=null;v.pause();$('player').classList.add('tap');
-  st('영상에서 선수를 눌러 주세요. 그 주변을 크게 확대해서 분석해요. 사람이 여럿이거나 선수가 작게 나올 때 쓰세요.');
+  if(roi||tap){setRoi(null);clear();st('선수 지정을 풀었어요. 화면 전체에서 찾아요.');return}
+  if(pickMode){pickOff();st('선수 지정을 그만뒀어요.');return}
+  pickOn();st('영상에서 분석할 학생을 누르면 그 학생만 크게 보면서 분석해요. 사람이 여럿이거나 선수가 작게 나올 때 쓰세요.');
 });
+async function pickAt(q){
+  if(pickBusy||busyRun||!(q.x>=0&&q.y>=0&&q.x<=v.videoWidth&&q.y<=v.videoHeight))return;
+  if(!modelReady){pickSay('분석 준비가 아직 안 끝났어요','잠시 뒤 다시 눌러 주세요');return}
+  pickBusy=true;v.pause();pickSay('누른 학생을 찾는 중…');
+  try{
+    const t=v.currentTime,src=v.src,near=await imgModel(),b=near&&await personAt(q.x,q.y);
+    if(!pickMode||v.src!==src)return;   // another video, or the button again, meanwhile
+    if(v.currentTime!==t){pickOn();return}   // another moment of it: what was tapped is not on show any more
+    if(near&&!b){pickSay('여기서는 사람을 못 찾았어요','학생의 몸 가운데를 눌러 주세요. 가려져 있으면 영상을 조금 옮겨 봐요');return}
+    pickOff();
+    // (on a device that cannot hold the close-up model, the part of the picture round the tap is looked at)
+    if(near&&ev==='lj'){setRoi(null);tap={t,x:b.x,y:b.y,h:b.h};pickUI()}else setRoi((b||q).x/v.videoWidth,(b||q).y/v.videoHeight);
+    // shown for a moment, so a wrong one is seen at once
+    if(b)drawPose(b.c.p);st('이 학생만 보면서 분석할게요.');await new Promise(r=>setTimeout(r,700));
+  }finally{pickBusy=false}
+  if(roi||tap)run();
+}
 $('player').addEventListener('click',e=>{
-  if(pickMode){pickMode=false;$('player').classList.remove('tap');const p=vidXY(e);setRoi(p.x/v.videoWidth,p.y/v.videoHeight);st('선수를 지정했어요. 연두색 네모 안에서 분석해요. 분석 시작을 눌러 주세요.');return}
+  if(pickMode){pickAt(vidXY(e));return}
   if(!tapPts)return;
   const p=vidXY(e);tapPts.push(p);
   oc.fillStyle='#C8F03C';oc.strokeStyle='#0D0E10';oc.lineWidth=3;
@@ -3241,7 +3410,7 @@ function showResults(again){
 // Where to send (config.js clipUrl): the owner's Apps Script web app, which keeps what visitors choose to
 // send in a private Google Drive folder and deletes it after a year (tools/apps-script/Code.gs).
 const CFG=window.PEC_CFG||{},CLIP_URL=CFG.clipUrl||'';
-const FB_VER='2026-12-26.4';
+const FB_VER='2026-12-26.5';
 let fbFix={},fbAsked={},anaId=null,clipSent=null,sendKey=null;
 const fbReady=()=>!!CLIP_URL;
 function fbOn(){return fbReady()||location.hash==='#debug'}
@@ -3269,8 +3438,11 @@ async function extendFr(full,times){
   let out=full.slice();
   for(const [x,y,before] of segs){
     PH.a=0;PH.b=1;PH.lab='고친 장면 근처 분석 중';PH.start=performance.now();
+    const end=before?out.find(f=>f.p):[...out].reverse().find(f=>f.p);
+    // the athlete was pointed at: they are followed on from there
+    if(tap&&ev==='lj'&&end){const nf=await follow(stepTimes(x,y,fps),{...bodyOf(end),t:end.t});out=before?[...nf,...out]:[...out,...nf];continue}
     const nf=await seekCollect(x,y,fps,0);
-    let ref=(before?out.find(f=>f.p):[...out].reverse().find(f=>f.p))?.p||null;
+    let ref=end?.p||null;
     for(const f of before?nf.slice().reverse():nf){
       const cs=f.c||(f.p?[{p:f.p,w:f.w}]:[]);let best=null,bd=Infinity;
       for(const c of cs){const a=hc(c.p),b=ref?hc(ref):a,d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d<bd){bd=d;best=c}}
@@ -3747,9 +3919,9 @@ async function libRestore(p){
     if(bl?.rel!=null)data.ball=data.ballAuto=bl;
     await grabKeys();showResults(true);
     await seek(data.fr[data.keys[0]?.i||0].t);
-    st('라이브러리에서 불러왔어요. 다시 분석하려면 분석 시작을 눌러 주세요.');
+    st('라이브러리에서 불러왔어요. 다시 분석하려면 「영상 분석하기」를 눌러 주세요.');
     $('resTop').scrollIntoView({behavior:'smooth'});
-  }catch(e){console.error(e);st('저장된 분석을 다시 열지 못했어요. 분석 시작을 눌러 새로 분석해 주세요.')}
+  }catch(e){console.error(e);st(askable(e.message)?'예전에 저장한 분석을 지금의 더 꼼꼼한 기준으로 다시 보니 믿을 수 없어서 열지 않았어요. 「영상 분석하기」를 눌러 새로 분석해 주세요.':'저장된 분석을 다시 열지 못했어요. 「영상 분석하기」를 눌러 새로 분석해 주세요.')}
 }
 const menuSet=o=>{$('menu').classList.toggle('hidden',!o);$('menuBtn').setAttribute('aria-expanded',String(o))};
 $('menuBtn').addEventListener('click',e=>{e.stopPropagation();menuSet($('menu').classList.contains('hidden'))});
@@ -4051,7 +4223,7 @@ function coachJudge(d){
     // from the body's weight to the heels, in body heights. Active young men who jumped 2.1 to 2.3 m landed
     // with .09 to .14 of theirs (Wakai & Linthorne 2005, table 2)
     if(!skew)g('reach',[.1,.145,.175,O,O,O],'under');
-    if(ok(n.lossCm)&&n.lossCm>=10)add('hand','bad','touch',n.lossI);
+    if(ok(n.lossCm)&&n.lossCm>=10&&!n.shut)add('hand','bad','touch',n.lossI);
   }
   if(d.ev==='mb'){
     // an athlete small in the picture: arms and feet are a few pixels wide, so they are not judged
@@ -4168,7 +4340,8 @@ function coachMissed(d){
   // arms swung only half way up were seen all right: there is just nothing to bring down with the legs
   const S=SAY[d.ev],no=Object.keys(S).filter(k=>k!=='hand'&&!(k==='together'&&d.num?.look?.together)&&!(d.coach||[]).some(x=>x.id===k)),land=no.filter(k=>['공중','착지'].includes(S[k].ph));
   const out=[];let rest=no;
-  if(d.num?.open&&land.length){out.push('영상이 착지하기 전에 끝나서 착지 동작은 못 봤어요. 착지까지 나오게 찍어 주세요.');rest=no.filter(k=>!land.includes(k))}
+  if((d.num?.open||d.num?.shut)&&land.length){rest=no.filter(k=>!land.includes(k));
+    out.push(d.num.open?'영상이 착지하기 전에 끝나서 착지 동작은 못 봤어요. 착지까지 나오게 찍어 주세요.':'착지하는 순간이 다른 사람에게 가려졌거나 너무 흐려서 착지 동작은 못 봤어요. 학생 앞에 아무도 없게 찍어 주세요.')}
   if(rest.length)out.push(`잘 안 보여서 말하지 않은 것: ${rest.map(k=>S[k].n).join(', ')}. ${refilm(d)}`);
   return out.join(' ');
 }

@@ -123,7 +123,12 @@ const NOT={lj:[['제자리에 서 있기',held],
   ['걸어서 지나감',m=>{const f0=m.fr.find(x=>x.p),h=[23,24].map(j=>f0.p[j]),fl=Math.max(f0.p[31][1],f0.p[32][1]);
     return m.fr.map(f=>{const o={...structuredClone(f0),t:f.t},go=.75*m.BH*(f.t-m.fr[0].t);for(const s of [0,1]){const a=2*Math.PI*.9*f.t+s*Math.PI,x=h[s][0]+.2*m.BH*Math.sin(a),up=Math.max(0,Math.cos(a))*.07*m.BH;
       o.p[25+s]=[(h[s][0]+x)/2+.04*m.BH*Math.max(0,Math.cos(a)),(h[s][1]+fl)/2-up*.6,.95];o.p[27+s]=[x,fl-.05*m.BH-up,.95];o.p[29+s]=[x-.03*m.BH,fl-.01*m.BH-up,.95];o.p[31+s]=[x+.1*m.BH,fl-up,.95]}
-      for(const q of o.p)q[0]+=go;return o})}]],
+      for(const q of o.p)q[0]+=go;return o})}],
+  // in a crowd the page loses one person for half a second and goes on with another, who stands further back:
+  // the feet are higher up in the picture then, as in a jump
+  ['서 있는 사람에서 뒤에 선 사람으로 넘어감',m=>held(m).map(f=>{if(f.t>m.to&&f.t<m.la)for(const q of f.p){q[0]+=.35*m.BH;q[1]-=.16*m.BH}return f})],
+  // a good jump, but somebody stands in front from the push to the landing
+  ['뛰는 동안 다른 사람에게 가려짐',m=>m.fr.map(f=>f.t>m.to-.1&&f.t<m.la-.1?{...f,p:null,w:null}:structuredClone(f))]],
   mb:[['공을 머리 위로 들고 서 있기',held],['팔을 내리고 걸어감',m=>m.fr.map((f,i)=>{const o=structuredClone(f);if(o.p)for(const s of [0,1])for(const [j,d] of [[13,.17],[15,.32],[17,.35],[19,.36],[21,.34]])o.p[j+s]=[o.p[11+s][0]+.05*m.BH*Math.sin(i/5+s*3),o.p[11+s][1]+d*m.BH,.9];return o})]]};
 // ---- the page ----
 const types={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.wasm':'application/wasm','.mp4':'video/mp4'};
@@ -151,7 +156,10 @@ async function run(file,cases){
     for(const seed of [1,2,3]){const r=await go(shaky(m,seed)),no=r.err||r.coach.some(c=>c.st==='bad');if(no)bad++;out.push(`${no?'틀림':'맞음'}  좋은 동작, 흔들리는 영상 ${seed} → ${say(r)}`)}
     if(m.ev==='lj')for(const [n,yaw,roll,near] of CAM){const r=await go(seen(m,yaw,roll)),no=r.err||r.coach.some(c=>c.st==='bad'||c.st!=='good'&&SLANT.includes(c.id))||near&&!r.coach.some(c=>c.id==='center');if(no)bad++;
       out.push(`${no?'틀림':'맞음'}  좋은 동작, ${n} 카메라 → ${say(r)}${r.err||r.coach.some(c=>c.id==='center')?'':' (중심은 말하지 않음)'}`)}
-    for(const [n,f] of NOT[m.ev]){const r=await go(f(m)),no=!/찾지 못했어요/.test(r.err||'');if(no)bad++;out.push(`${no?'틀림':'맞음'}  ${n} → ${say(r)}`)}}
+    for(const [n,f] of NOT[m.ev]){const r=await go(f(m)),no=!/찾지 못했어요/.test(r.err||'');if(no)bad++;out.push(`${no?'틀림':'맞음'}  ${n} → ${say(r)}`)}
+    // only the landing is hidden: the coach talks about the rest, and says that the landing was not seen
+    if(m.ev==='lj'){const r=await go(m.fr.map(f=>Math.abs(f.t-m.la)<.12?{...f,p:null,w:null}:structuredClone(f))),of=r.err?[]:r.coach.filter(c=>['legs','together','fold','reach','hand'].includes(c.id)),no=r.err||of.length||!r.coach.length||!/착지하는 순간이/.test(r.missed)||r.coach.some(c=>c.st==='bad');if(no)bad++;
+      out.push(`${no?'틀림':'맞음'}  착지만 가려짐 → ${say(r)}${of.length?` (못 본 착지를 말함: ${of.map(c=>c.id).join(' ')})`:''}`)}}
   for(const [name,want,fault] of cases){if(!pick(name))continue;m.dt=0;m.shift=0;const q=kit(m);fault(m,q);lift(q.fr,m.BH);const r=await go(q.fr),W=want.split(' '),said=w=>r.coach.some(c=>c.st!=='good'&&[`${c.id}/${c.why}`,`${c.id}/${c.why}:${c.st}`].includes(w)),
       // seen and measured, so the page must not say it was hard to see
       blur=!r.err&&r.num.look?.together&&/말하지 않은 것:[^.]*팔과 다리 같이 접기/.test(r.missed),hit=!r.err&&!blur&&(W.every(w=>w[0]==='!')||W.some(w=>w[0]!=='!'&&said(w)))&&!W.some(w=>w[0]==='!'&&said(w.slice(1)));if(!hit)bad++;
