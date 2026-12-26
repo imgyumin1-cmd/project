@@ -82,9 +82,14 @@ async function open(scene){
       const q=await p.evaluate(([x,y])=>{const r=document.getElementById('vid').getBoundingClientRect();return [r.left+r.width*x/1280,r.top+r.height*y/720]},[x,y]);
       await p.mouse.click(...q);return done()}};
 }
+// while the page asks, all of the picture is on show and can be tapped (on a computer and on a phone). The
+// box is brought into view, not the video: that would move the video inside the box
+const whole=async p=>{const out=[];for(const [width,height] of [[1280,900],[390,844]]){await p.setViewportSize({width,height});await p.waitForTimeout(200);
+  out.push(await p.evaluate(()=>{const P=document.getElementById('player');P.scrollIntoView({block:'center'});const r=document.getElementById('vid').getBoundingClientRect();
+    return [[.01,.02],[.99,.02],[.01,.98],[.99,.98]].map(([x,y])=>P.contains(document.elementFromPoint(r.left+r.width*x,r.top+r.height*y))?1:0).join('')}))}return out.join(' ')};
 const lj={ev:'lj',x:760,y:470},mb={ev:'mb',x:900,y:430};
 const crowd=async()=>{const o=await open(lj),R={};
-  R.auto=await o.go();
+  R.auto=await o.go();R.whole=await whole(o.p);
   R.none=await o.tap(3,1180,120);
   R.other=await o.tap(3,lj.x+150,lj.y-30);
   R.right=await o.tap(3,lj.x,lj.y);
@@ -95,6 +100,7 @@ const thrower=async()=>{const o=await open(mb),a=await o.go();return {a,b:await 
 const [C,H,M]=await Promise.all([crowd(),hidden(),thrower()]);
 check('서 있는 사람들만 보이면 뛰었다고 지어내지 않아요',/멀리뛰는 동작을 찾지 못했어요/.test(C.auto.st)&&!C.auto.res,`${C.auto.st} (결과 화면 ${C.auto.res}, ${C.auto.keys})`);
 check('못 찾으면 뛰는 학생을 눌러 달라고 해요',C.auto.ask&&/뛰는 학생을 눌러 주세요/.test(C.auto.hint),`${C.auto.ask} ${C.auto.hint}`);
+check('물어볼 때 영상이 잘리지 않고 다 보여서 어디든 누를 수 있어요 (컴퓨터, 폰)',C.whole==='1111 1111',C.whole);
 check('아무도 없는 곳을 누르면 분석을 시작하지 않고 다시 눌러 달라고 해요',C.none.ask&&/못 찾았어요/.test(C.none.hint)&&!C.none.res,JSON.stringify(C.none));
 check('서 있는 사람을 누르면 코칭을 지어내지 않고 알려요',/누른 학생이 뛰는 모습을/.test(C.other.st)&&!C.other.res&&C.other.ask,`${C.other.st} (결과 화면 ${C.other.res}, 다시 묻기 ${C.other.ask}, ${C.other.keys})`);
 check('뛰는 학생을 누르면 바로 분석해요',/분석 완료/.test(C.right.st)&&C.right.res&&!C.right.ask,C.right.st);

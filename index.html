@@ -455,10 +455,10 @@ body.has-res .pre{display:none!important}
   color:var(--lime-ink);font-weight:900;font-size:15px;box-shadow:var(--tape-sh);
 }
 .player{position:relative;display:none;overflow:hidden}
-.player.tap{cursor:crosshair;outline:3px solid var(--lime);outline-offset:-3px}
-.taph{display:none;margin:0;padding:12px;background:var(--sf);color:var(--ink);font-size:13px;line-height:1.45;text-align:center}
+.player.tap{cursor:crosshair}
+.player.tap::after{content:'';position:absolute;inset:0;border:3px solid var(--lime);pointer-events:none}
+.taph{margin:0;padding:12px;background:var(--sf);color:var(--ink);font-size:13px;line-height:1.45;text-align:center}
 .taph b{display:block;font-size:16px;font-weight:900;color:var(--lime)}
-.player.pick .taph{display:block}
 
 /* loading poster overlay */
 .load{
@@ -832,7 +832,8 @@ button:active:not(:disabled){transform:scale(.97)}
         </div>
       </div>
       <div class="load hidden" id="load" role="status" aria-live="polite"><div><b id="ldP">0%</b><span id="ldT">영상 불러오는 중</span><div class="lbar"><i id="ldB"></i></div><small id="ldS"></small></div></div>
-      <div class="player" id="player"><p class="taph" id="tapH" role="status"></p><div class="pin" id="pin"><video id="vid" playsinline muted preload="metadata"></video><canvas id="ov"></canvas></div></div>
+      <p class="taph hidden" id="tapH" role="status"></p>
+      <div class="player" id="player"><div class="pin" id="pin"><video id="vid" playsinline muted preload="metadata"></video><canvas id="ov"></canvas></div></div>
     </div>
     <div class="ctrl" id="ctrl">
       <button id="play">재생</button>
@@ -2753,9 +2754,11 @@ $('calMat').addEventListener('click',()=>{
 // where it finds nobody jumping or throwing.
 let pickMode=false,pickBusy=false;
 const pickSay=(b,m)=>{const h=$('tapH');h.textContent='';const e=document.createElement('b');e.textContent=b;h.append(e,m||'')};
-function pickOn(){pickMode=true;tapPts=null;v.loop=false;v.pause();$('player').classList.add('tap','pick');
+// The words stand above the video, not in its box: that has the shape of the video, and they pushed the
+// lower part of the picture out of it.
+function pickOn(){pickMode=true;tapPts=null;v.loop=false;v.pause();$('player').classList.add('tap','pick');$('tapH').classList.remove('hidden');
   pickSay(`${ev==='lj'?'뛰는':'던지는'} 학생을 눌러 주세요`,'안 보이면 아래 막대로 영상을 옮긴 다음 눌러요');$('stage').scrollIntoView({block:'center',behavior:'smooth'})}
-function pickOff(){if(pickMode)$('player').classList.remove('tap','pick');pickMode=false}
+function pickOff(){if(pickMode){$('player').classList.remove('tap','pick');$('tapH').classList.add('hidden')}pickMode=false}
 $('pick').addEventListener('click',()=>{
   if(!vidReady||busyRun)return;
   if(roi||tap){setRoi(null);clear();st('선수 지정을 풀었어요. 화면 전체에서 찾아요.');return}
