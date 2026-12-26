@@ -54,11 +54,11 @@ function kit(m){ // the good movement, with the angles a fault is described in
       const x0=at(fr.map(f=>f.p&&mid(f.p,23,24)),m.to)[0];let last=0;this.each((f,t)=>{if(t>m.to){if(t<m.la)last=far*(mid(f.p,23,24)[0]-x0)*dir;this.move(f,last,0)}})}};
 }
 const later=(m,k,fn,by)=>k.each((f,t)=>[0,1].forEach(s=>{const w=fn(t);if(w)k.swing(f,s,w*(k.at(by,Math.min(t-m.dt,Math.max(t,m.la)))[s]-k.at(by,t)[s]))}));
-// [name, what the coach must say (id/why, any one of them; :mid for a little, :bad for plainly), the fault]
+// [name, what the coach must say (id/why, any one of them; :mid for a little, :bad for plainly; ! must not be said), the fault]
 const LJ=[
- ['팔을 조금만 휘두름','front/low power/weak',(m,k)=>k.each((f,t,i)=>[0,1].forEach(s=>k.swing(f,s,-.65*k.armRel[i][s])))],
+ ['팔을 조금만 휘두름','front/low power/weak !together/armsUp !together/armsLate',(m,k)=>k.each((f,t,i)=>[0,1].forEach(s=>k.swing(f,s,-.65*k.armRel[i][s])))],
  ['팔을 뒤로 안 뺌','back/small',(m,k)=>k.each((f,t,i)=>[0,1].forEach(s=>{const a=k.armRel[i][s];if(a<0)k.swing(f,s,-.85*a)}))],
- ['팔을 귀 옆까지 안 올림','front/low',(m,k)=>k.each((f,t,i)=>[0,1].forEach(s=>{const a=k.armRel[i][s];if(a>80&&t<m.to+.25)k.swing(f,s,80-a)}))],
+ ['팔을 귀 옆까지 안 올림','front/low !together/armsUp !together/armsLate',(m,k)=>k.each((f,t,i)=>[0,1].forEach(s=>{const a=k.armRel[i][s];if(a>80&&t<m.to+.25)k.swing(f,s,80-a)}))],
  ['팔을 천천히 휘두름','power/weak',(m,k)=>k.each((f,t,i)=>[0,1].forEach(s=>{if(t>m.to-.5&&t<m.to+.05)k.swing(f,s,-105+270*ramp(t,m.to-.5,m.to+.03)-k.armRel[i][s])}))],
  ['팔을 너무 일찍 침','beat/early',(m,k)=>{m.dt=-.18;later(m,k,t=>1-ramp(t,m.to,m.to+.1),k.armRel)}],
  ['팔이 다리보다 늦음','beat/late',(m,k)=>{m.dt=.2;later(m,k,t=>1-ramp(t,m.to+.1,m.to+.25),k.armRel)}],
@@ -77,7 +77,11 @@ const LJ=[
  ['팔이 먼저 내려옴','together/armsFirst',(m,k)=>{m.dt=-.2;later(m,k,t=>ramp(t,m.to+.05,m.to+.2),k.armAbs)}],
  ['팔이 늦게 내려옴','together/armsLate together/armsUp',(m,k)=>{m.dt=.17;later(m,k,t=>ramp(t,m.to+.05,m.to+.2),k.armAbs)}],
  ['접을 때 팔이 위에 남음','together/armsUp',(m,k)=>{const a0=k.at(k.armAbs,m.to+.12);k.each((f,t,i)=>[0,1].forEach(s=>{if(t>m.to+.12)k.swing(f,s,(a0[s]-k.armAbs[i][s])*.85)}))}],
+ ['착지할 때 팔이 앞에 남음','together/armsUp:mid',(m,k)=>k.each((f,t,i)=>[0,1].forEach(s=>{const a=k.armAbs[i][s];if(t>m.to+.12&&a<55)k.swing(f,s,55-a)}))],
  ['몸이 안 접힘','fold/open',(m,k)=>k.each((f,t)=>{const a=mid(f.p,23,24),b=mid(f.p,11,12);k.lean(f,-.65*ramp(t,m.to+.15,m.to+.35)*Math.atan2((b[0]-a[0])*k.dir,a[1]-b[1])*R)})],
+ // the chest is down on the thighs, but trunk and thighs together stay about level
+ ['몸은 접었는데 상체가 높음','fold/high:mid !fold/open',(m,k)=>{const up=f=>{const a=mid(f.p,23,24),b=mid(f.p,11,12);return Math.atan2((b[0]-a[0])*k.dir,a[1]-b[1])*R},a=Math.max(...k.fr.filter(f=>f.p&&f.t>m.la-.08&&f.t<m.la+.09).map(up))-82;
+   k.each((f,t)=>{const q=a*ramp(t,m.to+.15,m.to+.35);k.lean(f,-q);both(f,p=>[0,1].forEach(s=>spin(p,[25+s],p[23+s],-q*k.dir)))})}],
  ['발이 몸 밑에 떨어짐','reach/under',(m,k)=>k.each((f,t)=>k.legsBack(f,30*ramp(t,m.la-.2,m.la-.08)))],
  ['착지 후 손을 뒤로 짚음','hand/touch',(m,k)=>k.each((f,t)=>{if(t<m.la+.12)return;const h=mid(f.p,29,30);for(const s of [0,1])for(const i of [15,17,19,21])f.p[i+s]=[h[0]-.3*m.BH*k.dir,h[1],.9]})],
 ];
@@ -127,7 +131,7 @@ async function open(m){
   const p=await (await b.newContext({serviceWorkers:'block',viewport:{width:1280,height:900}})).newPage();p.on('pageerror',e=>console.log('  page error:',e.stack.split('\n').slice(0,4).join(' ')));if(process.env.DEBUG)p.on('console',m=>/^(EDGES|PHASES)/.test(m.text())&&console.log('   ',m.text().slice(0,260)));
   await p.goto(`http://localhost:${srv.address().port}/#debug`);await p.waitForFunction(()=>/준비 완료/.test(document.getElementById('st').textContent),null,{timeout:120000});
   await p.click(`#evs button[data-ev="${m.ev}"]`);await p.setInputFiles('#file',vid);await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:60000});
-  return fr=>p.evaluate(([fr,e,f])=>window.__inject(fr,e,f),[fr.map(f=>({t:f.t,...(f.bad?{bad:1}:{}),p:f.p?f.p.map(q=>({x:q[0]/m.W,y:q[1]/m.H,z:0,visibility:q[2]})):null,w:f.w?f.w.map(q=>({x:q[0],y:q[1],z:q[2],visibility:q[3]})):null})),m.ev,m.fps]).catch(e=>({err:e.message.split('\n')[0].replace('page.evaluate: Error: ','')}));
+  return fr=>p.evaluate(([fr,e,f])=>window.__inject(fr,e,f).then(r=>({...r,missed:document.getElementById('stepN').textContent})),[fr.map(f=>({t:f.t,...(f.bad?{bad:1}:{}),p:f.p?f.p.map(q=>({x:q[0]/m.W,y:q[1]/m.H,z:0,visibility:q[2]})):null,w:f.w?f.w.map(q=>({x:q[0],y:q[1],z:q[2],visibility:q[3]})):null})),m.ev,m.fps]).catch(e=>({err:e.message.split('\n')[0].replace('page.evaluate: Error: ','')}));
 }
 let bad=0;const say=r=>r.err?r.err:r.coach.filter(c=>c.st!=='good').map(c=>`${c.id}/${c.why}${c.st==='mid'?'(조금)':''}`).join(' ')||'고칠 점 없음';
 async function run(file,cases){
@@ -143,10 +147,12 @@ async function run(file,cases){
     if(m.ev==='lj')for(const [n,yaw,roll,near] of CAM){const r=await go(seen(m,yaw,roll)),no=r.err||r.coach.some(c=>c.st==='bad'||c.st!=='good'&&SLANT.includes(c.id))||near&&!r.coach.some(c=>c.id==='center');if(no)bad++;
       out.push(`${no?'틀림':'맞음'}  좋은 동작, ${n} 카메라 → ${say(r)}${r.err||r.coach.some(c=>c.id==='center')?'':' (중심은 말하지 않음)'}`)}
     for(const [n,f] of NOT[m.ev]){const r=await go(f(m)),no=!/찾지 못했어요/.test(r.err||'');if(no)bad++;out.push(`${no?'틀림':'맞음'}  ${n} → ${say(r)}`)}}
-  for(const [name,want,fault] of cases){if(!pick(name))continue;m.dt=0;m.shift=0;const q=kit(m);fault(m,q);lift(q.fr,m.BH);const r=await go(q.fr),hit=!r.err&&want.split(' ').some(w=>r.coach.some(c=>c.st!=='good'&&[`${c.id}/${c.why}`,`${c.id}/${c.why}:${c.st}`].includes(w)));if(!hit)bad++;
+  for(const [name,want,fault] of cases){if(!pick(name))continue;m.dt=0;m.shift=0;const q=kit(m);fault(m,q);lift(q.fr,m.BH);const r=await go(q.fr),W=want.split(' '),said=w=>r.coach.some(c=>c.st!=='good'&&[`${c.id}/${c.why}`,`${c.id}/${c.why}:${c.st}`].includes(w)),
+      // seen and measured, so the page must not say it was hard to see
+      blur=!r.err&&r.num.look?.together&&/말하지 않은 것:[^.]*팔과 다리 같이 접기/.test(r.missed),hit=!r.err&&!blur&&W.some(w=>w[0]!=='!'&&said(w))&&!W.some(w=>w[0]==='!'&&said(w.slice(1)));if(!hit)bad++;
     const e=r.keys&&m.ev==='lj'?[['도약 순간',m.to+m.shift],['착지',m.la+m.shift]].map(([n,t])=>Object.fromEntries(r.keys)[n]-t).filter(x=>!(Math.abs(x)<=.07)):[];
-    out.push(`${hit?'맞음':'못 잡음'}  ${name} → ${say(r)}${e.length?`   (도약·착지가 ${e.map(x=>Number.isFinite(x)?x.toFixed(2)+'초':'없음').join(', ')} 옮겨짐)`:''}`)
-    if(process.env.VALUES&&!r.err){const L=r.num.look||{};out.push('        '+(m.ev==='lj'?Object.entries(L).map(([k,x])=>k+' '+[x.v,x.late,x.drop,x.lean].filter(Number.isFinite).map(x=>+x.toFixed(3)).join('/')).join(', ')+`, 몸 선 ${r.num.bodyAng?.toFixed(0)}, 장면 ${r.keys.map(q=>q[1]).join(' ')}`:['knee','elbowMin','elbow','kRel','hRel','relAng','headBend','lift','step','order'].map(k=>k+' '+(typeof r.num[k]==='number'?r.num[k].toFixed(1):r.num[k])).join(', ')+`, 빠른 순간 ${['tK','tT','tE','rel'].map(k=>k+' '+(q.fr[r.num.i[k]]?.t??0).toFixed(2)).join(' ')}, 장면 ${r.keys.map(q=>q[1]).join(' ')}`))}}
+    out.push(`${hit?'맞음':'못 잡음'}  ${name} → ${say(r)}${blur?' (팔은 봤는데 안 보인다고 함)':''}${e.length?`   (도약·착지가 ${e.map(x=>Number.isFinite(x)?x.toFixed(2)+'초':'없음').join(', ')} 옮겨짐)`:''}`)
+    if(process.env.VALUES&&!r.err){const L=r.num.look||{};out.push('        '+(m.ev==='lj'?Object.entries(L).map(([k,x])=>k+' '+[x.v,x.late,x.drop,x.low,x.lean].filter(Number.isFinite).map(x=>+x.toFixed(3)).join('/')).join(', ')+`, 몸 선 ${r.num.bodyAng?.toFixed(0)}, 장면 ${r.keys.map(q=>q[1]).join(' ')}`:['knee','elbowMin','elbow','kRel','hRel','relAng','headBend','lift','step','order'].map(k=>k+' '+(typeof r.num[k]==='number'?r.num[k].toFixed(1):r.num[k])).join(', ')+`, 빠른 순간 ${['tK','tT','tE','rel'].map(k=>k+' '+(q.fr[r.num.i[k]]?.t??0).toFixed(2)).join(' ')}, 장면 ${r.keys.map(q=>q[1]).join(' ')}`))}}
   console.log(out.join('\n'));
 }
 const LJF=['lj_302cm_side_recheck.json','lj_leaves_frame_recheck.json'],MBF=['mb_side_recheck.json'];

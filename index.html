@@ -2362,7 +2362,7 @@ function lookJump(r,{cr,to,la,tTo,tLa,open,dir}){
     // arms and body folding: the moment each is half way down
     const half=(q,hi,lo)=>{const m=(hi+lo)/2;for(let i=b[b.length-1];i>a[0];i--)if(q[i-1]>=m&&q[i]<m)return t[i-1]+(t[i]-t[i-1])*(q[i-1]-m)/((q[i-1]-q[i])||1);return NaN};
     const A0=armUp[best(armUp,a,1)],A1=armUp[best(armUp,b,-1)],H0=hipA[best(hipA,a,1)],H1=hipA[best(hipA,b,-1)],h=half(hipA,H0,H1);
-    if(armV>=.4&&seen(a)&&ok(h))put('together',half(armUp,A0,A1)-h,nearI(t,h),{drop:A0-A1});
+    if(armV>=.4&&seen(a)&&ok(h))put('together',half(armUp,A0,A1)-h,nearI(t,h),{drop:A0-A1,low:A1,la});
     const w=win(tLa-.07,tLa+.08);if(held(w)){const i=best(hipA,w,-1);put('fold',hipA[i],la,{lean:Math.max(...w.map(j=>lean[j]))})}
     const e=win(tLa-.1,tLa+.02);if(held(e)){const i=best(t.map((_,j)=>he.x[j]-cx[j]),e,1);put('reach',he.x[i]-cx[i],la)}}}
   return done();
@@ -3170,7 +3170,7 @@ function showResults(again){
 // Where to send (config.js clipUrl): the owner's Apps Script web app, which keeps what visitors choose to
 // send in a private Google Drive folder and deletes it after a year (tools/apps-script/Code.gs).
 const CFG=window.PEC_CFG||{},CLIP_URL=CFG.clipUrl||'';
-const FB_VER='2026-12-26.2';
+const FB_VER='2026-12-26.3';
 let fbFix={},fbAsked={},anaId=null,clipSent=null,sendKey=null;
 const fbReady=()=>!!CLIP_URL;
 function fbOn(){return fbReady()||location.hash==='#debug'}
@@ -3761,9 +3761,10 @@ const SAY={lj:{
  together:{n:'팔과 다리 같이 접기',ph:'착지',w:57,good:'팔과 다리가 한 번에 접혀요.',
   armsFirst:['팔이 먼저 내려오고 몸은 나중에 접혀요. 팔과 다리가 따로 움직여요.','팔이 먼저 내려와요. 접는 힘이 둘로 나뉘어요.','공중에서 "접어!" 하는 순간 팔과 다리를 동시에 모아요. 손끝이 발끝을 만나러 간다고 생각해요.'],
   armsLate:['다리는 접히는데 팔이 늦게 내려와요. 팔과 다리가 따로 움직여요.','팔이 늦게 내려와요. 접는 힘이 둘로 나뉘어요.','공중에서 "접어!" 하는 순간 팔과 다리를 동시에 모아요. 손끝이 발끝을 만나러 간다고 생각해요.'],
-  armsUp:['몸이 접힐 때 팔이 위에 남아 있어요. 팔을 안 쓰고 접고 있어요.','팔이 덜 내려와요. 무릎 앞까지 와야 해요.','공중에서 "접어!" 하는 순간 팔을 무릎 앞으로 확 내려요. 손끝이 발끝을 만나러 간다고 생각해요.']},
+  armsUp:['몸이 접힐 때 팔이 안 내려와요. 팔을 안 쓰고 접고 있어요.','팔이 덜 내려와요. 손이 발 앞까지 내려와야 해요.','공중에서 "접어!" 하는 순간 팔을 확 내려요. 손끝이 발끝을 만나러 간다고 생각해요.']},
  fold:{n:'몸 접기',ph:'착지',w:59,good:'몸이 깊게 접혀서 가슴이 허벅지까지 내려갔어요.',
-  open:['몸이 안 접혀요. 상체가 서 있는 채로 떨어져요.','몸이 접히다 말아요. 상체가 더 밑으로 들어가야 발이 앞으로 나가요.','가슴을 허벅지 쪽으로 눌러 넣고, 고개도 같이 숙여요.']},
+  open:['몸이 안 접혀요. 상체가 서 있는 채로 떨어져요.','몸이 접히다 말아요. 상체가 더 밑으로 들어가야 발이 앞으로 나가요.','가슴을 허벅지 쪽으로 눌러 넣고, 고개도 같이 숙여요.'],
+  high:['몸은 접었는데 상체가 위에 떠 있어요. 밑으로 안 들어가서 발이 일찍 떨어져요.','몸은 접었는데 상체가 덜 내려갔어요. 더 밑으로 들어가야 발이 앞으로 나가요.','가슴을 무릎 사이로 밀어 넣고, 고개도 같이 숙여요.']},
  reach:{n:'발 뻗기',ph:'착지',w:55,good:'착지할 때 발을 앞으로 잘 뻗었어요.',
   under:['발이 몸 바로 밑에 떨어져요. 뛴 만큼 기록이 안 나와요.','발을 덜 뻗었어요. 몸은 나갔는데 발이 덜 나가서 기록을 잃어요.','떨어지기 직전에 무릎을 펴면서 뒤꿈치를 멀리 던져요.']},
  hand:{n:'뒤로 짚기',ph:'착지',w:90,good:'',
@@ -3833,7 +3834,7 @@ const FIT={lj:{
  'legs.behind':{여:'떠 있는 시간이 남학생보다 짧은 편이에요. 뜨자마자 당겨야 안 늦어요.',
   작:'짧은 다리는 빨리 접을 수 있어요. 장점인데 안 쓰고 있어요. 뜨자마자 확 당겨요.',큰:'긴 다리는 가져오는 데 오래 걸려요. 무릎부터 접어서 다리를 짧게 만든 다음 앞으로 가져와요.'},
  'together':{작:'낮은 데서 출발해서 떠 있는 시간이 짧은 편이라, 나눠서 접을 틈이 없어요. 한 번에 접어요.',큰:'몸이 길면 접는 데 시간이 더 걸려요. 제일 높은 데 왔을 때 이미 접기 시작해야 해요.'},
- 'fold.open':{여:'허벅지 뒤가 유연한 편이라 접는 건 남학생보다 유리해요. 유리한 데서 잃고 있어서 더 아까워요.',남:'허벅지 뒤가 뻣뻣한 편이라 다리를 편 채로는 잘 안 접혀요. 무릎을 살짝 굽히고 가슴부터 넣어요. 발끝을 조금 벌리면 더 쉬워요.',
+ 'fold':{여:'허벅지 뒤가 유연한 편이라 접는 건 남학생보다 유리해요. 유리한 데서 잃고 있어서 더 아까워요.',남:'허벅지 뒤가 뻣뻣한 편이라 다리를 편 채로는 잘 안 접혀요. 무릎을 살짝 굽히고 가슴부터 넣어요. 발끝을 조금 벌리면 더 쉬워요.',
   작:'착지에서 버는 한 뼘이 꼭 필요해요. 깊이 접을수록 발이 앞으로 나가요.',큰:'상체가 길어서 접는 데 시간이 걸려요. 떨어지기 시작할 때 이미 접고 있어야 해요.'},
  'reach.under':{여:'다리를 편 채 뻗는 건 유연한 사람이 유리해요. 여기서 더 벌 수 있는데 안 벌고 있어요.',남:'허벅지 뒤가 뻣뻣하면 다리가 끝까지 안 펴져요. 무릎이 살짝 굽은 채로 뒤꿈치만 앞으로 보내요.',
   작:'다리가 짧은 만큼 끝까지 뻗어야 해요. 안 뻗으면 키 차이가 그대로 기록 차이가 돼요.',큰:'긴 다리는 뻗는 만큼 그대로 기록이에요. 지금은 그 길이를 안 쓰고 있어요.'},
@@ -3932,7 +3933,8 @@ function coachJudge(d){
   if(d.ev==='lj'){
     const L=n.look||{},g=(id,...a)=>{if(L[id])band(id,L[id].v,L[id].i,...a)};
     // The body's centre as the feet leave. Seven good jumps of 2.3 to 3 m read 42 to 46 degrees, and 41 to 48
-    // seen with the camera up to 20 degrees off the side (2026-12-26). In Wakai & Linthorne 2005 (Hum Mov Sci
+    // seen with the camera up to 20 degrees off the side (2026-12-26). One of 249 cm by the tape reads 49, and
+    // measured by hand on the picture it does stay back a little. In Wakai & Linthorne 2005 (Hum Mov Sci
     // 24:81) the best launch, 19 to 27 degrees, goes with about 45 to 55, and men who went up more left with it
     // further back (53 to 60). Too far ahead costs as well: the more athletes led with it, the shorter they
     // jumped (Scherrer, Barker & Harry 2022, Int J Strength Cond), and academy coaches see a hurried jump with
@@ -3960,9 +3962,17 @@ function coachJudge(d){
     // 156 is stretched just as far as one read at 173
     g('push',[142,150,165,O,O,O],'bent');
     if(L.legs){const {v,late,i}=L.legs;add('legs',v>45||late>.95?'bad':v>30||late>.87?'mid':'good','behind',i,Math.max((v-20)/10,(late-.8)/.07))}
-    if(L.together){const {v,drop,i}=L.together;if(drop<80)add('together',drop<60?'bad':'mid','armsUp',i);else{band('together',v,i,[-.14,-.07,-.04,.03,.06,.12],'armsFirst','armsLate');
-      const q=out[out.length-1],f=(100-drop)/20;if(q.st==='good'&&f>q.far)Object.assign(q,{why:'armsUp',far:f})}}
-    if(L.fold){const {v,lean,i}=L.fold;add('fold',v>40||lean<72?'bad':v>20||lean<90?'mid':'good','open',i,Math.max((v-12)/8,(96-lean)/6))}
+    // The arms as the feet come down, from straight down: -10 to 32 degrees in seven good jumps, the hands within
+    // 12 cm of the toes, and 55 in a jump of 249 cm whose arms stay in front (2026-12-26). The swing has to end in
+    // front of the feet (blog.naver.com/dreamsa00/221265654550, read on 2026-12-26). How far they came down does
+    // not tell: arms swung only half way up have less to come down. The moment they do counts only for arms that
+    // rose above level in the air (110 to 133 degrees where they were raised, 70 at most where they were not).
+    if(L.together){const {v,drop,low,la,i}=L.together,f=(low-25)/20;
+      if(low>45)add('together',low>65?'bad':'mid','armsUp',la);
+      else if(low+drop>90){band('together',v,i,[-.14,-.07,-.04,.03,.06,.12],'armsFirst','armsLate');
+        const q=out[out.length-1];if(q.st==='good'&&f>q.far)Object.assign(q,{why:'armsUp',far:f,i:la})}}
+    // open: the hips do not fold. high: the chest is down on the thighs, but the trunk is still too high
+    if(L.fold){const {v,lean,i}=L.fold;add('fold',v>40||lean<72?'bad':v>20||lean<90?'mid':'good',v>20?'open':'high',i,Math.max((v-12)/8,(96-lean)/6))}
     // from the body's weight to the heels, in body heights. Active young men who jumped 2.1 to 2.3 m landed
     // with .09 to .14 of theirs (Wakai & Linthorne 2005, table 2)
     if(!skew)g('reach',[.1,.145,.175,O,O,O],'under');
@@ -4080,7 +4090,8 @@ function drawFit(d,fix){
 // what the coach could not see in this clip, and how to film it next time
 const refilm=d=>`${d.num?.tiny?'선수가 화면에 작게 나왔어요. 더 가까이에서':d.num?.turned>.2||Math.abs(d.num?.slope)>4?'비스듬하거나 기울어지게 찍혔어요. 폰을 똑바로 세우고 바로 옆에서':'바로 옆에서'}, 손끝부터 발끝까지 다 나오게 찍으면 볼 수 있어요.`;
 function coachMissed(d){
-  const S=SAY[d.ev],no=Object.keys(S).filter(k=>k!=='hand'&&!(d.coach||[]).some(x=>x.id===k)),land=no.filter(k=>['공중','착지'].includes(S[k].ph));
+  // arms swung only half way up were seen all right: there is just nothing to bring down with the legs
+  const S=SAY[d.ev],no=Object.keys(S).filter(k=>k!=='hand'&&!(k==='together'&&d.num?.look?.together)&&!(d.coach||[]).some(x=>x.id===k)),land=no.filter(k=>['공중','착지'].includes(S[k].ph));
   const out=[];let rest=no;
   if(d.num?.open&&land.length){out.push('영상이 착지하기 전에 끝나서 착지 동작은 못 봤어요. 착지까지 나오게 찍어 주세요.');rest=no.filter(k=>!land.includes(k))}
   if(rest.length)out.push(`잘 안 보여서 말하지 않은 것: ${rest.map(k=>S[k].n).join(', ')}. ${refilm(d)}`);

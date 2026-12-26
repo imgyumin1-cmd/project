@@ -137,7 +137,7 @@ node tools/apps-script/Code.test.mjs                              # 저장소 �
 | `angle` 도약 각도 | `high`, `low` | | |
 | `push` 끝까지 밀기 | `bent` 다리를 덜 폄 | | |
 | `legs` 다리 가져오기 | `behind` 뒤에 남음 | | |
-| `together` 팔과 다리 같이 접기 | `armsFirst`, `armsLate`, `armsUp` | | |
-| `fold` 몸 접기 | `open` 안 접힘 | | |
+| `together` 팔과 다리 같이 접기 | `armsFirst` 팔이 먼저 내려옴, `armsLate` 팔이 늦게 내려옴, `armsUp` 착지할 때 팔이 덜 내려와 있음 | | |
+| `fold` 몸 접기 | `open` 안 접힘, `high` 접었는데 상체가 높음 | | |
 | `reach` 발 뻗기 | `under` 몸 밑에 떨어짐 | | |
 | `hand` 뒤로 짚기 | `touch` 손·엉덩이가 뒤에 닿음 | | |
