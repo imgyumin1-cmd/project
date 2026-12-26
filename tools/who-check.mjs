@@ -61,6 +61,10 @@ const BROKEN=/.{0,20}(undefined|NaN|null|\$\{).{0,20}/;
 const cases={
  '기록, 성별, 키를 다 넣어야 시작해요':async miss=>{
   const p=await open(miss,true);await video(p,F.lj);
+  // the other event has another record, but one typed right after choosing the event stays
+  const kept=await p.evaluate(async()=>{const r=document.getElementById('rec'),pick=e=>document.querySelector(`#evs button[data-ev="${e}"]`).click(),wait=()=>new Promise(r=>setTimeout(r,60));
+    pick('mb');r.value='10';await wait();const a=r.value;pick('lj');const b=r.value;await wait();return [a,b,r.value,r.max].join('/')});
+  if(kept!=='10///400')miss.push('종목을 바꿀 때 기록 칸이 이상해요: '+kept);
   const marked=()=>p.evaluate(()=>['rec','sex','ht'].filter(k=>document.getElementById(k).getAttribute('aria-invalid')==='true').join()),asked=()=>p.evaluate(()=>document.getElementById('joinDlg').open);
   await p.click('#go');let s=await st(p);if(!/기록.*성별.*키/.test(s)||await marked()!=='rec,sex,ht'||await asked())miss.push('빈칸인데: '+s+' / '+await marked());
   if(await p.evaluate(()=>document.activeElement.id)!=='rec')miss.push('첫 빈칸으로 안 가요');
@@ -81,7 +85,9 @@ const cases={
   return p},
  '중심 카드에 그림이 나오고, 「그 장면 보기」는 어디서 눌러도 그 장면으로 가요':async miss=>{
   const p=await open(miss);await video(p,F.lj);await who(p,{rec:205,sex:'남',ht:173});
-  const K=Object.fromEntries(await analyse(p,F.lj)),cr=K['가장 낮은 자세 (밀기 직전)'],to=K['도약 순간'],up=(t,a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a))),pic=()=>p.evaluate(()=>{const i=document.querySelector('#ctr img');return i&&i.complete&&i.naturalWidth>300&&i.alt});
+  const K=Object.fromEntries(await analyse(p,F.lj)),cr=K['가장 낮은 자세 (밀기 직전)'],to=K['도약 순간'],up=(t,a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a))),
+   // the page has only just made the picture: give it a moment to load before reading it
+   pic=async()=>{await p.waitForFunction(()=>{const i=document.querySelector('#ctr img');return !i||i.complete},null,{timeout:5000}).catch(()=>0);return p.evaluate(()=>{const i=document.querySelector('#ctr img');return i&&i.complete&&i.naturalWidth>300&&i.alt})};
   if(!/딱 좋은 자리에 있어요/.test(await pic()||''))miss.push('잘 뛴 동작인데 중심 그림이 없거나 말이 달라요: '+await pic());
   // the same jump tipped over the toes before the feet leave, forward and back, with the arms left hanging, and
   // once with nothing else wrong: then the centre comes first and its card points to that one

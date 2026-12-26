@@ -1024,7 +1024,8 @@ const recVal=()=>{const x=parseFloat($('rec').value),q=REC[ev];return x>=q[1]&&x
 function recUI(){const q=REC[ev];$('recU').textContent=q[0];$('rec').placeholder=q[3];$('rec').min=q[1];$('rec').max=q[2];[$('best').placeholder,$('memo').placeholder]=EXA[ev]}
 drawEvs();recUI();
 let recEv=ev;
-$('evs').addEventListener('click',()=>setTimeout(()=>{if(ev!==recEv){recEv=ev;$('rec').value=''}recUI()}));
+// another event, another record. Emptied as the event changes, not a moment later: a record typed at once stays
+function recNew(){if(ev!==recEv){recEv=ev;$('rec').value=''}recUI()}
 // a record typed in (or fixed) after the analysis shows up right away
 $('rec').addEventListener('change',()=>{if(data&&!busyRun&&Number.isFinite(recVal())){data.rec=null;fbDraw.keep=true;showResults(true);libPatch()}});
 // sex ('-' = would rather not say) and height: what the coach says, and how to fix it, depends on them. They
@@ -1044,7 +1045,7 @@ function askNeed(){
   st(`먼저 ${jo(no.map(k=>({rec:`이번 영상의 기록(${q[1]}~${q[2]}${q[0]})`,sex:'성별',ht:'키(130~210cm)'})[k]).join(', '),'을','를')} 넣어 주세요.`);
   $(no[0]).focus();$(no[0]).scrollIntoView({block:'center',behavior:'smooth'});return true;
 }
-$('evs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busyRun)return;const was=ev;ev=b.dataset.ev;drawEvs();saveProf();if(data&&was!==ev)newSession()});
+$('evs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busyRun)return;const was=ev;ev=b.dataset.ev;drawEvs();recNew();saveProf();if(data&&was!==ev)newSession()});
 // after switching events the finished analysis stays in the library and the page starts fresh
 function newSession(msg){
   data=null;KEYFIX=null;curFile=null;curLib=null;pendingLib=null;$('rec').value='';
