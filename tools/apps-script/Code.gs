@@ -1,9 +1,11 @@
 // The site's private store, in the owner's own Google Drive. Only what a visitor chooses to send arrives here:
 //   feedback/<id>.fix.json, <id>.auto.json   joint numbers, the site's result and the visitor's corrections
 //   clips/<id>.mp4 or .webm                    a short clip of the movement
+//   counts/이용 횟수.csv                        from 2027-01-03: how many analyses a day and how many of them take
+//                                              part. Bare sums, nothing about anybody, so they are not deleted
 // Nothing here is public: the folder stays unshared (clean-up turns link sharing off again if it is ever
 // switched on) and the script runs as the owner. Visitors delete what they sent with the code their browser
-// keeps (only its hash is stored here). Everything is deleted for good KEEP_DAYS after it arrived.
+// keeps (only its hash is stored here). All they sent is deleted for good KEEP_DAYS after it arrived.
 // Questions from the privacy page's form are mailed to the owner.
 // Deploy: Deploy > New deployment > Web app, Execute as: Me, Who has access: Anyone, then put the web app URL
 // in config.js (clipUrl). Run setup() once (it checks the folder and starts the daily clean-up).
@@ -13,9 +15,10 @@ const FOLDER_ID = '';                 // the Drive folder's id (the part after /
 const KEEP_DAYS = 365;                // what visitors sent is deleted this many days after it arrived
 const CLIP_MAX = 8 * 1024 * 1024;     // one clip, decoded
 const DOC_MAX = 1024 * 1024;          // one feedback file
-const PER_DAY = { clip: 150, fb: 400, del: 300, ask: 20 };  // accepted per day, so abuse cannot flood anything
+const PER_DAY = { clip: 150, fb: 400, del: 300, ask: 20, run: 3000, join: 3000 };  // accepted per day, so abuse cannot flood anything
 const STORE_MAX = 3 * 1024 * 1024 * 1024;  // stop taking uploads once the folder holds this much...
 const FREE_MIN = 2 * 1024 * 1024 * 1024;   // ...or once the Google account has less than this free (Gmail shares it)
+const COUNTS = '이용 횟수.csv';
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const HASH = /^[0-9a-f]{64}$/;
 const EVS = ['lj', 'sj', 'mb', 'su'];
@@ -29,13 +32,14 @@ function doPost(e) {
     if (a === 'fb') return out(saveDoc(q));
     if (a === 'delete') return out(del(q));
     if (a === 'ask') return out(ask(q));
+    if (a === 'count') return out(count(q));
     return out(no('action'));
   } catch (err) {
     console.error(err);               // the owner sees it under Executions; the visitor gets no details
     return out(no('error'));
   }
 }
-function doGet() { return out({ ok: true, service: 'clips', v: 2 }); }
+function doGet() { return out({ ok: true, service: 'clips', v: 3 }); }
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function no(err) { return { ok: false, err: err }; }
 
@@ -121,7 +125,14 @@ function ask(q) {
   return { ok: true };
 }
 
-// Daily: delete what is older than KEEP_DAYS, recount the stored bytes, drop old counters,
+// One more finished analysis today, and whether it takes part. Nothing else is read from the request and
+// nothing else is kept: no id, no event, no time but the day.
+function count(q) {
+  const g = take('run', 0) || (q.join === true ? take('join', 0) : '');
+  return g ? no(g) : { ok: true };
+}
+
+// Daily: delete what is older than KEEP_DAYS, recount the stored bytes, write down and drop old counters,
 // and turn link sharing off again if the folder was ever shared by mistake.
 function cleanup() {
   const t0 = Date.now(), cut = Date.now() - KEEP_DAYS * 864e5;
@@ -143,7 +154,28 @@ function cleanup() {
   });
   const p = PropertiesService.getScriptProperties(), today = day();
   if (done) p.setProperty('bytes', String(bytes));
+  keepCounts(p, today);
   p.getKeys().forEach(k => { if (k.indexOf('n.') === 0 && k.slice(-10) !== today) p.deleteProperty(k); });
+}
+
+// The days that are over, one line each: analyses, those that took part, clips that arrived. An empty cell was
+// not counted (before 2027-01-03, or a clip that came a day late when nobody analysed anything).
+function keepCounts(p, today) {
+  const days = {};
+  p.getKeys().forEach(k => {
+    const m = /^n\.(run|join|clip)\.(\d{4}-\d\d-\d\d)$/.exec(k);
+    if (m && m[2] !== today) (days[m[2]] = days[m[2]] || {})[m[1]] = p.getProperty(k);
+  });
+  if (!Object.keys(days).length) return;
+  const dir = sub('counts'), it = dir.getFilesByName(COUNTS), f = it.hasNext() ? it.next() : null;
+  const rows = f ? f.getBlob().getDataAsString('UTF-8').split('\n').slice(1).filter(r => r && !days[r.slice(0, 10)]) : [];
+  Object.keys(days).forEach(d => {
+    const c = days[d];
+    rows.push([d, c.run || '', c.join || (c.run ? 0 : ''), c.clip || 0].join(','));
+  });
+  const text = '날짜,분석한 횟수,그중 참여,받은 영상\n' + rows.sort().join('\n') + '\n';
+  if (f) f.setContent(text);
+  else dir.createFile(COUNTS, text, 'text/csv');
 }
 
 function setup() {

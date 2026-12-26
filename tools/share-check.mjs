@@ -1,12 +1,15 @@
-// Checks what a participant's browser sends after an analysis, against a stand-in for the store (the real
-// one is never reached): the joint numbers go first and the clip of the whole analyzed span after them, the
+// Checks what a participant's browser sends after an analysis, against a stand-in for the store (the real one
+// is never reached): the joint numbers go first and the clip of the whole analyzed span after them, the
 // numbers still go when no clip can be made, a send that fails waits on the device and goes on the next
 // visit, leaving the opt-in or deleting the analysis from the library deletes what was waiting and cuts off
-// what was on its way, and a visitor who joined under the old terms (movement only) still sends the movement only. The clip has every frame of the video at
-// its own time and nothing else from the file (sound, place, phone). A visitor who closes the page right after the result, or opens another
-// video, does not take the clip along: it is made on the next visit from the library, unless the visitor left
-// the opt-in or deleted that analysis meanwhile. Without the quick clip maker (lib/clip-worker.js) the
-// recorder does it, also in a browser that, like iPhone Safari, loads no picture for a video off the page.
+// what was on its way, and a visitor who joined under the old terms (movement only) still sends the movement
+// only. The clip has every frame of the video at its own time and nothing else from the file (sound, place,
+// phone). A visitor who closes the page right after the result, or opens another video, does not take the
+// clip along: it is made on the next visit from the library, unless the visitor left the opt-in or deleted
+// that analysis meanwhile. Without the quick clip maker (lib/clip-worker.js) the recorder does it, also in a
+// browser that, like iPhone Safari, loads no picture for a video off the page. From 2027-01-03 each new
+// analysis is counted, with nothing but whether it takes part, and not on a device where that is switched
+// off.
 //   node tools/share-check.mjs [n/m]      (uses tests/fixtures; needs ffmpeg and playwright with chromium;
 //                                          n/m: only the n-th of m parts, to run the parts side by side)
 import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';import os from 'os';import {execFileSync} from 'child_process';
@@ -55,6 +58,7 @@ async function device(saved,init){
 }
 async function open(S){
   const p=await S.ctx.newPage();p.on('pageerror',e=>console.log('  page error:',e.message));
+  if(S.now)await p.clock.setFixedTime(S.now);
   await p.goto(`http://localhost:${srv.address().port}/#debug`);
   await p.waitForFunction(()=>/준비 완료/.test(document.getElementById('st').textContent),null,{timeout:120000});
   return p;
@@ -215,6 +219,40 @@ await check('예전 조건(동작 구간만)으로 참여한 사람 → 1월 19�
   const c=S.posts.find(x=>x.action==='clip'),ks=r.keys.map(k=>k[1]),k0=Math.min(...ks),k1=Math.max(...ks);
   if(!(Math.abs(c.t0-(k0-.5))<.3&&c.t1<=Math.min(k1+.5,k0-.5+8)+.05&&c.t1-c.t0<=8.05))miss.push(`동작 구간(${(k0-.5).toFixed(2)}~${(k1+.5).toFixed(2)}초)이 아니에요: ${c.t0}~${c.t1}초`);
   await S.ctx.close();
+});
+await check('2027년 1월 3일부터 분석한 횟수 세기 → 참여함·안 함만 보내고, 그 전이나 끈 기기에서는 세지 않아요',async miss=>{
+  const from=Date.parse('2027-01-03T00:00:00+09:00'),no={on:false,age:false,asked:true,at:from-DAY,v:2};
+  const counts=S=>S.posts.filter(x=>x.action==='count').map(x=>JSON.stringify(x)).join(' ');
+  const run=async(name,saved,now,off)=>{
+    const S=await device(saved);S.now=now;
+    if(off){   // switched off on the privacy page, and still off after 「완전 초기화」
+      const p=await S.ctx.newPage();await p.clock.setFixedTime(now);await p.goto(`http://localhost:${srv.address().port}/privacy.html`);
+      await p.click('#cntBtn');if(!/껐어요/.test(await p.textContent('#cntSt')))miss.push('껐다는 안내가 없어요');await p.close();
+      const w=await open(S);w.on('dialog',x=>x.accept());await w.click('#menuBtn');await Promise.all([w.waitForEvent('framenavigated'),w.click('#wipeBtn')]);
+      await w.evaluate(s=>localStorage.setItem('pec.share',s),JSON.stringify(saved));await w.close();
+    }
+    const p=await open(S),line=await p.textContent('#joinS');await analyze(p);return {name,S,p,line,wait:ms=>p.waitForTimeout(ms)};
+  };
+  await Promise.all([
+    run('전날',no,from-1000).then(async({S,p,line,wait})=>{
+      if(!/1월 3일부터 분석한 횟수만/.test(line))miss.push('전날: 미리 알리는 말이 없어요: '+line);
+      await wait(2500);if(S.posts.length)miss.push(`전날: 참여하지 않았는데 보냈어요: ${JSON.stringify(S.posts).slice(0,120)}`);await S.ctx.close()}),
+    run('그날',no,from).then(async({S,p,line,wait})=>{
+      if(/1월 3일부터/.test(line)||!/분석한 횟수만/.test(line))miss.push('그날: 센다는 말이 없어요: '+line);
+      if(!await until(()=>S.posts.length,5000))miss.push('그날: 세지 않았어요');
+      // the saved analysis opened again is not a new one; a second analysis is
+      await p.click('#menuBtn');await p.click('#libBtn');await p.click('[data-open]');await wait(2000);
+      if(counts(S)!=='{"action":"count","join":false}'||S.posts.length!==1)miss.push(`그날: 보낸 것이 「분석 1번, 참여 안 함」이 아니에요: ${JSON.stringify(S.posts).slice(0,200)}`);
+      await analyze(p);if(!await until(()=>S.posts.length===2,5000))miss.push(`그날: 두 번째 분석을 세지 않았어요 (${S.posts.length})`);await S.ctx.close()}),
+  ]);
+  await Promise.all([
+    run('참여',{...JOINED,at:from-DAY},from).then(async({S})=>{
+      if(!await until(()=>S.posts.length>=3))miss.push(`참여: 보낸 것이 ${S.posts.length}개예요 (3개여야 해요)`);
+      if(counts(S)!=='{"action":"count","join":true}')miss.push('참여: 「분석 1번, 참여함」이 아니에요: '+counts(S));await S.ctx.close()}),
+    run('끔',no,from,true).then(async({S,p,line,wait})=>{
+      if(/횟수/.test(line))miss.push('끔: 껐는데 센다고 해요: '+line);
+      await wait(2500);if(S.posts.length)miss.push(`끔: 껐는데 보냈어요: ${JSON.stringify(S.posts).slice(0,120)}`);await S.ctx.close()}),
+  ]);
 });
 console.log(`\n요약: ${cases}개 중 ${bad}개 실패`);
 await b.close();srv.close();fs.rmSync(tmp,{recursive:true,force:true});process.exit(bad?1:0);

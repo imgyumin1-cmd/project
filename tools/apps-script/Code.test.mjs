@@ -22,6 +22,8 @@ function env({ limit = 15 * GB, used = 1 * GB } = {}) {
     getDateCreated() { return new Date(this.created); }
     getDescription() { return this.desc; } setDescription(d) { this.desc = d; this.modified = Date.now(); return this; }
     setTrashed(t) { this.trashed = t; }
+    getBlob() { return { getDataAsString: () => this.bytes.toString('utf8') }; }
+    setContent(s) { this.bytes = Buffer.from(s, 'utf8'); this.modified = Date.now(); return this; }
   }
   class Folder {
     constructor(name) { this.name = name; this.kids = new Map(); this.access = 'PRIVATE'; }
@@ -29,7 +31,7 @@ function env({ limit = 15 * GB, used = 1 * GB } = {}) {
     getName() { return this.name; }
     getFoldersByName(n) { return iter(this.kids.has(n) ? [this.kids.get(n)] : []); }
     createFolder(n) { const f = new Folder(n); this.kids.set(n, f); return f; }
-    createFile(blob) { return new File(blob, this); }
+    createFile(blob, text) { return new File(text === undefined ? blob : { name: blob, bytes: Buffer.from(text, 'utf8') }, this); }
     getFilesByName(n) { return iter(this.live().filter(f => f.name === n)); }
     getFiles() { return iter(this.live()); }
     searchFiles(q) {
@@ -95,7 +97,7 @@ const doc = (o = {}) => ({ action: 'fb', id: ID, h: H, ev: 'lj', kind: 'fix', ve
 let n = 0;
 const check = (name, fn) => { fn(); n++; console.log('ok', name); };
 
-check('doGet says which version runs', () => assert.deepEqual(env().api.doGet(), { ok: true, service: 'clips', v: 2 }));
+check('doGet says which version runs', () => assert.deepEqual(env().api.doGet(), { ok: true, service: 'clips', v: 3 }));
 
 check('a clip is kept in clips/, with only the code hash', () => {
   const E = env();
@@ -220,6 +222,36 @@ check('clean-up deletes what is a year old, recounts, drops old counters and uns
   assert.equal(E.props.has('n.fb.2020-01-01'), false);
   assert.equal(+E.props.get('bytes'), E.files('feedback')[0].getSize());
   assert.equal(E.root.access, 'PRIVATE');
+});
+
+const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+check('an analysis is counted by the day, and nothing about it is kept', () => {
+  const E = env();
+  for (const join of [true, false, true, false, false]) assert.deepEqual(E.post({ action: 'count', join, id: ID, ev: 'lj', memo: '이름' }), { ok: true });
+  assert.deepEqual([...E.props], [['n.run.' + today(), '5'], ['n.join.' + today(), '2']]);
+  assert.equal(E.all.size, 0);
+  E.props.set('n.run.' + today(), '3000');
+  assert.deepEqual(E.post({ action: 'count', join: false }), { ok: false, err: 'busy' });
+});
+
+check('clean-up writes the days that are over into counts/, and that file is never deleted', () => {
+  const E = env(), text = () => E.files('counts')[0].bytes.toString('utf8');
+  E.api.cleanup();
+  assert.ok(!E.root.kids.has('counts'));               // nothing to write yet
+  E.props.set('n.clip.2027-01-02', '1');               // before the count began
+  E.props.set('n.run.2027-01-04', '7'); E.props.set('n.join.2027-01-04', '3'); E.props.set('n.clip.2027-01-04', '2'); E.props.set('n.fb.2027-01-04', '3');
+  E.props.set('n.run.2027-01-03', '4');
+  E.post({ action: 'count', join: true });
+  E.api.cleanup();
+  assert.equal(text(), '날짜,분석한 횟수,그중 참여,받은 영상\n2027-01-02,,,1\n2027-01-03,4,0,0\n2027-01-04,7,3,2\n');
+  assert.deepEqual([...E.props.keys()].filter(k => k.startsWith('n.')), ['n.run.' + today(), 'n.join.' + today()]);
+  E.api.cleanup();
+  E.props.set('n.run.2027-01-05', '1');
+  const f = E.files('counts')[0]; f.created = f.modified = Date.now() - 800 * DAY;
+  E.api.cleanup();
+  assert.equal(E.files('counts').length, 1);
+  assert.equal(text().split('\n').length, 6);
+  assert.ok(text().endsWith('2027-01-04,7,3,2\n2027-01-05,1,0,0\n'));
 });
 
 check('setup runs on a fresh folder', () => { const E = env(); E.api.setup(); assert.ok(E.root.kids.has('clips') && E.root.kids.has('feedback')); });
