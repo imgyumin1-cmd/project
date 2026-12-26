@@ -22,13 +22,15 @@ function env({ limit = 15 * GB, used = 1 * GB } = {}) {
     getDateCreated() { return new Date(this.created); }
     getDescription() { return this.desc; } setDescription(d) { this.desc = d; this.modified = Date.now(); return this; }
     setTrashed(t) { this.trashed = t; }
+    moveTo(d) { this.parent = d; return this; }
     getBlob() { return { getDataAsString: () => this.bytes.toString('utf8') }; }
     setContent(s) { this.bytes = Buffer.from(s, 'utf8'); this.modified = Date.now(); return this; }
   }
   class Folder {
-    constructor(name) { this.name = name; this.kids = new Map(); this.access = 'PRIVATE'; }
+    constructor(name) { this.id = 'd' + ++seq; this.name = name; this.kids = new Map(); this.access = 'PRIVATE'; }
     live() { return [...all.values()].filter(f => f.parent === this && !f.trashed); }
-    getName() { return this.name; }
+    getName() { return this.name; } getId() { return this.id; }
+    getFolders() { return iter([...this.kids.values()]); }
     getFoldersByName(n) { return iter(this.kids.has(n) ? [this.kids.get(n)] : []); }
     createFolder(n) { const f = new Folder(n); this.kids.set(n, f); return f; }
     createFile(blob, text) { return new File(text === undefined ? blob : { name: blob, bytes: Buffer.from(text, 'utf8') }, this); }
@@ -97,7 +99,7 @@ const doc = (o = {}) => ({ action: 'fb', id: ID, h: H, ev: 'lj', kind: 'fix', ve
 let n = 0;
 const check = (name, fn) => { fn(); n++; console.log('ok', name); };
 
-check('doGet says which version runs', () => assert.deepEqual(env().api.doGet(), { ok: true, service: 'clips', v: 3 }));
+check('doGet says which version runs', () => assert.deepEqual(env().api.doGet(), { ok: true, service: 'clips', v: 4 }));
 
 check('a clip is kept in clips/, with only the code hash', () => {
   const E = env();
@@ -222,6 +224,30 @@ check('clean-up deletes what is a year old, recounts, drops old counters and uns
   assert.equal(E.props.has('n.fb.2020-01-01'), false);
   assert.equal(+E.props.get('bytes'), E.files('feedback')[0].getSize());
   assert.equal(E.root.access, 'PRIVATE');
+});
+
+check('what the owner shares or moves by mistake is put right the same night, and their own files are left alone', () => {
+  const E = env(), other = '33333333-4444-4555-8666-777777777777';
+  E.post(clip()); E.post(doc({ kind: 'auto' })); E.post(clip({ id: other, mime: 'video/mp4', b64: MP4 }));
+  const [a, b] = E.files('clips'), j = E.files('feedback')[0], video = (n, dir) => dir.createFile({ name: n, bytes: Buffer.alloc(5000) });
+  const open = E.root.createFolder('영상6개'), deep = E.root.kids.get('clips').createFolder('새 폴더');
+  const own = [video('IMG_3668.MOV', open), video('IMG_3669.MOV', E.root.kids.get('clips')), video('IMG_3670.MOV', E.root)];
+  own.forEach(f => { f.created = f.modified = Date.now() - 400 * DAY; });
+  a.moveTo(open); b.moveTo(deep); j.moveTo(E.root);
+  open.access = deep.access = 'ANYONE_WITH_LINK';
+  E.api.cleanup();
+  assert.deepEqual([open.access, deep.access], ['PRIVATE', 'PRIVATE']);
+  assert.deepEqual([a, b, j].map(f => f.parent.name), ['clips', 'clips', 'feedback']);
+  assert.deepEqual(own.map(f => [E.all.has(f.id), f.parent.name]), [[true, '영상6개'], [true, 'clips'], [true, '실기영상']]);
+  assert.equal(+E.props.get('bytes'), [a, b, j].reduce((s, f) => s + f.getSize(), 0));
+});
+
+check('a visitor can delete a clip that was moved to another folder', () => {
+  const E = env();
+  E.post(clip()); E.post(doc({ kind: 'auto' }));
+  E.files('clips')[0].moveTo(E.root.createFolder('영상6개').createFolder('안쪽'));
+  assert.deepEqual(E.post({ action: 'delete', id: ID, code: CODE }), { ok: true, n: 2 });
+  assert.equal(E.all.size, 0);
 });
 
 const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);

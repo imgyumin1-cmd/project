@@ -3,9 +3,10 @@
 //   clips/<id>.mp4 or .webm                    a short clip of the movement
 //   counts/이용 횟수.csv                        from 2027-01-03: how many analyses a day and how many of them take
 //                                              part. Bare sums, nothing about anybody, so they are not deleted
-// Nothing here is public: the folder stays unshared (clean-up turns link sharing off again if it is ever
-// switched on) and the script runs as the owner. Visitors delete what they sent with the code their browser
-// keeps (only its hash is stored here). All they sent is deleted for good KEEP_DAYS after it arrived.
+// Nothing here is public: the folder and every folder in it stay unshared (clean-up turns link sharing off again
+// if it is ever switched on) and the script runs as the owner. Visitors delete what they sent with the code their
+// browser keeps (only its hash is stored here). All they sent is deleted for good KEEP_DAYS after it arrived, and
+// is put back in its place if the owner moved it. Files of the owner's own are left alone.
 // Questions from the privacy page's form are mailed to the owner.
 // Deploy: Deploy > New deployment > Web app, Execute as: Me, Who has access: Anyone, then put the web app URL
 // in config.js (clipUrl). Run setup() once (it checks the folder and starts the daily clean-up).
@@ -20,6 +21,7 @@ const STORE_MAX = 3 * 1024 * 1024 * 1024;  // stop taking uploads once the folde
 const FREE_MIN = 2 * 1024 * 1024 * 1024;   // ...or once the Google account has less than this free (Gmail shares it)
 const COUNTS = '이용 횟수.csv';
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const SENT = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(mp4|webm|(fix|auto)\.json)$/;  // the names given to what visitors send
 const HASH = /^[0-9a-f]{64}$/;
 const EVS = ['lj', 'sj', 'mb', 'su'];
 const EMAIL = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]{1,180}\.[A-Za-z]{2,24}$/;
@@ -39,7 +41,7 @@ function doPost(e) {
     return out(no('error'));
   }
 }
-function doGet() { return out({ ok: true, service: 'clips', v: 3 }); }
+function doGet() { return out({ ok: true, service: 'clips', v: 4 }); }
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function no(err) { return { ok: false, err: err }; }
 
@@ -89,14 +91,15 @@ function saveDoc(q) {
   return { ok: true, id: q.id };
 }
 
-// The visitor's own deletion, with the code their browser kept: every file of that analysis, for good.
+// The visitor's own deletion, with the code their browser kept: every file of that analysis, for good, in
+// whichever folder of the store it is.
 function del(q) {
   if (!ID.test(q.id || '') || typeof q.code !== 'string' || q.code.length > 100) return no('notfound');
   const g = take('del', 0);
   if (g) return no(g);
   const h = sha(q.code), names = ['.mp4', '.webm', '.fix.json', '.auto.json'].map(x => q.id + x);
   let n = 0;
-  [root(), sub('clips'), sub('feedback')].forEach(dir => names.forEach(name => {
+  within(root()).forEach(dir => names.forEach(name => {
     const it = dir.getFilesByName(name);
     while (it.hasNext()) {
       const f = it.next();
@@ -132,26 +135,31 @@ function count(q) {
   return g ? no(g) : { ok: true };
 }
 
-// Daily: delete what is older than KEEP_DAYS, recount the stored bytes, write down and drop old counters,
-// and turn link sharing off again if the folder was ever shared by mistake.
+// Daily: turn link sharing off again wherever it was switched on by mistake, delete what visitors sent more than
+// KEEP_DAYS ago, recount the rest, put it back where it belongs if it was moved to another folder (a visitor's clip
+// must not end up in one the owner shares), and write down and drop old counters.
 function cleanup() {
   const t0 = Date.now(), cut = Date.now() - KEEP_DAYS * 864e5;
-  const dirs = [root(), sub('clips'), sub('feedback')];
+  const dirs = within(root()), astray = [];
+  dirs.forEach(dir => { if (dir.getSharingAccess() !== DriveApp.Access.PRIVATE) dir.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE); });
   dirs.forEach(dir => {
-    if (dir.getSharingAccess() !== DriveApp.Access.PRIVATE) dir.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
     const it = dir.searchFiles("modifiedDate < '" + new Date(cut).toISOString().slice(0, 19) + "'");
-    while (it.hasNext()) purge(it.next());
+    while (it.hasNext()) { const f = it.next(); if (SENT.test(f.getName())) purge(f); }
   });
   let bytes = 0, done = true;
   dirs.forEach(dir => {
     const it = dir.getFiles();
     while (done && it.hasNext()) {
       if (Date.now() - t0 > 240000) { done = false; break; }
-      const f = it.next();
-      if (f.getDateCreated().getTime() < cut) purge(f);
-      else bytes += f.getSize();
+      const f = it.next(), name = f.getName();
+      if (!SENT.test(name)) continue;
+      if (f.getDateCreated().getTime() < cut) { purge(f); continue; }
+      bytes += f.getSize();
+      const home = sub(/json$/.test(name) ? 'feedback' : 'clips');
+      if (dir.getId() !== home.getId()) astray.push([f, home]);
     }
   });
+  astray.forEach(([f, home]) => f.moveTo(home));
   const p = PropertiesService.getScriptProperties(), today = day();
   if (done) p.setProperty('bytes', String(bytes));
   keepCounts(p, today);
@@ -196,6 +204,12 @@ function sub(name) {
   if (DIRS[name]) return DIRS[name];
   const r = root(), it = r.getFoldersByName(name);
   return (DIRS[name] = it.hasNext() ? it.next() : r.createFolder(name));
+}
+// a folder and every folder in it
+function within(dir) {
+  const r = [dir], it = dir.getFolders();
+  while (it.hasNext()) r.push(...within(it.next()));
+  return r;
 }
 // one more of this kind today, and room for its bytes, or the reason why not
 function take(kind, bytes) {
