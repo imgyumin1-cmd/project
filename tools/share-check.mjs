@@ -1,10 +1,14 @@
 // Checks what a participant's browser sends after an analysis, against a stand-in for the store (the real
 // one is never reached): the joint numbers go first and the clip of the whole analyzed span after them, the
 // numbers still go when no clip can be made, a send that fails waits on the device and goes on the next
-// visit, leaving the opt-in deletes what was waiting, the clip still comes from a browser that, like iPhone
-// Safari, loads no picture for a video off the page, and a visitor who joined under the old terms
-// (movement only) still sends the movement only.
-//   node tools/share-check.mjs            (uses tests/fixtures; needs ffmpeg and playwright with chromium)
+// visit, leaving the opt-in deletes what was waiting, and a visitor who joined under the old terms (movement
+// only) still sends the movement only. The clip has every frame of the video at its own time and nothing else
+// from the file (sound, place, phone). A visitor who closes the page right after the result, or opens another
+// video, does not take the clip along: it is made on the next visit from the library, unless the visitor left
+// the opt-in or deleted that analysis meanwhile. Without the quick clip maker (lib/clip-worker.js) the
+// recorder does it, also in a browser that, like iPhone Safari, loads no picture for a video off the page.
+//   node tools/share-check.mjs [n/m]      (uses tests/fixtures; needs ffmpeg and playwright with chromium;
+//                                          n/m: only the n-th of m parts, to run the parts side by side)
 import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';import os from 'os';import {execFileSync} from 'child_process';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const root=path.resolve(path.dirname(new URL(import.meta.url).pathname),'..');
@@ -15,7 +19,10 @@ const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[
 const P=JSON.parse(fs.readFileSync(path.join(root,'tests/fixtures/lj_302cm_side.json'),'utf8'));
 const A=typeof P.auto==='string'?JSON.parse(P.auto):P.auto,FR=typeof P.fr==='string'?JSON.parse(P.fr):P.fr;
 const DUR=Math.ceil(FR[FR.length-1][0]+1),vid=path.join(tmp,'clip.mp4');
-execFileSync('ffmpeg',['-loglevel','error','-y','-f','lavfi','-i',`testsrc2=s=${Math.round(A.vw/2)*2}x${Math.round(A.vh/2)*2}:r=30:d=${DUR}`,'-pix_fmt','yuv420p',vid]);
+// a phone's video: with sound, the place and the phone's name in the file
+execFileSync('ffmpeg',['-loglevel','error','-y','-f','lavfi','-i',`testsrc2=s=${Math.round(A.vw/2)*2}x${Math.round(A.vh/2)*2}:r=30:d=${DUR}`,'-f','lavfi','-i',`sine=440:d=${DUR}`,'-pix_fmt','yuv420p','-shortest',
+  '-metadata','location=+37.5665+126.9780/','-metadata','com.apple.quicktime.model=iPhone 15','-movflags','use_metadata_tags',vid]);
+const vid2=path.join(tmp,'other.mp4');execFileSync('ffmpeg',['-loglevel','error','-y','-f','lavfi','-i','color=c=gray:s=640x360:r=30:d=2','-pix_fmt','yuv420p',vid2]);
 const fr=FR.map(([tt,pp,ww,u])=>({t:tt,...(u?{bad:1}:{}),p:pp?Array.from({length:pp.length/3},(_,i)=>({x:pp[3*i],y:pp[3*i+1],z:0,visibility:pp[3*i+2]})):null,
   w:ww?Array.from({length:ww.length/4},(_,i)=>({x:ww[4*i],y:ww[4*i+1],z:ww[4*i+2],visibility:ww[4*i+3]})):null}));
 const b=await chromium.launch();let bad=0,cases=0;const DAY=864e5;
@@ -24,13 +31,17 @@ const JOINED={on:true,age:true,asked:true,at:Date.now()-DAY,v:2};
 const IPHONE=`(()=>{const D=Object.getOwnPropertyDescriptor(HTMLElement.prototype,'onloadeddata');
 Object.defineProperty(HTMLElement.prototype,'onloadeddata',{configurable:true,get(){return D.get.call(this)},set(f){D.set.call(this,typeof f==='function'?function(e){if(this.isConnected)return f.call(this,e)}:f)}});
 const A=EventTarget.prototype.addEventListener;EventTarget.prototype.addEventListener=function(t,f,o){if(t==='loadeddata'&&this instanceof HTMLMediaElement&&f){const g=f;f=function(e){if(this.isConnected)return typeof g==='function'?g.call(this,e):g.handleEvent(e)}}return A.call(this,t,f,o)}})()`;
+// no quick clip maker, so the recorder has to do it
+const SLOW='delete window.VideoEncoder;';
 const queue=p=>p.evaluate(()=>new Promise(res=>{const q=indexedDB.open('pec-out',1);q.onupgradeneeded=()=>q.result.createObjectStore('q',{keyPath:'key'});
   q.onsuccess=()=>{const db=q.result,r=db.transaction('q','readonly').objectStore('q').getAll();r.onsuccess=()=>{res(r.result.map(x=>({kind:x.kind,n:x.n,blob:!!x.blob})));db.close()}};q.onerror=()=>res(null)}));
 const sentCodes=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('pec.sent')||'[]'));
 // one context = one device; mode: 'ok' answers like the store, 'down' as if there were no signal
+// quick: false holds the clip maker back for ever, as if the clip took longer than the visitor stays
 async function device(saved,init){
   const ctx=await b.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
-  const S={posts:[],mode:'ok',ctx};
+  const S={posts:[],mode:'ok',quick:true,ctx};
+  await ctx.route(/clip-worker\.js/,r=>S.quick?r.continue():null);
   await ctx.route(/script\.google(usercontent)?\.com/,r=>{
     if(S.mode==='down')return r.abort('internetdisconnected');
     const q=JSON.parse(r.request().postData()||'{}');S.posts.push(q);
@@ -52,7 +63,9 @@ async function analyze(p){
 }
 const until=async(f,ms=60000)=>{const end=Date.now()+ms;while(Date.now()<end){if(await f())return true;await new Promise(r=>setTimeout(r,250))}return false};
 const magic=b64=>{const x=Buffer.from(b64.slice(0,24),'base64');return x.subarray(0,4).toString('hex')==='1a45dfa3'?'webm':x.subarray(4,8).toString()==='ftyp'?'mp4':'?'};
+const [part,parts]=(process.argv[2]||'1/1').split('/').map(Number);let nth=0;
 async function check(name,fn){
+  if(nth++%parts!==part-1)return;
   cases++;const miss=[];
   try{await fn(miss)}catch(e){miss.push('오류: '+e.message)}
   console.log(`# ${name}: ${miss.length?'틀림: '+miss.join(' / '):'통과'}`);if(miss.length)bad++;
@@ -70,6 +83,12 @@ await check('참여자 분석 → 관절 숫자 먼저, 그다음 분석한 구�
     if(Math.min(c.cw,c.ch)>480)miss.push(`영상이 480픽셀보다 커요 (${c.cw}x${c.ch})`);
     if(Buffer.from(c.b64,'base64').length>7.5e6)miss.push('영상이 너무 커요');
     if(c.id!==d.id||c.h!==d.h)miss.push('영상과 관절 숫자의 분석 번호나 삭제 코드가 달라요');
+    const f=path.join(tmp,'sent.mp4');fs.writeFileSync(f,Buffer.from(c.b64,'base64'));
+    const probe=(f,...a)=>execFileSync('ffprobe',['-v','error',...a,'-of','csv=p=0',f]).toString().trim();
+    const times=f=>probe(f,'-select_streams','v:0','-show_entries','frame=pts_time').split('\n').map(parseFloat),T0=times(vid).filter(t=>t>=c.t0-.001),T1=times(f);
+    if(T0.length!==T1.length||T0.some((t,i)=>Math.abs(t-c.t0-T1[i])>.002))miss.push(`영상의 장면이 원본과 달라요 (${T0.length}장 → ${T1.length}장)`);
+    if(probe(f,'-show_entries','stream=codec_type')!=='video')miss.push('영상 말고 다른 것(소리)이 들어 있어요');
+    if(/37\.5665|iPhone/.test(fs.readFileSync(f,'latin1')))miss.push('원본 파일의 위치나 기기 이름이 영상에 남아 있어요');
   }
   if(!await until(async()=>/분석 개선용 데이터와 영상을 보냈어요\.$/.test(await p.textContent('#st')),5000))miss.push('보냈다는 안내가 없어요: '+(await p.textContent('#st')).slice(-40));
   const sc=await sentCodes(p);if(!(sc[0]?.doc&&sc[0]?.clip&&sc[0]?.code))miss.push('삭제 코드가 저장되지 않았어요: '+JSON.stringify(sc[0]));
@@ -82,7 +101,7 @@ await check('참여자 분석 → 관절 숫자 먼저, 그다음 분석한 구�
   await S.ctx.close();
 });
 await check('영상을 만들 수 없는 브라우저 → 관절 숫자는 그대로 가요',async miss=>{
-  const S=await device(JOINED,"window.MediaRecorder=function(){throw new Error('no recorder')};MediaRecorder.isTypeSupported=()=>true"),p=await open(S);await analyze(p);
+  const S=await device(JOINED,SLOW+"window.MediaRecorder=function(){throw new Error('no recorder')};MediaRecorder.isTypeSupported=()=>true"),p=await open(S);await analyze(p);
   if(!await until(()=>S.posts.length>=1,20000)){miss.push('아무것도 보내지 않았어요');await S.ctx.close();return}
   await p.waitForTimeout(3000);
   if(!(S.posts[0].action==='fb'&&S.posts[0].kind==='auto'))miss.push('관절 숫자가 가지 않았어요');
@@ -90,15 +109,15 @@ await check('영상을 만들 수 없는 브라우저 → 관절 숫자는 그�
   if(!/분석 개선용 데이터를 보냈어요\.$/.test(await p.textContent('#st')))miss.push('보냈다는 안내가 없어요');
   await S.ctx.close();
 });
-await check('아이폰처럼 화면 밖 영상의 첫 장면을 미리 불러오지 않는 브라우저 → 영상까지 가요',async miss=>{
-  const S=await device(JOINED,IPHONE),p=await open(S);await analyze(p);
+await check('빠른 방법이 없고, 아이폰처럼 화면 밖 영상의 첫 장면을 미리 불러오지 않는 브라우저 → 영상까지 가요',async miss=>{
+  const S=await device(JOINED,SLOW+IPHONE),p=await open(S);await analyze(p);
   if(!await until(()=>S.posts.length>=2,40000))miss.push(`보낸 것이 ${S.posts.length}개예요 (관절 숫자와 영상, 2개여야 해요)`);
   if(!S.posts.some(x=>x.action==='clip'))miss.push('영상이 가지 않았어요');
   await S.ctx.close();
 });
 await check('신호가 없을 때 → 기기에 두었다가 다음에 열 때 보내요',async miss=>{
   const S=await device(JOINED);S.mode='down';let p=await open(S);await analyze(p);
-  if(!await until(async()=>(await queue(p))?.length===2,60000)){miss.push('못 보낸 것이 기기에 남지 않았어요: '+JSON.stringify(await queue(p)));await S.ctx.close();return}
+  if(!await until(async()=>{const q=await queue(p);return q?.length===2&&q.some(x=>x.kind==='clip'&&x.blob)},60000)){miss.push('못 보낸 것이 기기에 남지 않았어요: '+JSON.stringify(await queue(p)));await S.ctx.close();return}
   const q=await queue(p);if(!q.some(x=>x.kind==='clip'&&x.blob)||!q.some(x=>x.kind==='auto'))miss.push('남은 것이 이상해요: '+JSON.stringify(q));
   await p.close();S.mode='ok';p=await open(S);
   if(!await until(()=>S.posts.length>=2,20000))miss.push(`다시 열었는데 ${S.posts.length}개만 보냈어요`);
@@ -107,9 +126,61 @@ await check('신호가 없을 때 → 기기에 두었다가 다음에 열 때 �
   const sc=await sentCodes(p);if(!(sc[0]?.doc&&sc[0]?.clip))miss.push('다시 보낸 것의 삭제 코드가 저장되지 않았어요');
   await S.ctx.close();
 });
+// the visitor is gone before the clip is ready
+async function leftEarly(miss,S){
+  S.quick=false;const p=await open(S);await analyze(p);
+  if(!await until(()=>S.posts.length>=1,20000))miss.push('관절 숫자가 가지 않았어요');
+  if(!await until(async()=>(await queue(p))?.some(x=>x.kind==='todo'),5000))miss.push('만들 영상을 적어 두지 않았어요: '+JSON.stringify(await queue(p)));
+  if(!/이 화면을 켜 두세요/.test(await p.textContent('#sendT')))miss.push('영상을 보내는 중이라는 안내가 없어요');
+  await until(()=>p.evaluate(()=>new Promise(res=>{const q=indexedDB.open('pec-lib',1);q.onsuccess=()=>{const db=q.result,r=db.transaction('items','readonly').objectStore('items').getAll();r.onsuccess=()=>{res(r.result.length===1&&!!r.result[0].video);db.close()}}})),10000);
+  if(S.posts.some(x=>x.action==='clip'))miss.push('영상이 벌써 갔어요 (못 가게 막아 둔 시험이에요)');
+  await p.close();S.quick=true;return S.posts[0];
+}
+await check('결과를 보자마자 화면을 닫은 사람 → 다음에 열 때 라이브러리의 영상으로 만들어 보내요',async miss=>{
+  const S=await device(JOINED),d=await leftEarly(miss,S),p=await open(S);
+  if(!await until(()=>S.posts.some(x=>x.action==='clip'),30000)){miss.push('다시 열었는데 영상이 가지 않았어요: '+JSON.stringify(await queue(p)));await S.ctx.close();return}
+  const c=S.posts.find(x=>x.action==='clip');
+  if(c.id!==d.id||c.h!==d.h)miss.push('분석 번호나 삭제 코드가 달라요');
+  if(!(c.t0<=.3&&c.t1>=DUR-.4&&c.vw===Math.round(A.vw/2)*2))miss.push(`영상 구간이나 크기가 달라요 (${c.t0}~${c.t1}초, ${c.vw}x${c.vh})`);
+  if(!await until(async()=>(await queue(p))?.length===0,5000))miss.push('보낸 뒤에도 기기에 남아 있어요');
+  if(!await until(async()=>(await sentCodes(p))[0]?.clip,5000))miss.push('삭제 코드가 저장되지 않았어요');
+  if(!/보냈어요/.test(await p.textContent('#sendT')))miss.push('보냈다는 안내가 없어요');
+  await S.ctx.close();
+});
+await check('화면을 닫은 뒤 그 분석을 라이브러리에서 지우거나 참여를 그만두면 → 영상을 만들지도 보내지도 않아요',async miss=>{
+  for(const how of ['지우기','그만두기']){
+    const S=await device(JOINED);await leftEarly(miss,S);S.quick=false;let p=await open(S);
+    if(how==='지우기'){p.on('dialog',x=>x.accept());await p.click('#menuBtn');await p.click('#libBtn');await p.click('[data-del]')}
+    else{await p.click('#joinChg');await p.click('#joinNo')}
+    if(!await until(async()=>(await queue(p))?.length===0,8000))miss.push(how+': 만들 영상이 기기에 남아 있어요');
+    await p.close();S.quick=true;p=await open(S);await p.waitForTimeout(8000);
+    if(S.posts.some(x=>x.action==='clip'))miss.push(how+': 영상을 보냈어요');
+    await S.ctx.close();
+  }
+});
+await check('결과가 나오자마자 다른 영상을 열어 분석한 사람 → 앞 영상도 가요 (빠른 방법, 녹화 방법 둘 다)',async miss=>{
+  await Promise.all(['',SLOW].map(async init=>{
+    const S=await device(JOINED,init),p=await open(S);await analyze(p);
+    await p.setInputFiles('#file',vid2);
+    // and analyses it at once: the first clip waits for that
+    await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:30000});await p.click('#go');
+    if(!await until(()=>S.posts.some(x=>x.action==='clip'),60000)){miss.push((init?'녹화':'빠른')+' 방법: 앞 영상이 가지 않았어요');await S.ctx.close();return}
+    const c=S.posts.find(x=>x.action==='clip');if(!(c.t0<=.3&&c.t1>=DUR-.6))miss.push(`앞 영상의 구간이 아니에요 (${c.t0}~${c.t1}초)`);
+    await S.ctx.close();
+  }));
+});
+await check('폰이 영상을 스스로 틀지 못하게 막을 때(배터리 절약) → 그래도 가요. 녹화 방법뿐이면 다음에 다시 해 봐요',async miss=>{
+  const NOPLAY="HTMLMediaElement.prototype.play=function(){return Promise.reject(new DOMException('low power','NotAllowedError'))};";
+  const S=await device(JOINED,NOPLAY),p=await open(S);await analyze(p);
+  if(!await until(()=>S.posts.some(x=>x.action==='clip'),30000))miss.push('영상이 가지 않았어요');
+  await S.ctx.close();
+  const S2=await device(JOINED,SLOW+NOPLAY),p2=await open(S2);await analyze(p2);
+  if(!await until(async()=>(await queue(p2))?.some(x=>x.kind==='todo'&&x.n===1),30000))miss.push('녹화를 못 했는데 다음에 할 일로 남지 않았어요: '+JSON.stringify(await queue(p2)));
+  await S2.ctx.close();
+});
 await check('참여를 그만두면 → 기다리던 것도 지우고 보내지 않아요',async miss=>{
   const S=await device(JOINED);S.mode='down';let p=await open(S);await analyze(p);
-  if(!await until(async()=>(await queue(p))?.length===2,60000)){miss.push('못 보낸 것이 기기에 남지 않았어요');await S.ctx.close();return}
+  if(!await until(async()=>{const q=await queue(p);return q?.length===2&&q.some(x=>x.kind==='clip'&&x.blob)},60000)){miss.push('못 보낸 것이 기기에 남지 않았어요');await S.ctx.close();return}
   await p.click('#joinChg');await p.click('#joinNo');
   if(!await until(async()=>(await queue(p))?.length===0,5000))miss.push('참여를 그만뒀는데 기기에 남아 있어요');
   await p.close();S.mode='ok';p=await open(S);await p.waitForTimeout(7000);

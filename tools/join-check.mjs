@@ -1,5 +1,6 @@
 // Checks the "분석 개선에 참여할까요?" screen, the one place where visitors choose to send anything:
-// before the first analysis both answers start it, joining needs the 14+ box, the answer is remembered,
+// before the first analysis both answers start it, joining needs the 14+ box, which is in view next to the
+// buttons on the smallest phone, the answer is remembered,
 // closing the screen starts nothing, a visitor who already joined is not asked again, a visitor who said
 // no is asked again only after 7 days (and an old no without a date waits 7 days from now), a visitor who
 // joined under the old terms (movement only) is told of the change and asked again from 2027-01-19,
@@ -42,6 +43,14 @@ async function one([name,fn,saved,now]){
 check('처음 분석 → 14세 체크 없이 참여 → 체크하고 참여',async(p,miss)=>{
   await p.click('#go');
   if(!await isOpen(p)){miss.push('선택 화면이 안 떴어요');return}
+  // on a small phone (address bar showing) the box and both buttons are in view without scrolling: until
+  // 2026-12-26 the box was below the fold, so joining took a search and declining one tap
+  for(const [w,h] of [[390,664],[360,560]]){
+    await p.setViewportSize({width:w,height:h});
+    const hid=await p.evaluate(()=>['joinAge','joinYes','joinNo','joinYesN'].filter(id=>{const e=document.getElementById(id),r=e.getBoundingClientRect(),x=document.elementFromPoint(r.left+r.width/2,r.top+Math.min(8,r.height/2));return !(x&&(x===e||e.contains(x)||x.contains(e)))}));
+    if(hid.length)miss.push(`작은 폰(${w}x${h})에서 안 보이는 것: ${hid.join(', ')}`);
+  }
+  await p.setViewportSize({width:390,height:844});
   const [y,n]=[await p.locator('#joinYes').boundingBox(),await p.locator('#joinNo').boundingBox()];
   if(Math.abs(y.width-n.width)>1||Math.abs(y.height-n.height)>1)miss.push(`두 버튼 크기가 달라요 (${y.width}x${y.height} / ${n.width}x${n.height})`);
   await p.click('#joinYes');

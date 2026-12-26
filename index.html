@@ -226,8 +226,20 @@ dialog#joinDlg{
 }
 dialog#joinDlg[open]{display:flex;flex-direction:column}
 #joinDlg .jbody{overflow:auto;-webkit-overflow-scrolling:touch;padding:22px 20px 10px;min-height:0;flex:1 1 auto}
-#joinDlg .jf{padding:12px 20px 10px;border-top:1px solid var(--line);background:var(--bg);flex:none}
-#joinDlg #joinSt{min-height:0;margin:8px 0 2px}
+#joinDlg .jf{padding:4px 20px 10px;border-top:1px solid var(--line);background:var(--bg);flex:none}
+#joinDlg #joinSt{min-height:0;margin:6px 0 0}
+#joinDlg #joinSt:empty{display:none}
+#joinDlg .agr{margin:9px 0 2px;font-size:12.5px;line-height:1.45;color:var(--mut)}
+.sendn{
+  position:fixed;z-index:39;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));
+  display:flex;align-items:center;gap:9px;width:max-content;max-width:calc(100vw - 24px);padding:10px 14px;
+  border-radius:12px;background:#1B1D22;border:1px solid var(--line2);color:var(--ink);font-size:13.5px;line-height:1.4;
+  box-shadow:0 10px 30px rgba(0,0,0,.6);pointer-events:none;
+}
+.sendn i{width:8px;height:8px;border-radius:50%;background:var(--lime);flex:none}
+.sendn.on i{animation:sendn 1.1s ease-in-out infinite alternate}
+@keyframes sendn{to{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.sendn.on i{animation:none}}
 .jstat{margin:0;font-size:14px;color:var(--mut);line-height:1.5;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
 .jstat b{color:var(--ink)}
 .lnk{
@@ -245,8 +257,10 @@ dialog#joinDlg[open]{display:flex;flex-direction:column}
 .jd dt{font-weight:800;white-space:nowrap;color:var(--ink)}
 .jd dd{margin:0;color:var(--mut)}
 @media(max-width:380px){.jd{grid-template-columns:1fr;gap:2px}.jd dt{margin-top:6px}.jd dt:first-child{margin-top:0}}
-#joinDlg .chk{align-items:flex-start!important;line-height:1.45;color:var(--ink);min-height:44px;padding:4px 0}
-#joinDlg .chk input{margin-top:2px;flex:none}
+#joinDlg .chk{line-height:1.45;color:var(--mut);min-height:48px;margin:0;border-radius:10px;cursor:pointer}
+#joinDlg .chk b{color:var(--ink)}
+#joinDlg .chk input{width:24px;height:24px;min-height:24px}
+#joinDlg.need .chk{box-shadow:0 0 0 2px var(--lime);padding:0 10px;margin-bottom:10px}
 #joinDlg .note a,.chk a{
   color:var(--ink);font-weight:700;text-decoration:underline;
   text-decoration-color:var(--lime);text-underline-offset:3px;
@@ -719,18 +733,20 @@ button:active:not(:disabled){transform:scale(.97)}
   <p class="note" id="joinD"></p>
   <dl class="jd">
     <dt>보내는 것</dt><dd>분석이 끝날 때마다 관절 위치 숫자, 사이트가 낸 결과, 분석한 구간의 영상(최대 1분, 짧은 변 480픽셀로 줄이고 소리는 뺀 것). 「분석이 틀렸나요?」에서 「고친 내용 보내기」를 누르면 고친 장면, 실제 기록, 메모도 함께 보내요. 이름은 보내지 않고, 원본 파일(원래 화질, 소리)도 보내지 않아요.</dd>
-    <dt>쓰는 곳</dt><dd>분석 오류를 고치는 데만 써요.</dd>
+    <dt>쓰는 곳</dt><dd>분석 오류를 고치는 데만 써요. 영상이 많이 모일수록 분석이 정확해져요.</dd>
     <dt>보관</dt><dd>운영자만 볼 수 있는 구글 드라이브에 1년, 그 뒤 자동 삭제해요. 구글 서버는 국외(미국 등)에 있을 수 있어요.</dd>
     <dt>안 해도 돼요</dt><dd>참여하지 않아도 아무 불이익이 없어요. 참여해도 언제든 끌 수 있고, 보낸 것은 지울 수 있어요.</dd>
   </dl>
-  <label class="chk"><input type="checkbox" id="joinAge"><span>만 14세 이상이에요 (참여할 때만 필요해요. 14세 미만은 <span id="joinNoN">「참여 없이 분석」</span>을 눌러 주세요)</span></label>
-  <p class="note"><span id="joinYesN">「참여하고 분석」</span>을 누르면 위 내용을 보내고 보관하는 데(국외 보관 포함) 동의하는 거예요. 고른 것은 이 기기에만 기억하고, 「영상 분석하기」 버튼 위의 「바꾸기」로 언제든 바꿀 수 있어요. <a href="privacy.html" target="_blank" rel="noopener">자세히 보기</a></p>
+  <p class="note">고른 것은 이 기기에만 기억하고, 「영상 분석하기」 버튼 위의 「바꾸기」로 언제든 바꿀 수 있어요. <a href="privacy.html" target="_blank" rel="noopener">자세히 보기</a></p>
  </div>
  <div class="jf">
+  <label class="chk"><input type="checkbox" id="joinAge"><span><b>만 14세 이상이에요</b> (참여할 때만 체크)</span></label>
   <div class="jb"><button type="button" class="jy" id="joinYes">참여하고 분석</button><button type="button" class="jn" id="joinNo">참여 없이 분석</button></div>
+  <p class="agr"><span id="joinYesN">「참여하고 분석」</span>을 누르면 위 내용을 보내고 보관하는 데(국외 보관 포함) 동의하는 거예요.</p>
   <p class="st" id="joinSt" role="status"></p>
  </div>
 </dialog>
+<div class="sendn hidden" id="sendN" role="status"><i aria-hidden="true"></i><span id="sendT"></span></div>
 <div class="ios hidden" id="ios" role="dialog" aria-labelledby="iosT"><div class="wrap"><b id="iosT">아이폰 홈 화면에 추가하기</b><ol><li>사파리 아래쪽(또는 위쪽)의 공유 버튼을 누르세요. 네모에서 화살표가 위로 나온 모양이에요.</li><li>목록을 내려서 <b>홈 화면에 추가</b>를 누르세요.</li><li>오른쪽 위 <b>추가</b>를 누르면 끝이에요.</li></ol><p>카카오톡이나 인스타 안에서 열었다면, 먼저 사파리로 열어 주세요.</p><button type="button" class="btn2" id="iosX">닫기</button></div></div>
 <main class="wrap" id="top">
 <div class="ttl" id="resTop"><h1 id="pgT">실기 종목 분석: 제자리멀리뛰기</h1><span class="pill" id="pgPill">영상 대기 중</span></div>
@@ -1641,10 +1657,17 @@ async function refinePose(fr){
   if(location.hash==='#debug'){const cnt={};out.forEach(f=>cnt[f.src]=(cnt[f.src]||0)+1);console.log(`REFINE ${n} frames, ${nMore} looked at again, ${nDet} looks, ${((performance.now()-T0)/1000).toFixed(1)}s, body ${body.toFixed(0)}px`,JSON.stringify(cnt),out.map(f=>f.src==='v'?'.':f.src==='-'?'_':f.src[0]==='-'?'L':f.src[0]==='0'?'0':'R').join(''),'unsure',out.filter(f=>f.bad).length)}
   return out;
 }
+// A phone that turns its screen off holds the page still, and an analysis or a clip on its way with it.
+let wakeN=0,wake=null,wakeQ=Promise.resolve();
+const awake=d=>{wakeN+=d;wakeQ=wakeQ.then(async()=>{
+  const on=wakeN>0&&!document.hidden;
+  if(on&&(!wake||wake.released))wake=await navigator.wakeLock?.request('screen');
+  else if(!on&&wake){const w=wake;wake=null;await w.release()}}).catch(()=>{})};
+document.addEventListener('visibilitychange',()=>awake(0));
 async function run(){
   if(askNeed())return;
   if(!await joinAsk()){st('참여할지 고르면 분석을 시작해요. 「영상 분석하기」를 다시 눌러 주세요.');return}
-  busyRun=true;v.loop=false;v.pause();showLoad('분석 준비 중');try{await run0()}finally{busyRun=false;hideLoad()}}
+  busyRun=true;awake(1);v.loop=false;v.pause();showLoad('분석 준비 중');try{await run0()}finally{busyRun=false;awake(-1);hideLoad()}}
 async function run0(){
   saveProf();
   $('go').disabled=true;v.pause();
@@ -3080,8 +3103,7 @@ function showResults(again){
   $('coachBtn').disabled=false;$('coachBtn').textContent='AI 코치에게 자세한 피드백 받기';
   if(!again||!anaId){anaId=crypto.randomUUID();clipSent=null}
   fbDraw();$('fbSend').disabled=false;
-  if(!again)autoShare();
-  if(!again){addHist();libSave()}
+  if(!again){addHist();libSave();autoShare()}
   calUI();
   if(!again)$('resTop').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 }
@@ -3090,7 +3112,7 @@ function showResults(again){
 // Where to send (config.js clipUrl): the owner's Apps Script web app, which keeps what visitors choose to
 // send in a private Google Drive folder and deletes it after a year (tools/apps-script/Code.gs).
 const CFG=window.PEC_CFG||{},CLIP_URL=CFG.clipUrl||'';
-const FB_VER='2026-12-25.2';
+const FB_VER='2026-12-26.1';
 let fbFix={},fbAsked={},anaId=null,clipSent=null,sendKey=null;
 const fbReady=()=>!!CLIP_URL;
 function fbOn(){return fbReady()||location.hash==='#debug'}
@@ -3231,7 +3253,7 @@ function joinAsk(mode='run'){
   const sh=store.get('pec.share',{}),renew=shareV()===1&&!joined();
   if(mode==='run'&&(!fbReady()||joined()||(!renew&&sh.asked&&Date.now()-(sh.at||0)<JOIN_REST)||(location.hash==='#debug'&&!window.__joinTest)))return Promise.resolve(true);
   const D=$('joinDlg'),[t,y,n]=JOIN_WORDS[mode==='run'?(renew?'renew':sh.asked?'again':'run'):mode];
-  $('joinD').textContent=t;$('joinYes').textContent=y;$('joinNo').textContent=n;$('joinYesN').textContent=`「${y}」`;$('joinNoN').textContent=`「${n}」`;
+  $('joinD').textContent=t;$('joinYes').textContent=y;$('joinNo').textContent=n;$('joinYesN').textContent=`「${y}」`;$('joinDlg').classList.remove('need');
   $('joinAge').checked=!!sh.age;$('joinSt').textContent='';D.returnValue='';D.showModal();
   return new Promise(res=>D.addEventListener('close',()=>res(mode==='run'?!!D.returnValue:D.returnValue),{once:true}));
 }
@@ -3240,9 +3262,10 @@ function joinSet(on,age){store.set('pec.share',{on,age,asked:true,at:Date.now(),
 // answers given before the date was kept: the 7 days start now
 {const sh=store.get('pec.share',{});if(sh.asked&&!sh.at)store.set('pec.share',{...sh,at:Date.now()})}
 $('joinYes').addEventListener('click',()=>{
-  if(!$('joinAge').checked){$('joinSt').textContent=`참여는 만 14세 이상만 할 수 있어요. 14세 이상이면 위에 체크해 주시고, 아니면 「${$('joinNo').textContent}」를 눌러 주세요.`;$('joinAge').focus();return}
+  if(!$('joinAge').checked){$('joinSt').textContent='참여는 만 14세 이상만 할 수 있어요. 맞으면 네모를 체크하고 다시 눌러 주세요.';$('joinDlg').classList.add('need');$('joinAge').focus();return}
   joinSet(true,true);$('joinDlg').close('yes')});
 $('joinNo').addEventListener('click',()=>{joinSet(false,$('joinAge').checked);$('joinDlg').close('no')});
+$('joinAge').addEventListener('change',()=>{$('joinDlg').classList.remove('need');$('joinSt').textContent=''});
 $('joinChg').addEventListener('click',()=>{if(!busyRun)joinAsk('set')});
 joinShow();
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -3263,17 +3286,43 @@ async function storePost(q){
   if(!j.ok)throw new Error(j.err||('http '+r.status));return j;
 }
 const blobB64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=no;r.readAsDataURL(b)});
-// A clip of t0..t1 without black bars, short side 480 px, no sound, re-recorded in real time from a second,
-// hidden copy of the video, so the one on screen is left alone. The copy sits on the page (2 px, all but
-// see-through): iPhone Safari gives no picture for a video off the page and loads none before it plays, so
-// only the metadata is awaited. Throws 'hidden' when the page goes to the background mid-way (the clip would
-// have gaps); returns {big:true} when the browser recorded far above the asked rate.
+// The clip of t0..t1: without black bars, short side 480 px, no sound. {big:true} when it came out too large
+// for the store, null when this browser cannot make one.
+// The quick way reads the file itself beside the page (lib/clip-worker.js): a fraction of the video's length,
+// each frame at its own time, and nothing has to play. The other way, for browsers without it, records in
+// real time from a hidden copy. Until 2026-12-26 that was the only one, and it began after the numbers had
+// been stored: whoever closed the page in the first 10-30 seconds of reading the result took the clip along.
 async function makeClip(o){
-  const {src,C,t0,t1}=o;if(!src||!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)return null;
+  const {C}=o,k=Math.min(1,480/Math.min(C.w,C.h)),cw=Math.max(2,Math.round(C.w*k/2)*2),ch=Math.max(2,Math.round(C.h*k/2)*2),fps=o.fps||30;
+  // about 1.2 Mbit/s (1.6 at 50-60 fps), less for a long span so a clip stays under the store's 8 MB. An iPhone's
+  // recorder wrote about 2 Mbit/s when asked for 1.2-1.6 (2026-12-20), so a long span is planned at 4.5 MB: 1.6
+  // times that still fits.
+  const bps=Math.round(Math.min(fps>30?1.6e6:1.2e6,36e6/Math.max(1,o.t1-o.t0)));
+  let c;
+  try{const d=await fastClip({file:o.file,C,vw:o.vw,vh:o.vh,cw,ch,t0:o.t0,t1:o.t1,fps,max:fps>62?60:0,bps});
+    c={blob:new Blob([d.buf],{type:'video/mp4'}),mime:'video/mp4',cw,ch,crop:C,t0:d.t0,t1:d.t1}}
+  catch(e){console.log('clip, quick way:',e.message);c=await recClip(o,cw,ch,bps)}
+  return c&&c.blob.size>7.5e6?{big:true}:c;
+}
+function fastClip(o){return new Promise((ok,no)=>{
+  if(!window.Worker||!window.VideoEncoder||!window.OffscreenCanvas)throw new Error('not in this browser');
+  const w=new Worker('lib/clip-worker.js?v=1');let up=false,seen=performance.now(),tick=seen;
+  const end=(f,x)=>{clearInterval(iv);w.terminate();f(x)};
+  // an encoder can take frames and never give one back (Safari, github.com/Vanilagy/mediabunny/issues/587, read
+  // 2026-12-26). Time in which the phone held the page still does not count.
+  const iv=setInterval(()=>{const n=performance.now();if(document.hidden||n-tick>3000)seen=n;tick=n;if(n-seen>(up?12000:30000))end(no,new Error('no answer'))},1000);
+  w.onerror=e=>end(no,new Error('worker '+(e.message||'')));
+  w.onmessage=({data:m})=>{seen=performance.now();if(m.up){up=true;w.postMessage(o)}else if(m.err)end(no,new Error(m.err));else if(m.buf)end(ok,m)};
+})}
+// In real time from a second, hidden copy of the video, so the one on screen is left alone. The copy sits on
+// the page (2 px, all but see-through): iPhone Safari gives no picture for a video off the page and loads none
+// before it plays, so only the metadata is awaited. Throws 'hidden' when the page goes to the background
+// mid-way (the clip would have gaps) and 'busy' when an analysis starts, which gets the phone's full speed.
+async function recClip(o,cw,ch,bps){
+  const {C,t0,t1}=o;if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)return null;
   const types=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
   const mt=types.find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch{return false}});if(!mt)return null;
-  const k=Math.min(1,480/Math.min(C.w,C.h)),cw=Math.max(2,Math.round(C.w*k/2)*2),ch=Math.max(2,Math.round(C.h*k/2)*2);
-  const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const cx=cv.getContext('2d');
+  const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const cx=cv.getContext('2d'),src=URL.createObjectURL(o.file);
   const x=document.createElement('video');x.muted=x.defaultMuted=true;x.playsInline=true;x.preload='auto';x.setAttribute('aria-hidden','true');
   x.style.cssText='position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none';
   x.src=src;document.body.append(x);
@@ -3285,19 +3334,13 @@ async function makeClip(o){
     await seekTo(t0);await wait(x.play(),15000,'play timeout');
     // a seek before the first play is lost on some phones: check, and seek again while it plays
     if(Math.abs(x.currentTime-t0)>.3)await seekTo(t0);
-    // about 1.2 Mbit/s (1.6 at 50-60 fps), less for a long span so a clip stays under the store's 8 MB.
-    // An iPhone wrote about 2 Mbit/s when asked for 1.2-1.6 (2026-12-20), so a long span is planned at
-    // 4.5 MB: 1.6 times that still fits.
-    const fps=o.fps>30?60:30,bps=Math.round(Math.min(fps>30?1.6e6:1.2e6,36e6/Math.max(1,t1-t0)));
+    const fps=o.fps>30?60:30;
     const draw=()=>cx.drawImage(x,C.x,C.y,C.w,C.h,0,0,cw,ch);draw();
     rec=new MediaRecorder(cv.captureStream(fps),{mimeType:mt,videoBitsPerSecond:bps});const parts=[];
     rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};const stopped=new Promise(r=>rec.onstop=r);
     const a=x.currentTime,lim=performance.now()+(t1-a+5)*1000,rv='requestVideoFrameCallback' in x;let why=null;rec.start(250);
     await new Promise(res=>{
-      // 'busy': the same video is being analysed again; the phone's full speed goes to that, and the
-      // clip is made after it. (A different video's analysis does not stop it: this video's link is
-      // gone by then, and the clip could not be made later.)
-      const over=()=>{if(why==null)why=document.hidden?'hidden':busyRun&&src===(v.currentSrc||v.src)?'busy':x.currentTime>=t1||x.ended?'':performance.now()>lim?'slow':null;if(why!=null)res();return why!=null};
+      const over=()=>{if(why==null)why=document.hidden?'hidden':busyRun?'busy':x.currentTime>=t1||x.ended?'':performance.now()>lim?'slow':null;if(why!=null)res();return why!=null};
       // every new picture where the browser says when one comes, else a quick timer; the timer also ends
       // the recording when no picture comes at all
       if(rv){const cb=()=>{draw();if(!over())x.requestVideoFrameCallback(cb)};x.requestVideoFrameCallback(cb)}
@@ -3307,9 +3350,8 @@ async function makeClip(o){
     if(why==='hidden'||why==='busy')throw new Error(why);
     const blob=new Blob(parts,{type:mt.split(';')[0]});
     if(!blob.size||b-a<.5)return null;
-    if(blob.size>7.5e6)return {big:true};
     return {blob,mime:mt.startsWith('video/mp4')?'video/mp4':'video/webm',cw,ch,crop:C,t0:a,t1:b};
-  }finally{if(rec&&rec.state!=='inactive')try{rec.stop()}catch{}x.removeAttribute('src');x.load();x.remove()}
+  }finally{if(rec&&rec.state!=='inactive')try{rec.stop()}catch{}x.removeAttribute('src');x.load();x.remove();URL.revokeObjectURL(src)}
 }
 // What the visitor agreed to send. v2: the whole analyzed span, at most CLIP_SEC (a longer span keeps the
 // CLIP_SEC around the movement). v1: the movement only (first key scene - 0.5 s to last + 0.5 s, at most 8 s).
@@ -3324,11 +3366,11 @@ function clipRange(w){
 }
 // What did not get through (no signal, a server hiccup, the day's limit) waits on this device and goes out on
 // a later visit: at most 7 days and 10 tries. Leaving the opt-in and the full reset delete it.
-const OUT_KEEP=7*864e5,outLive=new Set();let outDBp=null,outBusy=false;
+const OUT_KEEP=7*864e5,outLive=new Set();let outDBp=null,outBusy=false,outAgain=0;
 function outDB(){return outDBp||(outDBp=new Promise((res,rej)=>{const q=indexedDB.open('pec-out',1);q.onupgradeneeded=()=>q.result.createObjectStore('q',{keyPath:'key'});q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}))}
 function outDo(mode,f){return outDB().then(db=>new Promise((res,rej)=>{const t=db.transaction('q',mode),r=f(t.objectStore('q'));t.oncomplete=()=>res(r.result);t.onerror=t.onabort=()=>rej(t.error)})).catch(e=>{console.log('out',e?.message);return null})}
 const outPut=it=>outDo('readwrite',s=>s.put(it)),outDel=key=>outDo('readwrite',s=>s.delete(key)),outClear=()=>outDo('readwrite',s=>s.clear());
-const outItem=(k,kind,q,blob,ev,name)=>({key:k.id+'.'+kind,at:Date.now(),n:0,next:0,kind,k:{id:k.id,code:k.code},ev,name,q,blob});
+const outItem=(k,kind,q,blob,ev,name)=>({key:k.id+'.'+kind,at:Date.now(),n:0,next:0,kind,k:{id:k.id,code:k.code,h:k.h},ev,name,q,blob});
 // 'ok', 'keep' (try again on the next visit or analysis), 'busy' (the store took all it takes today: in 3
 // hours) or 'drop'
 async function outSend(it){
@@ -3340,6 +3382,8 @@ async function outTry(it){
   outLive.add(it.key);
   try{const r=await outSend(it);
     if(r==='keep'||r==='busy')await outPut({...it,n:it.n+1,next:r==='busy'?Date.now()+3*36e5:0});else await outDel(it.key);
+    // a phone cuts the line when the visitor looks at another app: a few more tries in this visit
+    if(r==='keep'&&outAgain<3)setTimeout(outFlush,20000*++outAgain);
     return r}
   finally{outLive.delete(it.key)}
 }
@@ -3352,12 +3396,14 @@ async function outFlush(){
   try{for(const it of ((await outDo('readonly',s=>s.getAll()))||[]).sort((a,b)=>a.at-b.at)){
     if(Date.now()-it.at>OUT_KEEP||it.n>=10){await outDel(it.key);continue}
     if(!joined()||!fbReady()||outLive.has(it.key)||it.next>Date.now())continue;
-    await outTry(it);
+    if(it.kind==='todo'){if(!clipTried.has(it.key))clipLater(it)}else await outTry(it);
   }}finally{outBusy=false}
 }
+// an analysis deleted from the library: its clip is not made any more
+const outForget=async lib=>{for(const it of (await outDo('readonly',s=>s.getAll()))||[])if(it.mk?.lib===lib)await outDel(it.key)};
 addEventListener('online',()=>outFlush());setTimeout(()=>outFlush(),5000);
 // clip: a clip of this analysis was sent or is on its way (whether it came: clips/<ref>.* in the store)
-const clipCan=()=>!!(window.MediaRecorder&&HTMLCanvasElement.prototype.captureStream&&(v.currentSrc||v.src));
+const clipCan=()=>!!(curFile&&((window.Worker&&window.VideoEncoder)||(window.MediaRecorder&&HTMLCanvasElement.prototype.captureStream)));
 function docReq(P,kind,k){
   if(JSON.stringify(P.fr).length>900000)throw new Error('size');
   return {action:'fb',id:k.id,h:k.h,ev:P.ev,kind,ver:P.ver,fps:P.fps,clip:clipSent===k.id||clipCan(),agree:true,age14:true,auto:P.auto,fix:{...P.fix,memo:scrubMemo(P.fix.memo||'')},fr:P.fr};
@@ -3370,41 +3416,65 @@ function shareNote(id,what){
   const t=s.doc&&s.clip?'분석 개선용 데이터와 영상을 보냈어요.':s.doc?'분석 개선용 데이터를 보냈어요.':'분석 개선용 영상을 보냈어요.';
   st($('st').textContent.replace(/ ?분석 개선용 (데이터와 영상을|데이터를|영상을) 보냈어요\.$/,'')+' '+t);
 }
-// One clip per analysis, recorded after the numbers have gone, one recording at a time. Its source, crop and
-// range are taken now: the page may move on to another video meanwhile.
-let clipJob=Promise.resolve();
+// Participants see that a clip is on its way, because leaving the page puts it off.
+let noteT=0;
+function sendNote(s,ms){const e=$('sendN');clearTimeout(noteT);$('sendT').textContent=s;e.classList.toggle('hidden',!s);e.classList.toggle('on',!ms);if(ms)noteT=setTimeout(()=>sendNote(''),ms)}
+// One clip per analysis. What it is made from is written down first ('todo'), so a visitor who closes the page
+// right after the result only puts it off: the next visit makes it from the video in the library, within the
+// same 7 days as everything else that waits. Leaving the opt-in, the full reset and deleting the analysis
+// from the library take the to-do away, and with it the clip, even one that is being made at that moment.
 async function shareClip(){
   if(!joined()||!fbReady()||!data||clipSent===anaId||!clipCan())return;
-  const id=clipSent=anaId,w=shareV(),ev=data.ev,name=String(curFile?.name||'').slice(0,40),vw=v.videoWidth,vh=v.videoHeight;
-  const o={src:v.currentSrc||v.src,C:CROP||{x:0,y:0,w:vw,h:vh},fps:VFPS},rg=[clipRange(w),clipRange(1)],k=await anaKey();
-  const job=clipJob.then(async()=>{
-    let c=null;
-    for(let i=0,j=0;i<4&&!c&&joined();i++){
-      try{c=await makeClip({...o,t0:rg[j][0],t1:rg[j][1]});if(!c)break;
-        // far too big for the store: the movement only, once
-        if(c.big){c=null;if(j||w===1)break;j=1}
-      }catch(e){
-        if(e.message==='busy'){await new Promise(r=>{const f=()=>busyRun?setTimeout(f,1000):r();f()});continue}
-        if(e.message!=='hidden'){console.log('clip',e.message);break}
-        // the page went to the background mid-way: start again once it is back
-        await new Promise(r=>{const f=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',f);r()}};document.addEventListener('visibilitychange',f)});
-      }
-    }
-    if(!c){if(clipSent===id)clipSent=null;return}
-    const r=await outGo(outItem(k,'clip',{action:'clip',id:k.id,h:k.h,ev,mime:c.mime,t0:+c.t0.toFixed(3),t1:+c.t1.toFixed(3),vw,vh,cw:c.cw,ch:c.ch,crop:c.crop,ver:FB_VER,agree:true,age14:true},c.blob,ev,name));
-    if(r==='ok')shareNote(id,'clip');else if(r==='drop'&&clipSent===id)clipSent=null;
-  });
-  clipJob=job.catch(()=>{});return job;
+  const id=clipSent=anaId,w=shareV(),file=curFile,ev=data.ev,vw=v.videoWidth,vh=v.videoHeight;
+  const mk={lib:curLib,ver:FB_VER,C:CROP||{x:0,y:0,w:vw,h:vh},fps:VFPS,vw,vh,rg:w===1?[clipRange(1)]:[clipRange(w),clipRange(1)]};
+  const it={...outItem(await anaKey(),'todo',null,null,ev,String(file.name||'').slice(0,40)),mk};if(it.k.id!==id)return;
+  outLive.add(it.key);it.kept=await outPut(it)!=null;return clipLater(it,file);
+}
+// one at a time, and one that could not be made waits for the next visit
+let clipJob=Promise.resolve();const clipTried=new Set();
+function clipLater(it,file){
+  outLive.add(it.key);awake(1);
+  const job=clipJob.then(()=>clipDo(it,file)).finally(()=>{outLive.delete(it.key);awake(-1)});
+  clipJob=job.catch(e=>{console.log('clip',e?.message);sendNote('')});return job;
+}
+async function clipDo(it,file){
+  const id=it.k.id,{rg,lib,ver,...o}=it.mk,wanted=async()=>joined()&&(it.kept===false||!!await outDo('readonly',s=>s.get(it.key)));
+  if(!file)try{file=(await libTx('readonly',s=>s.get(lib)))?.video}catch{}
+  let c=null,bg=false;
+  for(let i=0,j=0;file&&i<4&&!c;i++){
+    // an analysis gets the phone's full speed and memory: the clip is made after it, and after a time in the
+    // background if that stopped the recorder
+    await new Promise(r=>{const f=()=>busyRun||(bg&&document.hidden)?setTimeout(f,400):r();f()});
+    if(!await wanted())break;
+    sendNote('분석 개선용 영상을 보내고 있어요. 잠깐만 이 화면을 켜 두세요.');
+    try{c=await makeClip({...o,file,t0:rg[j][0],t1:rg[j][1]});if(!c)break;
+      if(c.big){c=null;if(++j>=rg.length)break}}      // far too big for the store: the movement only, once
+    catch(e){bg=e.message==='hidden';if(!bg&&e.message!=='busy'){console.log('clip',e.message);break}}
+  }
+  if(!c||!await wanted()){
+    sendNote('');if(clipSent===id)clipSent=null;clipTried.add(it.key);
+    // it may work on another visit (a phone short of memory, say): 3 visits, not more
+    if(file&&it.n<2&&await wanted())await outPut({...it,n:it.n+1});else await outDel(it.key);
+    return;
+  }
+  const {k,ev}=it,q={action:'clip',id,h:k.h,ev,mime:c.mime,t0:+c.t0.toFixed(3),t1:+c.t1.toFixed(3),vw:o.vw,vh:o.vh,cw:c.cw,ch:c.ch,crop:c.crop,ver,agree:true,age14:true};
+  // the finished clip takes the place of the to-do, and its 7 days
+  const ci={...outItem(k,'clip',q,c.blob,ev,it.name),at:it.at};outLive.add(ci.key);
+  await outDo('readwrite',s=>{s.delete(it.key);return s.put(ci)});
+  const r=await outTry(ci);
+  if(r==='ok'){shareNote(id,'clip');sendNote('분석 개선용 영상을 보냈어요. 고마워요!',4000)}
+  else{if(r==='drop'&&clipSent===id)clipSent=null;sendNote(r==='drop'?'':'영상을 아직 못 보냈어요. 다음에 들어오면 이어서 보낼게요.',6000)}
 }
 // with the opt-in: after every analysis, in the background. The numbers go first (small and quick, and they
-// go even when no clip can be made), then the clip.
+// go even when no clip can be made); the clip is made meanwhile.
 async function autoShare(){
   if(!joined()||!fbReady())return;
   if(location.hash==='#debug'&&!window.__shareTest)return;
   const id=anaId,k=await anaKey(),P=fbPayload();P.fix={keys:{},val:null,memo:''};
   let q=null;try{q=docReq(P,'auto',k)}catch(e){console.log('share',e.message)}
-  if(q&&await outGo(outItem(k,'auto',q,null,P.ev,String(curFile?.name||'').slice(0,40)))==='ok')shareNote(id,'doc');
-  shareClip();outFlush();
+  const doc=q&&outGo(outItem(k,'auto',q,null,P.ev,String(curFile?.name||'').slice(0,40)));
+  shareClip();if(await doc==='ok')shareNote(id,'doc');
+  outFlush();
 }
 $('fbSend').addEventListener('click',async()=>{
   if(!data)return;const P=fbPayload(),S=$('fbSt');
@@ -3471,7 +3541,7 @@ const unpackFr=fr=>fr.map(f=>({t:f.t,...(f.bad?{bad:1}:{}),p:f.p?Array.from({len
 async function libSave(){
   if(!data||!curFile)return;
   const top=coachSum(data).head;
-  const item={id:curLib||('a'+Date.now()),at:Date.now(),ev:data.ev,name:curFile.name||'영상',main:{lab:data.main.lab,val:data.main.val,unit:data.main.unit},
+  const item={id:curLib||(curLib='a'+Date.now()),at:Date.now(),ev:data.ev,name:curFile.name||'영상',main:{lab:data.main.lab,val:data.main.val,unit:data.main.unit},
     fr:packFr(data.frFull||data.fr),ball:data.ballAuto||null,fps,rec:data.rec||null,who:{sex:$('sex').value,ht:$('ht').value},thumb:(keyBlobs[1]||keyBlobs[0])?.b||null,top,video:curFile};
   try{await navigator.storage?.persist?.()}catch{}
   try{await libTx('readwrite',s=>s.put(item))}
@@ -3480,7 +3550,7 @@ async function libSave(){
     try{item.video=null;await libTx('readwrite',s=>s.put(item));st('저장 공간이 부족해서 영상은 빼고 결과만 라이브러리에 저장했어요.')}
     catch{st('라이브러리에 저장하지 못했어요 (브라우저 저장 공간이 없거나 사생활 보호 모드예요).');return}
   }
-  curLib=item.id;libCount();
+  libCount();
 }
 // record, sex or height changed after the analysis: the saved one follows
 async function libPatch(){
@@ -3560,7 +3630,7 @@ $('libDlg').addEventListener('click',async e=>{
   const o=e.target.closest('[data-open]');if(o){libOpen(o.dataset.open);return}
   const sv=e.target.closest('[data-save]');if(sv){const it=await libTx('readonly',s=>s.get(sv.dataset.save));if(!it?.video)return;
     const a=document.createElement('a'),u=URL.createObjectURL(it.video);a.href=u;a.download=it.name||'영상.mp4';a.click();setTimeout(()=>URL.revokeObjectURL(u),6e4);return}
-  const d=e.target.closest('[data-del]');if(d&&confirm('이 분석을 라이브러리에서 지울까요? 영상도 같이 지워져요.')){await libTx('readwrite',s=>s.delete(d.dataset.del));if(curLib===d.dataset.del)curLib=null;libDraw();libCount()}
+  const d=e.target.closest('[data-del]');if(d&&confirm('이 분석을 라이브러리에서 지울까요? 영상도 같이 지워져요.')){await libTx('readwrite',s=>s.delete(d.dataset.del));if(curLib===d.dataset.del)curLib=null;outForget(d.dataset.del);libDraw();libCount()}
 });
 libCount();
 if(location.hash==='#debug')window.__fbPayload=()=>fbPayload();
