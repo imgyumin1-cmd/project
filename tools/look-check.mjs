@@ -1,7 +1,7 @@
 // 「내 영상에서 보기」: does the button next to a remark lead to the moment it is about, in the athlete's own clip, and do
 // the lines there say what the coach says?
 //   node tools/look-check.mjs                    everything (uses tests/fixtures; needs ffmpeg and playwright with chromium)
-//   node tools/look-check.mjs 팔                 only the lines, for the faults whose name contains the word
+//   node tools/look-check.mjs 팔                 only the faults and the parts of the page whose name contains the word
 //   OUT=<folder> node tools/look-check.mjs 팔    also writes these pictures, with a figure drawn over the blank clip:
 //                                                look at them after changing a line or a word (seeMarks, SEEN)
 // Every fault of coach-check.mjs is put into the good movements, once as filmed and once mirrored. The clip is blank but
@@ -67,7 +67,11 @@ function sense(o,m,s){ // what is wrong with the picture of one remark, in words
   else if(o.st!=='good')out.push(n+'점검 표에 없는 지적이에요 (look-check.mjs의 WAY)');
   const [ref,x0,x1]=RELS[m.ev][key]||RELS[m.ev][o.id]||[],t=o.t-s.keys.find(k=>k[0]===NAME[ref])?.[1];if(!(t>=x0-1e-6&&t<=x1+1e-6))out.push(n+`다른 순간이에요 (${t.toFixed(2)}초)`);
   if(!(o.t-o.t0>=.25&&o.t-o.t0<=1.6)||!(o.rate>=.2&&o.rate<=.5))out.push(n+`다시 보기가 ${(o.t-o.t0).toFixed(2)}초, ${o.rate}배예요`);
-  if(!o.when||!o.words.length&&o.id!=='center'||o.words.some(w=>!w.t||/undefined|NaN/.test(w.t)))out.push(n+'글이 비었어요');
+  // what is drawn as the athlete's own body lies on it, in the very picture it stops at. (Which way the body flies off is
+  // drawn from where it was at take-off, the line of a landing on the hands lies on the floor.)
+  if(!(m.ev==='lj'&&o.id==='angle'||o.id==='center')){const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],q=o.body,on=[...q,...[[7,8],[11,12],[15,16],[19,20],[23,24],[27,28]].map(([a,b])=>mid(q[a],q[b]))];on.push(mid(on[35],on[36]));
+    const own=[...(o.id==='hand'?[]:it('me').flatMap(x=>x.p)),...[...it('dot'),...it('ring')].filter(x=>x.q==='me').map(x=>x.p),...it('num').map(x=>x.p)],off=Math.max(...own.map(a=>Math.min(...on.map(b=>len(a,b)))));if(!(off<.012*B))out.push(n+`지금 자세의 선이 멈춘 장면의 몸에서 벗어나 있어요 (${(off/B).toFixed(2)})`)}
+  if(!o.when||o.id!=='center'&&!['me','go'].every(k=>o.words.some(w=>w.q===k))||o.words.some(w=>!w.t||/undefined|NaN/.test(w.t)))out.push(n+'글이 비었어요');
   return out}
 async function lines(file,cases,tag,part=''){
   const miss=[],m=load(file),p=await open(m,miss,{w:1000,h:900});
@@ -79,7 +83,7 @@ async function lines(file,cases,tag,part=''){
       const h=[(q(7)[0]+q(8)[0])/2,(q(7)[1]+q(8)[1])/2];this.beginPath();this.arc(h[0],h[1],.068*B,0,7);this.fillStyle='#c3c8d1';this.fill()}});
   const go=(fr,flip,pic)=>p.evaluate(async([fr,e,f,pic])=>{
     const S=window.__see;let d;try{d=S.marks(fr,e,f)}catch(x){return {err:x.message}}
-    const list=S.list.map(({x,m})=>({id:x.id,why:x.why,st:x.st,lv:x.lv,i:m.i,t:d.s.t[m.i],t0:d.s.t[m.a],rate:m.rate,when:m.when,stop:m.stop,items:m.items,words:m.words}));
+    const list=S.list.map(({x,m})=>({id:x.id,why:x.why,st:x.st,lv:x.lv,i:m.i,t:d.s.t[m.i],t0:d.s.t[m.a],rate:m.rate,when:m.when,stop:m.stop,items:m.items,words:m.words,body:d.fr[m.i].p.map(q=>[q.x*d.s.W,q.y*d.s.H])}));
     await document.fonts.load('800 16px "Pretendard Variable"',list.flatMap(o=>o.words.map(w=>w.t)).join('')+'123중심딱좋음앞뒤');
     // the words at three sizes: a phone, a very small one, a computer
     S.list.forEach((o,j)=>{if(o.x.st==='good')return;list[j].say=[[390,390,2],[320,256,2],[600,620,1]].map(([w,h,u])=>{const c=document.createElement('canvas');c.width=w*u;c.height=h*u;window.__k=o.m.i;const r=S.paint(o,c.getContext('2d'),u);if(pic&&w===390)list[j].png=c.toDataURL('image/png');return {w:w*u,h:h*u,b:r}})});
@@ -202,7 +206,11 @@ const cases={
   await video(p,p.m);const n=await p.evaluate(()=>[window.__see.list.length,document.body.classList.contains('has-res')]);if(n[0]||n[1])miss.push('새 영상을 골랐는데 앞 분석이 남아요: '+n);return p},
  '작은 폰, 눕힌 폰, 컴퓨터에서 그림과 글이 화면 안에 다 나와요':async miss=>{
   const p=await shown(miss,{calm:true}),L=(await list(p)).filter(x=>x.st!=='good');
-  for(const [w,h] of [[320,568],[375,553],[390,844],[568,320],[844,390],[768,1024],[1280,720],[1920,1080]]){await p.setViewportSize({width:w,height:h});await p.waitForTimeout(80);
+  // the name of a button is one line at every width, with the picture and the sign beside it (or the sign on the picture)
+  for(const w of [320,344,360,375,384,390,402,412,430,480,568,600,700,768,844,900,1000,1024,1100,1280,1440,1920]){await p.setViewportSize({width:w,height:800});await p.waitForTimeout(40);
+    const odd=await p.evaluate(()=>[...document.querySelectorAll('.seeb')].flatMap(e=>{const r=document.createRange();r.selectNodeContents(e.querySelector('b'));const q=[...r.getClientRects()],g=s=>e.querySelector(s).getBoundingClientRect(),i=g('img'),y=g('svg'),t=r.getBoundingClientRect(),out=[];
+      if(new Set(q.map(x=>Math.round(x.top))).size!==1)out.push('이름이 여러 줄');if(t.left<i.right+4||t.right>e.getBoundingClientRect().right-4||y.left<t.right+2&&y.right>i.right)out.push('글이 사진이나 표시와 겹쳐요');if(Math.abs(i.width-i.height)>1||i.width<70)out.push('사진이 찌그러져요');return out}));if(odd.length)miss.push(`폭 ${w}: 단추가 이상해요 (${[...new Set(odd)]})`)}
+  for(const [w,h] of [[320,568],[360,740],[375,553],[390,844],[568,320],[844,390],[768,1024],[1280,720],[1920,1080]]){await p.setViewportSize({width:w,height:h});await p.waitForTimeout(80);
     const btns=await p.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,...[...document.querySelectorAll('.seeb')].flatMap(b=>{const r=b.getBoundingClientRect();return [b.scrollWidth-b.clientWidth,Math.max(0,r.right-innerWidth),r.height<44?99:0]})]);if(btns.some(q=>q>1))miss.push(`${w}×${h}: 단추가 화면 밖으로 나가요 ${btns}`);
     await press(p,`#steps [data-see="${L[0].id}"]`);
     for(let j=0;j<L.length;j++){await stopped(p);await p.waitForTimeout(60);
@@ -217,7 +225,8 @@ const cases={
     await press(p,'#seeClose');await p.waitForTimeout(60)}
   return p},
 };
-const half=Math.ceil(LJ.length/2),jobs=[...LJF.flatMap((f,i)=>[()=>lines(f,LJ.slice(0,half),'AB'[i],' 앞쪽 잘못'),()=>lines(f,LJ.slice(half),'AB'[i],' 뒤쪽 잘못')]),()=>lines(MBF,MB,'M'),...(word?[]:Object.entries(cases).map(([n,fn])=>async()=>{const miss=[];let p;try{p=await fn(miss)}catch(e){miss.push(e.message.split('\n')[0])}await p?.context().close();return [n,miss]}))],done=[];
+const half=Math.ceil(LJ.length/2),faults=(f,all,tag,part)=>all.some(c=>c[0].includes(word))?[()=>lines(f,all,tag,part)]:[],
+  jobs=[...LJF.flatMap((f,i)=>[...faults(f,LJ.slice(0,half),'AB'[i],' 앞쪽 잘못'),...faults(f,LJ.slice(half),'AB'[i],' 뒤쪽 잘못')]),...faults(MBF,MB,'M'),...Object.entries(cases).filter(([n])=>n.includes(word)).map(([n,fn])=>async()=>{const miss=[];let p;try{p=await fn(miss)}catch(e){miss.push(e.message.split('\n')[0])}await p?.context().close();return [n,miss]})],done=[];if(!jobs.length)tell(word,['이 낱말이 들어간 점검이 없어요']);
 await Promise.all([0,1,2].map(async()=>{for(;;){const i=jobs.findIndex(j=>j);if(i<0)return;const j=jobs[i];jobs[i]=null;const t=Date.now();try{done[i]=await j()}catch(e){done[i]=['점검이 멈췄어요',[e.message.split('\n').slice(0,2).join(' ')]]}if(process.env.TIME)console.log(((Date.now()-t)/1000).toFixed(1)+'초',done[i][0])}}));
 for(const [n,miss] of done)tell(n,miss);
 console.log(bad?`\n${bad}개를 틀렸어요`:'\n모두 맞아요');await b.close();srv.close();process.exit(bad?1:0);
