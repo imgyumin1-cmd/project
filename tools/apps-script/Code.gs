@@ -1,17 +1,19 @@
 // The site's private store, in the owner's own Google Drive. Only what a visitor chooses to send arrives here:
 //   feedback/<id>.fix.json, <id>.auto.json   joint numbers, the site's result and the visitor's corrections
-//   clips/<id>.mp4 or .webm                    a short clip of the movement
+//   clips/<event>/<id>.mp4 or .webm            a short clip of the movement, one folder for each event
 //   counts/이용 횟수.csv                        from 2027-01-03: how many analyses a day and how many of them take
 //                                              part. Bare sums, nothing about anybody, so they are not deleted
 // Nothing here is public: the folder and every folder in it stay unshared (clean-up turns link sharing off again
 // if it is ever switched on) and the script runs as the owner. Visitors delete what they sent with the code their
 // browser keeps (only its hash is stored here). All they sent is deleted for good KEEP_DAYS after it arrived, and
-// is put back in its place if the owner moved it. Files of the owner's own are left alone.
+// is put back in its place if the owner moved it (but a clip stays in the event folder the owner chose for it).
+// Files of the owner's own are left alone.
 // Questions from the privacy page's form are mailed to the owner.
 // Deploy: Deploy > New deployment > Web app, Execute as: Me, Who has access: Anyone, then put the web app URL
 // in config.js (clipUrl). Run setup() once (it checks the folder and starts the daily clean-up).
 // After changing this file: Deploy > Manage deployments > Edit (pencil) > Version: New version > Deploy.
 // Tests: node tools/apps-script/Code.test.mjs
+const VERSION = 5;                    // one more with every change that is deployed
 const FOLDER_ID = '';                 // the Drive folder's id (the part after /folders/ in its link)
 const KEEP_DAYS = 365;                // what visitors sent is deleted this many days after it arrived
 const CLIP_MAX = 8 * 1024 * 1024;     // one clip, decoded
@@ -24,6 +26,7 @@ const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SENT = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(mp4|webm|(fix|auto)\.json)$/;  // the names given to what visitors send
 const HASH = /^[0-9a-f]{64}$/;
 const EVS = ['lj', 'sj', 'mb', 'su'];
+const CLIP_DIR = { lj: '제자리멀리뛰기', mb: '메디신볼 던지기' };  // in clips/; a clip of any other event stays in clips/ itself
 const EMAIL = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]{1,180}\.[A-Za-z]{2,24}$/;
 
 function doPost(e) {
@@ -41,7 +44,16 @@ function doPost(e) {
     return out(no('error'));
   }
 }
-function doGet() { return out({ ok: true, service: 'clips', v: 4 }); }
+// Says which version runs. The first look at a new version also runs the clean-up at once, so that folders which the
+// version keeps in another way are put in order without pressing anything in the editor.
+function doGet() {
+  const p = PropertiesService.getScriptProperties();
+  if (p.getProperty('v') !== String(VERSION)) {
+    p.setProperty('v', String(VERSION));
+    try { cleanup(); } catch (err) { console.error(err); }   // the daily one comes anyway
+  }
+  return out({ ok: true, service: 'clips', v: VERSION });
+}
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function no(err) { return { ok: false, err: err }; }
 
@@ -54,8 +66,8 @@ function saveClip(q) {
   const bytes = Utilities.base64Decode(String(q.b64 || ''));
   if (!bytes.length || bytes.length > CLIP_MAX) return no('size');
   if (!(mp4 ? isMp4(bytes) : isWebm(bytes))) return no('type');
-  const dir = sub('clips');
-  if (dir.getFilesByName(name).hasNext()) return { ok: true, id: q.id, dup: true };
+  const dir = clipDir(q.ev);
+  if ([dir, sub('clips')].some(d => d.getFilesByName(name).hasNext())) return { ok: true, id: q.id, dup: true };
   const g = take('clip', bytes.length);
   if (g) return no(g);
   const f = dir.createFile(Utilities.newBlob(bytes, mp4 ? 'video/mp4' : 'video/webm', name));
@@ -137,9 +149,10 @@ function count(q) {
 
 // Daily: turn link sharing off again wherever it was switched on by mistake, delete what visitors sent more than
 // KEEP_DAYS ago, recount the rest, put it back where it belongs if it was moved to another folder (a visitor's clip
-// must not end up in one the owner shares), and write down and drop old counters.
+// must not end up in one the owner shares) or lies in clips/ unsorted, and write down and drop old counters.
 function cleanup() {
   const t0 = Date.now(), cut = Date.now() - KEEP_DAYS * 864e5;
+  const sorted = Object.keys(CLIP_DIR).map(ev => clipDir(ev).getId());
   const dirs = within(root()), astray = [];
   dirs.forEach(dir => { if (dir.getSharingAccess() !== DriveApp.Access.PRIVATE) dir.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE); });
   dirs.forEach(dir => {
@@ -155,7 +168,9 @@ function cleanup() {
       if (!SENT.test(name)) continue;
       if (f.getDateCreated().getTime() < cut) { purge(f); continue; }
       bytes += f.getSize();
-      const home = sub(/json$/.test(name) ? 'feedback' : 'clips');
+      const clip = !/json$/.test(name);
+      if (clip && sorted.indexOf(dir.getId()) >= 0) continue;
+      const home = clip ? clipDir(descOf(f).ev) : sub('feedback');
       if (dir.getId() !== home.getId()) astray.push([f, home]);
     }
   });
@@ -189,7 +204,7 @@ function keepCounts(p, today) {
 function setup() {
   if (!FOLDER_ID) throw new Error('FOLDER_ID에 폴더 ID를 먼저 넣어 주세요.');
   const f = root();
-  sub('clips'); sub('feedback');
+  Object.keys(CLIP_DIR).forEach(clipDir); sub('feedback');
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('cleanup').timeBased().everyDays(1).atHour(4).create();
   cleanup();
@@ -200,11 +215,13 @@ function setup() {
 // ---- helpers ----
 const DIRS = {};
 function root() { return DIRS[''] || (DIRS[''] = DriveApp.getFolderById(FOLDER_ID)); }
-function sub(name) {
-  if (DIRS[name]) return DIRS[name];
-  const r = root(), it = r.getFoldersByName(name);
-  return (DIRS[name] = it.hasNext() ? it.next() : r.createFolder(name));
+function sub(name, dir) {
+  const r = dir || root(), key = r.getId() + '/' + name;
+  if (DIRS[key]) return DIRS[key];
+  const it = r.getFoldersByName(name);
+  return (DIRS[key] = it.hasNext() ? it.next() : r.createFolder(name));
 }
+function clipDir(ev) { return CLIP_DIR[ev] ? sub(CLIP_DIR[ev], sub('clips')) : sub('clips'); }
 // a folder and every folder in it
 function within(dir) {
   const r = [dir], it = dir.getFolders();

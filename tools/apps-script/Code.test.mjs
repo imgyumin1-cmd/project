@@ -86,9 +86,12 @@ function env({ limit = 15 * GB, used = 1 * GB } = {}) {
   vm.createContext(ctx);
   vm.runInContext(SRC + '\n;this.api={doPost,doGet,cleanup,setup,scrub};', ctx);
   const post = q => ctx.api.doPost({ postData: { contents: typeof q === 'string' ? q : JSON.stringify(q) } });
-  return { api: ctx.api, post, root, all, props, mails, removed, files: n => [...all.values()].filter(f => f.parent === root.kids.get(n) && !f.trashed) };
+  // files(name, inner): what lies in that folder of the store, or in a folder inside it (clips/<event>)
+  const files = (n, m) => { let d = root.kids.get(n); if (m) d = d && d.kids.get(m); return d ? [...all.values()].filter(f => f.parent === d && !f.trashed) : []; };
+  return { api: ctx.api, post, root, all, props, mails, removed, files };
 }
 
+const LJ = '제자리멀리뛰기', MB = '메디신볼 던지기';
 const ID = '5fba395a-214d-4bdd-9388-f2c4c0b6ed67', CODE = 'a1b2c3d4e5f60718';
 const H = crypto.createHash('sha256').update(CODE).digest('hex');
 const WEBM = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(2000, 7)]).toString('base64');
@@ -99,17 +102,29 @@ const doc = (o = {}) => ({ action: 'fb', id: ID, h: H, ev: 'lj', kind: 'fix', ve
 let n = 0;
 const check = (name, fn) => { fn(); n++; console.log('ok', name); };
 
-check('doGet says which version runs', () => assert.deepEqual(env().api.doGet(), { ok: true, service: 'clips', v: 4 }));
+check('doGet says which version runs', () => assert.deepEqual(env().api.doGet(), { ok: true, service: 'clips', v: 5 }));
 
-check('a clip is kept in clips/, with only the code hash', () => {
+check('a clip is kept in the folder of its event, with only the code hash', () => {
   const E = env();
   assert.deepEqual(E.post(clip()), { ok: true, id: ID });
-  const [f] = E.files('clips');
+  const [f] = E.files('clips', LJ);
   assert.equal(f.name, ID + '.webm');
   assert.equal(JSON.parse(f.desc).h, H);
   assert.ok(!f.desc.includes(CODE));
   assert.deepEqual(E.post(clip()), { ok: true, id: ID, dup: true });
-  assert.equal(E.files('clips').length, 1);
+  assert.equal(E.files('clips', LJ).length, 1);
+  assert.equal(E.files('clips').length, 0);
+});
+
+check('jumps and throws never share a folder, and an event the site no longer has stays in clips/ itself', () => {
+  const E = env(), id = n => ID.slice(0, -1) + n;
+  [['lj', 1], ['mb', 2], ['lj', 3], ['mb', 4], ['sj', 5]].forEach(([ev, n]) => assert.equal(E.post(clip({ ev, id: id(n) })).ok, true));
+  const names = (...d) => E.files(...d).map(f => f.name);
+  assert.deepEqual(names('clips', LJ), [id(1) + '.webm', id(3) + '.webm']);
+  assert.deepEqual(names('clips', MB), [id(2) + '.webm', id(4) + '.webm']);
+  assert.deepEqual(names('clips'), [id(5) + '.webm']);
+  assert.deepEqual(E.files('clips', MB).map(f => JSON.parse(f.desc).ev), ['mb', 'mb']);
+  assert.deepEqual([...E.root.kids.get('clips').kids.keys()], [LJ, MB]);
 });
 
 check('older pages that send no action still store clips', () => {
@@ -214,13 +229,13 @@ check('clean-up deletes what is a year old, recounts, drops old counters and uns
   E.post(doc({ id: old }));
   const f = E.files('feedback').find(x => x.name.startsWith(old));
   f.created = f.modified = Date.now() - 400 * DAY;
-  const g = E.files('clips')[0];
+  const g = E.files('clips', LJ)[0];
   g.created = Date.now() - 400 * DAY;                  // modified recently: found by the full pass
   E.props.set('n.fb.2020-01-01', '9');
   E.root.access = 'ANYONE_WITH_LINK';
   E.api.cleanup();
   assert.deepEqual(E.files('feedback').map(x => x.name), [ID + '.fix.json']);
-  assert.equal(E.files('clips').length, 0);
+  assert.equal(E.files('clips', LJ).length, 0);
   assert.equal(E.props.has('n.fb.2020-01-01'), false);
   assert.equal(+E.props.get('bytes'), E.files('feedback')[0].getSize());
   assert.equal(E.root.access, 'PRIVATE');
@@ -228,8 +243,8 @@ check('clean-up deletes what is a year old, recounts, drops old counters and uns
 
 check('what the owner shares or moves by mistake is put right the same night, and their own files are left alone', () => {
   const E = env(), other = '33333333-4444-4555-8666-777777777777';
-  E.post(clip()); E.post(doc({ kind: 'auto' })); E.post(clip({ id: other, mime: 'video/mp4', b64: MP4 }));
-  const [a, b] = E.files('clips'), j = E.files('feedback')[0], video = (n, dir) => dir.createFile({ name: n, bytes: Buffer.alloc(5000) });
+  E.post(clip()); E.post(doc({ kind: 'auto' })); E.post(clip({ id: other, ev: 'mb', mime: 'video/mp4', b64: MP4 }));
+  const [a] = E.files('clips', LJ), [b] = E.files('clips', MB), j = E.files('feedback')[0], video = (n, dir) => dir.createFile({ name: n, bytes: Buffer.alloc(5000) });
   const open = E.root.createFolder('영상6개'), deep = E.root.kids.get('clips').createFolder('새 폴더');
   const own = [video('IMG_3668.MOV', open), video('IMG_3669.MOV', E.root.kids.get('clips')), video('IMG_3670.MOV', E.root)];
   own.forEach(f => { f.created = f.modified = Date.now() - 400 * DAY; });
@@ -237,15 +252,46 @@ check('what the owner shares or moves by mistake is put right the same night, an
   open.access = deep.access = 'ANYONE_WITH_LINK';
   E.api.cleanup();
   assert.deepEqual([open.access, deep.access], ['PRIVATE', 'PRIVATE']);
-  assert.deepEqual([a, b, j].map(f => f.parent.name), ['clips', 'clips', 'feedback']);
+  assert.deepEqual([a, b, j].map(f => f.parent.name), [LJ, MB, 'feedback']);
   assert.deepEqual(own.map(f => [E.all.has(f.id), f.parent.name]), [[true, '영상6개'], [true, 'clips'], [true, '실기영상']]);
   assert.equal(+E.props.get('bytes'), [a, b, j].reduce((s, f) => s + f.getSize(), 0));
+});
+
+check('the first look at a new version puts the folders in order at once, later looks change nothing', () => {
+  const E = env(), clips = E.root.createFolder('clips'), put = n => { const f = clips.createFile({ name: ID.slice(0, -1) + n + '.mp4', bytes: Buffer.alloc(9) }); f.desc = JSON.stringify({ h: H, ev: 'mb' }); return f; };
+  E.props.set('v', '4');
+  const a = put(1);
+  assert.deepEqual(E.api.doGet(), { ok: true, service: 'clips', v: 5 });
+  assert.equal(a.parent.name, MB);
+  const b = put(2);
+  E.api.doGet();
+  assert.equal(b.parent.name, 'clips');                  // left for the night
+  const F = env();
+  F.root.getFolders = () => { throw new Error('Drive is away'); };
+  assert.equal(F.api.doGet().v, 5);                      // still answers
+});
+
+check('clips from before there was a folder for each event are sorted by the clean-up, by the event kept with them', () => {
+  const E = env(), id = n => ID.slice(0, -1) + n, clips = E.root.createFolder('clips');
+  const old = (n, ev) => { const f = clips.createFile({ name: id(n) + '.mp4', bytes: Buffer.alloc(900) }); f.desc = JSON.stringify({ h: H, ev }); return f; };
+  const a = old(1, 'lj'), b = old(2, 'mb'), c = old(3, 'lj'), gone = old(4, 'su'), bare = old(5, 'lj'), own = clips.createFile({ name: 'IMG_1.MOV', bytes: Buffer.alloc(9) });
+  bare.desc = 'nothing of ours';
+  assert.deepEqual(E.post(clip({ id: id(1), mime: 'video/mp4', b64: MP4 })), { ok: true, id: id(1), dup: true });   // sent again before it is sorted
+  E.api.cleanup();
+  const at = () => [a, b, c, gone, bare, own].map(f => f.parent.name);
+  assert.deepEqual(at(), [LJ, MB, LJ, 'clips', 'clips', 'clips']);
+  assert.equal(+E.props.get('bytes'), 5 * 900);
+  a.moveTo(b.parent);                                    // the owner saw a throw in it: that stays as they sorted it
+  E.api.cleanup();
+  assert.deepEqual(at(), [MB, MB, LJ, 'clips', 'clips', 'clips']);
+  assert.equal(E.root.kids.get('clips').kids.size, 2);
+  assert.deepEqual(E.post({ action: 'delete', id: id(1), code: CODE }), { ok: true, n: 1 });
 });
 
 check('a visitor can delete a clip that was moved to another folder', () => {
   const E = env();
   E.post(clip()); E.post(doc({ kind: 'auto' }));
-  E.files('clips')[0].moveTo(E.root.createFolder('영상6개').createFolder('안쪽'));
+  E.files('clips', LJ)[0].moveTo(E.root.createFolder('영상6개').createFolder('안쪽'));
   assert.deepEqual(E.post({ action: 'delete', id: ID, code: CODE }), { ok: true, n: 2 });
   assert.equal(E.all.size, 0);
 });
@@ -280,6 +326,6 @@ check('clean-up writes the days that are over into counts/, and that file is nev
   assert.ok(text().endsWith('2027-01-04,7,3,2\n2027-01-05,1,0,0\n'));
 });
 
-check('setup runs on a fresh folder', () => { const E = env(); E.api.setup(); assert.ok(E.root.kids.has('clips') && E.root.kids.has('feedback')); });
+check('setup runs on a fresh folder', () => { const E = env(); E.api.setup(); assert.ok(E.root.kids.has('clips') && E.root.kids.has('feedback')); assert.deepEqual([...E.root.kids.get('clips').kids.keys()], [LJ, MB]); });
 
 console.log(`\n${n} checks passed`);
