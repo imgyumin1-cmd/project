@@ -54,7 +54,7 @@ const b=await chromium.launch();
 const TRUE={lj:{'가장 낮은 자세 (밀기 직전)':4.228,'도약 순간':4.429,'최고점':4.663,'착지':4.997,'착지 후 버티기':5.198},mb:{'공 놓는 순간':3.683,'팔로스루':4.183}};
 async function open(miss,scene,{size=[390,664],clip=VID}={}){
   const p=await (await b.newContext({serviceWorkers:'block',viewport:{width:size[0],height:size[1]}})).newPage();
-  p.on('pageerror',e=>miss.push('페이지 오류: '+e.message.slice(0,160)));
+  p.on('pageerror',e=>miss.push('페이지 오류: '+e.message.slice(0,160)));if(process.env.LOG)p.on('console',m=>console.log('    ·',m.text().slice(0,500)));
   await p.addInitScript(GYM+`window.__scene=${JSON.stringify(scene)};`);
   // the store must never be reached from a check
   p.posts=0;await p.route(/script\.google(usercontent)?\.com/,r=>{p.posts++;r.abort()});
@@ -135,7 +135,8 @@ const C={
   const p=await open(miss,{ev:'lj',pan:.62}),k0=await wrong(p,'lj',0);let c=await fix(p,[['착지',+(k0['착지']+.05).toFixed(3)]]);
   done(c,miss);near(c,{...k0,'착지':k0['착지']+.05},miss,.04);if(c.looks)miss.push('영상을 다시 볼 필요가 없어요');if(/안 보였어요/.test(c.msg))miss.push('안내: '+c.msg.slice(0,160));
   const pace=await p.evaluate(()=>{const d=window.__cur(),I=d.num.i,u=[];for(let i=I.to;i<I.la;i++)u.push((d.s.hipX[i+1]-d.s.hipX[i])/(d.s.t[i+1]-d.s.t[i]));u.sort((a,b)=>a-b);return Math.abs(u[u.length>>1])/d.sc.bodyPx});
-  if(!(pace<.9))miss.push('시험의 카메라가 충분히 안 따라갔어요 '+pace.toFixed(2));return p},
+  if(!(pace<.9))miss.push('시험의 카메라가 충분히 안 따라갔어요 '+pace.toFixed(2));
+  c=await fix(p,[['도약 순간',+(k0['도약 순간']+.03).toFixed(3)]]);done(c,miss);near(c,{'도약 순간':k0['도약 순간']+.03,'착지':k0['착지']+.05},miss,.04);if(c.looks)miss.push('두 번째도 영상을 다시 볼 필요가 없어요');return p},
  '점프를 못 찾은 영상도 직접 골라서 분석해요':async miss=>{
   const p=await open(miss,{ev:'lj',blind:[2,8]});await p.click('#go');await p.waitForFunction(()=>/못했어요|못 찾|없어요/.test(document.getElementById('st').textContent)&&document.getElementById('load').classList.contains('hidden'),null,{timeout:150000}).catch(()=>miss.push('분석이 끝나지 않아요'));
   await p.waitForTimeout(500);if(await p.evaluate(()=>document.body.classList.contains('has-res')))miss.push('시험의 처음 분석이 결과를 냈어요');

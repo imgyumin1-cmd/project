@@ -92,7 +92,7 @@ async function open(scene,share){
 // while the page asks, all of the picture is on show and can be tapped (on a computer and on a phone). The
 // box is brought into view, not the video: that would move the video inside the box
 const whole=async p=>{const out=[];for(const [width,height] of [[1280,900],[390,844]]){await p.setViewportSize({width,height});await p.waitForTimeout(200);
-  out.push(await p.evaluate(()=>{const P=document.getElementById('player');P.scrollIntoView({block:'center'});const r=document.getElementById('vid').getBoundingClientRect();
+  out.push(await p.evaluate(()=>{const P=document.getElementById('player');P.scrollIntoView({block:'center',behavior:'instant'});const r=document.getElementById('vid').getBoundingClientRect();
     return [[.01,.02],[.99,.02],[.01,.98],[.99,.98]].map(([x,y])=>P.contains(document.elementFromPoint(r.left+r.width*x,r.top+r.height*y))?1:0).join('')}))}return out.join(' ')};
 const lj={ev:'lj',x:760,y:470},mb={ev:'mb',x:900,y:430},P0=[];
 const crowd=async()=>{const o=await open(lj),R={};

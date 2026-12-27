@@ -195,12 +195,12 @@ check('참여 안 한 사람이 「고친 내용 보내기」',async(p,miss)=>{
   await p.click('#fbBox summary');await p.fill('#fbMemo','착지가 늦어요');await p.click('#fbSend');
   if(!await isOpen(p)){miss.push('보내기 전에 참여할지 묻지 않아요');return}
   if(await p.textContent('#joinYes')!=='참여하고 보내기')miss.push('버튼 이름이 보내기용이 아니에요');
-  await p.click('#joinNo');await p.waitForTimeout(300);
+  await p.click('#joinNo');await p.waitForFunction(()=>/않았어요/.test(document.getElementById('fbSs').textContent),null,{timeout:6000}).catch(()=>{});
   if(!/보내지 않았어요/.test(await p.textContent('#fbSs')))miss.push('보내지 않았다는 안내가 없어요');
   if(!/참여 안 함/.test(await p.textContent('#joinS')))miss.push('참여 안 함이 기억되지 않았어요');
 },{on:false,age:false,asked:true});
 // every case has a browser profile of its own: three at a time, printed in order
-const todo=list.map((c,i)=>[c,i]),said=[];
+const only=process.argv[2],todo=list.filter(c=>!only||c[0].includes(only)).map((c,i)=>[c,i]),said=[];
 await Promise.all([0,1,2].map(async()=>{while(todo.length){const [c,i]=todo.shift();said[i]=await one(c)}}));
 console.log(said.join('\n'));
 if(sent){bad++;console.log(`# 저장소로 나간 요청이 ${sent}개 있어요 (없어야 해요)`)}

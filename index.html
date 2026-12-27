@@ -3909,15 +3909,16 @@ const fixAt=q=>{const [n,t]=Object.entries(q).sort((a,b)=>Math.abs(SCT[a[0]][1])
 const throwsAt=(fr,t)=>{const q=fr.filter(f=>f.p&&f.t>=t-1&&f.t<=t+.3);return q.filter(f=>handsUp(f.p)).length>1&&armTravel(q.filter(f=>Math.abs(f.t-t)<=.4))>=.5};
 // How well the movement the fixed scenes speak of was seen. sure: the share of its pictures that show the athlete for
 // sure. ok: all fixed scenes are in it, nobody was lost for more than a quarter of a second, and they do jump or throw.
-// d0: the analysis before. A jump that was there already counts as one, even where it hardly gets on in the picture:
-// a camera that goes along with the jumper hides how they fly
-function fixSeen(d,fixes,d0){
+// own: when the page had found a jump (or throw) by itself. One that is still there counts, even where it hardly gets
+// on in the picture: a camera that goes along with the jumper hides how they fly
+const flyAt=d=>d.s.t[d.ev==='lj'?d.num.i.to:d.num.i.rel];
+function fixSeen(d,fixes,own){
   const t=d.s.t,I=d.num.i,K=keyTimes(d),lj=d.ev==='lj',a=Math.max(0,lj?t[I.to]-.5:t[I.rel]-.7),b=Math.min((v.duration||1e9)-.05,lj?t[I.la]+.25:t[I.rel]+.25);
   const w=d.fr.filter(f=>f.t>=a&&f.t<=b),q=w.filter(f=>f.p&&!f.bad).map(f=>f.t),sure=q.length/Math.max(1,w.length);
   const N=Object.entries(fixes),used=N.filter(([n,x])=>Math.abs(K[n]-x)<=1.5/fps+.005).length,seen=sure>=.75&&![a,...q,b].some((x,k,c)=>k&&x-c[k-1]>.25+1/fps);
-  const at=d=>d.s.t[lj?d.num.i.to:d.num.i.rel],go=(lj?flyPace(d.s.hipX,t,I.to,I.la)>=RUN*d.sc.bodyPx:throwsAt(d.fr,at(d)))||!!d0&&Math.abs(at(d)-at(d0))<=.4;
+  const go=(lj?flyPace(d.s.hipX,t,I.to,I.la)>=RUN*d.sc.bodyPx:throwsAt(d.fr,flyAt(d)))||own!=null&&Math.abs(flyAt(d)-own)<=.4;
   // (a take-off long after a crouch that was fixed may be another one: worth a new look)
-  return {sure,used,seen,go,ok:seen&&go&&used===N.length&&Math.abs(at(d)-fixAt(fixes))<=.6};
+  return {sure,used,seen,go,ok:seen&&go&&used===N.length&&Math.abs(flyAt(d)-fixAt(fixes))<=.6};
 }
 // everybody who can be made out at one moment: in the whole picture or, near, in one part of it after the other
 async function peopleAt(L,t,near){
@@ -4018,24 +4019,25 @@ async function fixApply(who){
   Object.assign(fbAsked,fbFix);
   // of the ones fixed before, those that do not go with the new ones are looked for again: the newest word counts
   const fixes={...fresh},gone=[];for(const [n,t] of Object.entries(was||{}))if(!(n in fixes)){if(F.some(f=>fixClash(n,t,...f)))gone.push(n);else fixes[n]=t}
+  const first=d0&&(d0.first||{fr:d0.frFull||d0.fr,fps:f0,ball:d0.ballAuto||null,at:Object.keys(was||{}).length?null:flyAt(d0)});
   let d=null,q={ok:false,sure:0,used:0},err=null,look=false;
   pickOff();$('fbApply').disabled=true;S.textContent=`${verb} 장면으로 분석하는 중…`;busyRun=true;awake(1);v.loop=false;v.pause();
   showLoad(`${verb} 장면으로 분석하는 중`);fixTop();
   try{
     // with the pictures there are, if the athlete is seen well in them
-    if(d0&&!who)try{d=await fixRun(d0.frFull||d0.fr,fixes,d0.ballAuto);q=fixSeen(d,fixes,d0)}catch(e){console.warn(e);err=e}
+    if(d0&&!who)try{d=await fixRun(d0.frFull||d0.fr,fixes,d0.ballAuto);q=fixSeen(d,fixes,first.at)}catch(e){console.warn(e);err=e}
     if(!q.ok){
       look=true;for(let i=0;!modelReady&&i<150;i++){$('ldS').textContent='분석 준비 중';await new Promise(r=>setTimeout(r,200))}
       if(!modelReady)throw new Error('분석 준비가 아직 안 끝났어요.');
       const fr=await fixLook(fixes,who);
       if(fr){fps=Math.round(1/med(fr.slice(1).map((f,i)=>f.t-fr[i].t)))||f0;
-        try{const e=await fixRun(fr,fixes,null),r=fixSeen(e,fixes,d0);if(!d||(r.used-q.used||r.go-q.go||(r.ok||r.sure>=q.sure?1:-1))>0){d=e;q=r}else fps=f0}catch(e){console.warn(e);err=e;fps=f0}}
+        try{const e=await fixRun(fr,fixes,null),r=fixSeen(e,fixes,first?.at);if(!d||(r.used-q.used||r.go-q.go||(r.ok||r.sure>=q.sure?1:-1))>0){d=e;q=r}else fps=f0}catch(e){console.warn(e);err=e;fps=f0}}
     }
     // a movement somewhere else is no answer to what was fixed, nor is somebody who only stands there then,
     // unless they are the one who was pointed at
     if(d&&(!q.used||!q.go&&!who&&poseImg))d=null;
     if(d){
-      if(d0)d.first=d0.first||{fr:d0.frFull||d0.fr,fps:f0,ball:d0.ballAuto||null};data=d;KEYFIX=fixes;setLoad(.97,'핵심 장면 정리 중');
+      if(d0)d.first=first;data=d;KEYFIX=fixes;setLoad(.97,'핵심 장면 정리 중');
       await grabKeys();fbDraw.keep=true;showResults(!!d0);
     }
   }catch(e){console.error(e);err=e;d=null}
@@ -4491,7 +4493,7 @@ async function libSet(more){
 // Scenes fixed by hand: the saved analysis becomes the new one. The first stays with it, to go back to. (Until
 // 2026-12-27 a fixed one was not saved: opened again, the clip showed the wrong scenes as before.)
 const libKeep=()=>{const q=data.first;return libSet({fr:packFr(data.frFull||data.fr),ball:data.ballAuto||null,fps,fix:KEYFIX&&Object.keys(KEYFIX).length?{...KEYFIX}:null,
-  first:q?{fr:packFr(q.fr),fps:q.fps,ball:q.ball}:null,thumb:(keyBlobs[1]||keyBlobs[0])?.b||null})};
+  first:q?{fr:packFr(q.fr),fps:q.fps,ball:q.ball,at:q.at??null}:null,thumb:(keyBlobs[1]||keyBlobs[0])?.b||null})};
 async function libCount(){try{const n=await libTx('readonly',s=>s.count());$('libN').textContent=n?String(n):''}catch{$('libBtn').classList.add('hidden')}}
 let libUrls=[];
 async function libDraw(){
@@ -4518,7 +4520,7 @@ async function libOpen(id){
   ownWho();
   if(it.who){const own=store.get('pec.prof',{});libWho=it.who.sex!==(own.sex||'')||it.who.ht!==(own.ht||'');$('sex').value=it.who.sex;$('ht').value=it.who.ht}
   curLib=it.id;curFile=new File([it.video],it.name,{type:it.video.type||'video/mp4'});
-  pendingLib={fr:unpackFr(it.fr),fps:it.fps||30,ball:it.ball||null,fix:it.fix||null,first:it.first?{fr:unpackFr(it.first.fr),fps:it.first.fps,ball:it.first.ball}:null};KEYFIX=null;
+  pendingLib={fr:unpackFr(it.fr),fps:it.fps||30,ball:it.ball||null,fix:it.fix||null,first:it.first?{fr:unpackFr(it.first.fr),fps:it.first.fps,ball:it.first.ball,at:it.first.at}:null};KEYFIX=null;
   data=null;setRes(false);
   openFile(curFile,true);
   st('라이브러리에서 불러오는 중이에요…');
@@ -4579,7 +4581,7 @@ libCount();
 if(location.hash==='#debug')window.__fbPayload=()=>fbPayload();
 if(location.hash==='#debug')window.__cur=()=>data;
 if(location.hash==='#debug')window.__3d={get T(){return T},at(t){play3=false;t3=t}};
-if(location.hash==='#debug')window.__inject=async(fr,e,f)=>{v.pause();SPAN=null;v.loop=false;ev=e;drawEvs();fps=f;data=analyze(fr);await grabKeys();window.__pec=data;showResults();return {main:data.main,num:data.num,coach:data.coach,keys:data.keys.map(k=>[k.n,+data.fr[k.i].t.toFixed(2)])}};
+if(location.hash==='#debug')window.__inject=async(fr,e,f)=>{v.pause();SPAN=null;KEYFIX=null;v.loop=false;ev=e;drawEvs();fps=f;data=analyze(fr);await grabKeys();window.__pec=data;showResults();return {main:data.main,num:data.num,coach:data.coach,keys:data.keys.map(k=>[k.n,+data.fr[k.i].t.toFixed(2)])}};
 
 /* ---------- what the coach says ---------- */
 // The result is told the way an entrance-exam coach tells a student: for each thing a coach looks at,
