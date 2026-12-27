@@ -183,7 +183,7 @@ dialog#libDlg{
   background:var(--bg);color:var(--ink);border:1px solid var(--line2);
   border-radius:16px;padding:20px 20px 24px;box-shadow:0 28px 60px rgba(0,0,0,.9);
 }
-dialog#libDlg::backdrop,dialog#joinDlg::backdrop,dialog#howDlg::backdrop{background:rgba(5,6,8,.76);backdrop-filter:blur(4px)}
+dialog#libDlg::backdrop,dialog#joinDlg::backdrop,dialog#howDlg::backdrop,dialog#seeDlg::backdrop{background:rgba(5,6,8,.76);backdrop-filter:blur(4px)}
 dialog#libDlg[open]{display:block}
 .libh{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .libh h2{margin:0;font-size:20px}
@@ -594,6 +594,53 @@ textarea{min-height:76px;resize:vertical}
 .ctr .no{grid-column:1/-1;margin:0;font-size:14.5px;line-height:1.65;color:var(--mut);word-break:keep-all}
 @container(min-width:600px){.ctr{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px}}
 
+/* 내 영상에서 보기: the button is the moment itself, the window plays up to it and stops */
+.seeb{
+  display:grid;grid-template-columns:96px minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;max-width:62ch;margin:12px 0 2px;padding:0 14px 0 0;
+  text-align:left;color:var(--ink);background:var(--sf);border:1px solid var(--line2);border-radius:10px;overflow:hidden;
+}
+.seeb:hover{border-color:var(--ink);background:#24272F}
+.seeb img{width:96px;height:96px;display:block;object-fit:cover}
+.seeb b{display:block;font-size:15.5px;font-weight:800;letter-spacing:-.02em}
+.seeb small{display:block;margin-top:3px;font-size:13.5px;line-height:1.45;color:var(--mut);word-break:keep-all}
+.seeb svg{width:36px;height:36px;display:block}
+.topfix .seeb{background:var(--sf2);margin:12px 0 0}
+.okl li .lnk{padding:0;color:var(--mut);font-size:14px}
+.okl li .lnk:hover{color:var(--ink)}
+dialog#seeDlg{
+  width:min(1000px,94vw);max-width:none;height:min(620px,92vh);height:min(620px,92dvh);max-height:none;margin:auto;padding:0;overflow:hidden;overscroll-behavior:contain;
+  background:var(--bg);color:var(--ink);border:1px solid var(--line2);border-radius:16px;box-shadow:0 28px 60px rgba(0,0,0,.9);
+}
+dialog#seeDlg[open]{display:grid;grid-template:"p h" auto "p r" auto "p t" minmax(0,1fr) "p n" auto/minmax(0,1.5fr) minmax(300px,1fr)}
+.seep{grid-area:p;position:relative;min-width:0;min-height:0;background:var(--sf)}
+.seep canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer}
+.seeh{grid-area:h;display:flex;align-items:center;gap:8px;padding:14px 18px 6px}
+.seeh h2{margin:0;font-size:19px;font-weight:900;letter-spacing:-.03em;line-height:1.3;word-break:keep-all}
+.seeh .btn2{margin-left:auto;flex:none}
+.seer{grid-area:r;display:flex;align-items:flex-start;gap:12px;padding:8px 18px 4px}
+.seer .btn2{flex:none;padding:0 12px}
+.seek{position:relative;flex:1;min-width:0;height:62px}
+.seek input{display:block;width:100%;height:44px;margin:0;padding:0;border:0;min-height:0;background:none;accent-color:var(--ink)}
+.seek i{position:absolute;top:2px;width:0;height:0;margin-left:-6px;border:6px solid transparent;border-top:8px solid currentColor;border-bottom:0;pointer-events:none}
+.seek span{position:absolute;top:40px;transform:translateX(-50%);font-size:12.5px;font-weight:700;color:var(--mut);white-space:nowrap}
+.seet{grid-area:t;overflow:auto;-webkit-overflow-scrolling:touch;padding:6px 18px 16px;word-break:keep-all}
+.seet p{margin:8px 0 0}
+.seet .wn{margin:0;font-size:14px;color:var(--mut)}
+.seet .wn b{color:var(--ink);font-weight:800;margin-right:4px}
+.seet .s{font-size:17px;line-height:1.5;font-weight:700}
+.seet .w{font-size:15.5px;line-height:1.6;padding-left:12px;border-left:2px solid var(--lime)}
+.seen{grid-area:n;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;padding:10px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.seen span{font-size:14px;font-weight:700;color:var(--mut);font-variant-numeric:tabular-nums}
+@media(max-width:719px),(max-height:520px){
+  html:has(#seeDlg[open]){overflow:hidden}
+  dialog#seeDlg{width:100vw;height:100vh;height:100dvh;border:0;border-radius:0;margin:0}
+}
+@media(max-width:719px) and (orientation:portrait){
+  dialog#seeDlg[open]{grid-template:"h" auto "p" min(100vw,45vh) "r" auto "t" minmax(0,1fr) "n" auto/minmax(0,1fr);grid-template-rows:auto min(100vw,45dvh) auto minmax(0,1fr) auto}
+  .seeh{padding:calc(8px + env(safe-area-inset-top)) 14px 8px}
+  .seer{padding:10px 14px 0}.seet{padding:4px 14px 14px}.seen{padding:8px 14px calc(10px + env(safe-area-inset-bottom))}
+}
+
 /* insight card */
 .topfix{padding:20px;position:relative;overflow:hidden;border-color:var(--line2)}
 .topfix::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--grad2)}
@@ -773,7 +820,7 @@ html.new #p3{min-width:96px}
 }
 .jump-i{position:absolute;bottom:calc(44px + max(10px,env(safe-area-inset-bottom)))}
 .jump-c li.on,.jump:not(.go) .jump-i{opacity:1;transition:opacity .22s}
-.jump-c b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.jump-c b,.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .jump-c li button{pointer-events:auto;margin-top:12px}
 .jump-c li:not(.on) button{visibility:hidden}
 .jump-b{display:flex;gap:2px;margin:0 -7px;pointer-events:auto}
@@ -864,6 +911,13 @@ html.new #p3{min-width:96px}
 <dialog id="howDlg" aria-labelledby="howT">
   <div class="libh"><h2 id="howT"></h2><button type="button" class="btn2" id="howClose">닫기</button></div>
   <div id="howB"></div>
+</dialog>
+<dialog id="seeDlg" aria-labelledby="seeT">
+  <div class="seeh"><h2 id="seeT"></h2><span id="seeC"></span><button type="button" class="btn2" id="seeClose">닫기</button></div>
+  <div class="seep"><canvas id="seeV" role="img"></canvas></div>
+  <div class="seer"><button type="button" class="btn2" id="seeA">다시 보기</button><div class="seek"><input type="range" id="seeR" step="1" aria-label="영상 넘겨 보기"><i id="seeM" aria-hidden="true"></i><div id="seeK" aria-hidden="true"></div></div></div>
+  <div class="seet" id="seeB" aria-live="polite"><p class="wn" id="seeWhen"></p><p class="s" id="seeSay"></p><p class="w" id="seeHow"></p></div>
+  <div class="seen" id="seeNav" role="group" aria-label="다른 지적 보기"><button type="button" class="btn2" id="seeP">이전</button><span id="seeN"></span><button type="button" class="btn2" id="seeX">다음</button></div>
 </dialog>
 <div class="sendn hidden" id="sendN" role="status"><i aria-hidden="true"></i><span id="sendT"></span></div>
 <div class="ios hidden" id="ios" role="dialog" aria-labelledby="iosT"><div class="wrap"><b id="iosT">아이폰 홈 화면에 추가하기</b><ol><li>사파리 아래쪽(또는 위쪽)의 공유 버튼을 누르세요. 네모에서 화살표가 위로 나온 모양이에요.</li><li>목록을 내려서 <b>홈 화면에 추가</b>를 누르세요.</li><li>오른쪽 위 <b>추가</b>를 누르면 끝이에요.</li></ol><p>카카오톡이나 인스타 안에서 열었다면, 먼저 사파리로 열어 주세요.</p><button type="button" class="btn2" id="iosX">닫기</button></div></div>
@@ -1213,7 +1267,7 @@ function newSession(msg){
   ownWho();saveProf();
   for(const k of ['mainVal','mainLab','mainCav','mainCnt','frankB','topFix','ctr','fit','steps','stepN','mets','keys','out','calMsg'])$(k).textContent='';
   $('out').classList.add('hidden');$('ask').classList.add('hidden');chat=[];
-  keyBlobs.forEach(k=>k.u&&URL.revokeObjectURL(k.u));keyBlobs=[];if(ctrPic){URL.revokeObjectURL(ctrPic.u);ctrPic=null}
+  keyBlobs.forEach(k=>k.u&&URL.revokeObjectURL(k.u));keyBlobs=[];if(ctrPic){URL.revokeObjectURL(ctrPic.u);ctrPic=null}seeFree();
   $('pb').style.width='0%';
   st(msg||'앞에서 분석한 영상은 라이브러리에 저장돼 있어요. 새 영상을 올려 주세요.');
 }
@@ -1258,7 +1312,7 @@ function openFile(f,keep){CROP=null;barsTried=0;
   showLoad('영상 불러오는 중',`${(f.size/1048576).toFixed(1)}MB`);
   clearInterval(ldTimer);const t0=performance.now();
   ldTimer=setInterval(()=>{if(vidLoaded||!loadOn){clearInterval(ldTimer);return}const sec=Math.round((performance.now()-t0)/1000);$('ldS').textContent=`${(f.size/1048576).toFixed(1)}MB, ${sec}초째`+(sec>=6?'. 고화질(4K, HEVC) 영상은 오래 걸릴 수 있어요':'')},1000);
-  v.src=url;vidReady=false;upd();data=null;setRes(false);
+  v.src=url;vidReady=false;upd();data=null;setRes(false);seeFree();
   st('영상을 불러오는 중이에요…');
 }
 let vidLoaded=false;
@@ -2535,7 +2589,7 @@ function anJump(r){
       for(let q=j;q<j+3;q++){if(!(y[q]>ground[q]-h*sc.bodyPx)||k&&!(r.fr[q]?.p?.[k].visibility>=.5))return 0;d=Math.min(d,(landX-x[q])*dir)}
       return Math.abs(x[j+2]-x[j])<.3*sc.bodyPx*(s.t[j+2]-s.t[j])?d:0};
     for(let j=li;j+2<n;j++){const d=Math.max(touch(s.wLX,s.wLY,.04,j,15),touch(s.wRX,s.wRY,.04,j,16),touch(s.hipX,s.hipY,.06,j));if(d>lossPx){lossPx=d;lossI=j}}
-    r.num.lossCm=Number.isFinite(cmPerPx)&&lossPx>0?lossPx*cmPerPx:0;r.num.lossI=lossI;
+    r.num.lossCm=Number.isFinite(cmPerPx)&&lossPx>0?lossPx*cmPerPx:0;r.num.lossI=lossI;r.num.landX=landX;r.num.lossPx=lossPx;
     // how far the heels reach ahead of the hips at touchdown, in leg lengths
     const legPx=(sc.segPx||sc.bodyPx*.78)*.63;
     r.num.reach=(landX-s.hipX[li])*dir/legPx;r.num.li=li;
@@ -2616,7 +2670,7 @@ function anJump(r){
    r.num.armRough=d1.length>=6?med(d2)/Math.max(med(d1),1e-6):NaN;
    if((ws.length&&med(ws)<.5)||r.num.armRough>=1.6){r.num.shA=NaN;r.num.armPeak=NaN;r.num.armLead=NaN;r.armHid=true}}
   saneNum(r);
-  r.num.look=lookJump(r,{cr,to,la,tTo,tLa,open:open||shut,dir});r.num.open=open;r.num.shut=shut;
+  r.num.look=lookJump(r,{cr,to,la,tTo,tLa,open:open||shut,dir});Object.assign(r.num,{open,shut,dir,tTo,tLa});
   r.mets=jumpMets(r,{cr,to,la,lm,dt,back});
 }
 // The table for teachers: measures in plain words, most with a figure to compare them with. It says where
@@ -2701,9 +2755,11 @@ function lookJump(r,{cr,to,la,tTo,tLa,open,dir}){
     const k=to-1,u=Math.max(0,Math.min(1,(tTo-t[k])/((t[to]-t[k])||1))),at=a=>a[k]+(a[to]-a[k])*u;
     put('center',level(Math.atan2(at(cy)-toeY,at(cx)-toeX)*R,44,-5,6),i,{dir,floor:-toeY*B})}}
   {const w=win(tTo-.65,tTo-.12);if(seen(w)){const i=best(hipA,w,-1);put('chest',hipA[i],i)}
-   const c=win(tTo-1.2,tTo-.1).filter(i=>i&&i<n-1&&knee[i]<125);let p=0,pi=-1,lo=1e9;
-   for(const i of c){const dt=t[i+1]-t[i-1],v=Math.hypot(cx[i+1]-cx[i-1],cy[i+1]-cy[i-1])/dt;if(v<.35){p+=dt/2;if(v<lo){lo=v;pi=i}}}
-   if(seen(c))put('pause',p,pi>=0?pi:cr)}
+   const c=win(tTo-1.2,tTo-.1).filter(i=>i&&i<n-1&&knee[i]<125);let p=0,pi=-1,lo=1e9,sl=[];
+   for(const i of c){const dt=t[i+1]-t[i-1],v=Math.hypot(cx[i+1]-cx[i-1],cy[i+1]-cy[i-1])/dt;if(v<.35){p+=dt/2;sl.push(i);if(v<lo){lo=v;pi=i}}}
+   // from a to b: the frames it stands still, round the stillest one
+   let a=pi,b=pi;while(sl.includes(a-1))a--;while(sl.includes(b+1))b++;
+   if(seen(c))put('pause',p,pi>=0?pi:cr,{a,b})}
   // arms: left out when the arm is hidden (the model then guesses it)
   const armV=med(win(tTo-.4,tTo+.05).map(i=>Math.min(fr[i].p?.[S.el].visibility??0,fr[i].p?.[S.wr].visibility??0)));
   if(armV>=.4){
@@ -2711,8 +2767,8 @@ function lookJump(r,{cr,to,la,tTo,tLa,open,dir}){
     const f=win(tTo-.075,tTo+.075);if(seen(f)){const i=best(arm,f,1);put('front',arm[i],i)}
     // the hardest tenth of a second of the swing: how fast it is. In eleven jumps it was 960 to 1580 degrees a
     // second; from 2000 on it is no swing but the hand found somewhere else
-    let bv=0,bi=-1;for(const i of win(tTo-.5,tTo+.03)){let j=i;while(j+1<n&&t[j]-t[i]<.085)j++;const dt=t[j]-t[i];if(dt<.06||dt>.14||!good[i]||!good[j])continue;const v=(arm[j]-arm[i])/dt;if(v>bv){bv=v;bi=nearI(t,(t[i]+t[j])/2)}}
-    if(bi>=0&&bv<2000)put('power',bv,bi);
+    let bv=0,bi=-1,be=-1;for(const i of win(tTo-.5,tTo+.03)){let j=i;while(j+1<n&&t[j]-t[i]<.085)j++;const dt=t[j]-t[i];if(dt<.06||dt>.14||!good[i]||!good[j])continue;const v=(arm[j]-arm[i])/dt;if(v>bv){bv=v;bi=nearI(t,(t[i]+t[j])/2);be=j}}
+    if(bi>=0&&bv<2000)put('power',bv,bi,{end:be});
     // The beat: when the arms, coming from behind, are 50 degrees in front of the trunk. (Not when they are
     // fastest: they are about as fast all the way, and analyses of one and the same jump had that moment up to .17 s
     // apart, this one .05: 2026-12-26.) The step from below to above is put where the fewest frames are on the wrong
@@ -2721,14 +2777,14 @@ function lookJump(r,{cr,to,la,tTo,tLa,open,dir}){
     const u=win(tTo-.6,tTo+.25).filter(i=>ok(arm[i])),top=u.map(i=>arm[i]).sort((a,b)=>b-a)[1]??0,H=50-.55*Math.max(0,130-top);
     let off=u.filter(i=>arm[i]<H).length,least=off,k=0;u.forEach((i,q)=>{off+=arm[i]<H?-1:1;if(off<least){least=off;k=q+1}});
     let a=k-1,b=k;while(a>=0&&!good[u[a]])a--;while(b<u.length&&!good[u[b]])b++;
-    if(a>=0&&b<u.length&&t[u[b]]-t[u[a]]<=.14){const i=u[a],j=u[b];put('beat',t[i]+(t[j]-t[i])*Math.max(0,Math.min(1,(H-arm[i])/((arm[j]-arm[i])||1)))-tTo,j)}
+    if(a>=0&&b<u.length&&t[u[b]]-t[u[a]]<=.14){const i=u[a],j=u[b];put('beat',t[i]+(t[j]-t[i])*Math.max(0,Math.min(1,(H-arm[i])/((arm[j]-arm[i])||1)))-tTo,j,{half:H})}
   }
   {const w=win(tTo-.1,tTo+.1);if(seen(w))put('push',Math.min(Math.max(...w.map(i=>knee[i]).filter(ok)),Math.max(...w.map(i=>hipA[i]).filter(ok))),to)}
   if(open||!(T>.2))return done();
   // the way the body flies off: its weight follows a thrown ball's path
   {const w=win(tTo,tLa).filter(i=>good[i]),G=9.81/(sc.hCm/100);if(w.length>=5&&seen(win(tTo,tLa))){
     let N=0,sx=0,sy=0,sxx=0,sxy=0;for(const i of w){const x=t[i]-tTo,y=cy[i]+G/2*x*x;N++;sx+=x;sy+=y;sxx+=x*x;sxy+=x*y}
-    const vy=(N*sxy-sx*sy)/((N*sxx-sx*sx)||1),a=w[0],b=w[w.length-1];put('angle',level(Math.atan2(vy,(cx[b]-cx[a])/(t[b]-t[a]))*R,26.5,-4,4),Math.min(la-1,to+Math.round(.1*fps)))}}
+    const vy=(N*sxy-sx*sy)/((N*sxx-sx*sx)||1),a=w[0],b=w[w.length-1],raw=Math.atan2(vy,(cx[b]-cx[a])/(t[b]-t[a]))*R;put('angle',level(raw,26.5,-4,4),Math.min(la-1,to+Math.round(.1*fps)),{raw,to})}}
   // in the air: how far the thighs have come up, and when the heels pass under the body. The thighs just before the
   // feet touch: from then on the body goes down on them, and a landing read one frame later made 2 degrees of 36
   // (2026-12-26: up to 38 degrees between analyses of one and the same jump, 14 this way)
@@ -2861,7 +2917,7 @@ function anBall(r){
   const heelUp=Math.max(0,(he0-s.heelY[rel])*(sc.cmPx||NaN)),toeRel=toeUp[rel]*(sc.cmPx||NaN);
   r.num={relAng,byBall:byBall&&ok(RELFIX?.ang),elbow:elRel,elbowMin:s.elbow[eb],hipMin:s.hipA[hp],hipRel:s.hipA[rel],knee:s.knee[kn],relH,above,view,
     seqOk:tiny?undefined:seqOk,order:tiny?null:order.join('→'),tiny,lift:lift*cmLeg,step:step*cmLeg,liftI,after:tiny?NaN:after,afterI,aftT,fx,
-    speed,kRel,hRel,lean,headBend,heelUp,toeRel,i:{kn,eb,hp,rel,fol,tK,tT,tE,back:hp}};
+    speed,kRel,hRel,lean,headBend,heelUp,toeRel,dir:dirT,i:{kn,eb,hp,rel,fol,tK,tT,tE,back:hp}};
   saneNum(r);
   const M=[],A=(ph,k,v,u,plain,ideal)=>{if(v==null||(typeof v==='number'&&!ok(v)))return;M.push([k,typeof v==='number'?r0(v):v,u,plain,ideal||null,ph])};
   const N=r.num;
@@ -2898,7 +2954,7 @@ function calUI(){
   $('calNow').textContent=c?(c.src==='mat'?'제멀판 눈금 기준이 저장돼 있어요.':'실제 기록 기준이 저장돼 있어요.'):'';
   $('calDel').classList.toggle('hidden',!c);
 }
-function recalc(){if(!data)return;const bl=data.ball,ba=data.ballAuto;if(bl?.rel!=null)RELFIX={i:bl.rel,ang:bl.ang,hand:bl.hand};try{data=analyzeCut(data.frFull||data.fr)}finally{RELFIX=null}if(bl)data.ball=bl;if(ba)data.ballAuto=ba;showResults(true)}
+function recalc(){if(!data)return;const bl=data.ball,ba=data.ballAuto;if(bl?.rel!=null)RELFIX={i:bl.rel,ang:bl.ang,hand:bl.hand};try{data=analyzeCut(data.frFull||data.fr)}finally{RELFIX=null}if(bl)data.ball=bl;if(ba)data.ballAuto=ba;try{seeList()}catch(e){console.warn('see',e)}showResults(true);seeAgain()}
 // height typed in after the analysis: the record is worked out again right away
 $('calRec').addEventListener('click',()=>{
   const cm=parseFloat($('calCm').value);
@@ -3683,7 +3739,12 @@ async function show3(){
 
 /* ---------- results ---------- */
 let keyBlobs=[];
+// every picture of the results, taken from the clip with the player
 async function grabKeys(){
+  seeFree();grabbing++;
+  try{await grabScenes();await grabCentre();try{seeList();await grabSee()}catch(e){console.warn('see',e)}}finally{grabbing--}
+}
+async function grabScenes(){
   keyBlobs=[];
   const VW=v.videoWidth,VH=v.videoHeight;
   // without the black bars baked into the clip, and close up on somebody small in a wide shot (the same
@@ -3705,19 +3766,39 @@ async function grabKeys(){
     const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));
     keyBlobs.push({n:k.n,i:k.i,b,u:URL.createObjectURL(b)});
   }
-  await grabCentre();
 }
 // 뛰기 직전 중심: the last frame with the toes on the floor, close up, with the body's centre, a line straight
 // down from it, and the stretch of floor it should come down on. The stretch is measured from that line, not
 // from the toes of this one frame, so the picture never says anything else than the coach does (who reads the
 // moment between two frames and levels a tilted camera).
 let ctrPic=null;
+// What is where, in video pixels: the stretch of floor behind (l to a), right (a to b) and ahead (b to r)
+function ctrGeo(d,L,p){
+  const G=L.floor,D=L.dir,[X,Y]=bodyCentre(p,v.videoWidth,v.videoHeight),h=G-Y;if(!(h>0))return null;
+  const cot=a=>1/Math.tan(a*Math.PI/180),x=q=>X+D*h*(q-cot(L.v)),B=d.sc.bodyPx;
+  return {X,Y,G,D,B,l:x(Math.min(0,cot(L.v)-.25)),a:x(cot(CTR[4])),b:x(cot(CTR[1])),r:x(Math.max(1.95,cot(L.v)+.3)),y1:G+.125*B};
+}
+// PX, PY: from the clip to the canvas, k: their scale, u: the size of writing and lines
+function ctrDraw(g,c,PX,PY,k,u,lv,words=true){
+  const col={good:'#3DDC84',ok:'#3DDC84',mid:'#FFB020',bad:'#FF6B85'}[lv],D=c.D;
+  const font=s=>{g.font=`800 ${s*u}px "Pretendard Variable",Pretendard,sans-serif`},line=(a,b,c1,d1)=>{g.beginPath();g.moveTo(a,b);g.lineTo(c1,d1);g.stroke()};
+  // the stretch of floor: behind, right, ahead
+  const by=PY(c.G+.04*c.B),bh=.085*c.B*k,seg=(a,b,f,t,ink)=>{const l=Math.min(PX(a),PX(b)),w=Math.abs(PX(b)-PX(a));g.fillStyle=f;g.fillRect(l,by,w,bh);if(!words)return;g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';for(const z of [30,25,21]){font(z);if(g.measureText(t).width<w-6*u){g.fillText(t,l+w/2,by+bh/2+1*u);return}}
+    // no room for it on a narrow green stretch: right under it
+    font(28);g.lineJoin='round';g.strokeStyle='#0D0E10';g.lineWidth=7*u;g.strokeText(t,l+w/2,by+bh+24*u);g.fillStyle=f;g.fillText(t,l+w/2,by+bh+24*u)};
+  g.fillStyle='rgba(13,14,16,.8)';g.fillRect(Math.min(PX(c.l),PX(c.r))-4*u,by-4*u,Math.abs(PX(c.r)-PX(c.l))+8*u,bh+8*u);
+  seg(c.l,c.a,'#4A4E59','뒤','#F4F5F7');seg(c.a,c.b,'#3DDC84','딱 좋음','#0D0E10');seg(c.b,c.r,'#4A4E59','앞','#F4F5F7');
+  // straight down from the centre
+  const px=PX(c.X),py=PY(c.Y);g.lineCap='butt';g.setLineDash([16*u,11*u]);g.strokeStyle='rgba(0,0,0,.65)';g.lineWidth=10*u;line(px,py,px,by-20*u);g.strokeStyle='#fff';g.lineWidth=5*u;line(px,py,px,by-20*u);g.setLineDash([]);
+  g.beginPath();g.moveTo(px-19*u,by-26*u);g.lineTo(px+19*u,by-26*u);g.lineTo(px,by+5*u);g.closePath();g.fillStyle=col;g.strokeStyle='#0D0E10';g.lineWidth=5*u;g.lineJoin='round';g.stroke();g.fill();
+  g.beginPath();g.arc(px,py,19*u,0,7);g.fillStyle='#0D0E10';g.fill();g.beginPath();g.arc(px,py,15*u,0,7);g.fillStyle='#fff';g.fill();g.beginPath();g.arc(px,py,9*u,0,7);g.fillStyle=col;g.fill();
+  if(words){font(32);g.textBaseline='middle';const t='중심',w=g.measureText(t).width+22*u,lx=D>0?px+34*u:px-34*u-w;g.fillStyle='rgba(13,14,16,.85)';g.fillRect(lx,py-24*u,w,48*u);g.fillStyle='#fff';g.textAlign='left';g.fillText(t,lx+11*u,py+1*u)}
+}
 async function grabCentre(){
-  if(ctrPic)URL.revokeObjectURL(ctrPic.u);ctrPic=null;const d=data,L=d.num?.look?.center,c=(d.coach||[]).find(x=>x.id==='center'),p=L&&d.fr[L.i]?.p;if(!c||!p)return;
-  const VW=v.videoWidth,VH=v.videoHeight,G=L.floor,D=L.dir,[X,Y]=bodyCentre(p,VW,VH),h=G-Y;if(!(h>0))return;
-  const cot=a=>1/Math.tan(a*Math.PI/180),x=q=>X+D*h*(q-cot(L.v)),q0=Math.min(0,cot(L.v)-.25),q1=Math.max(1.95,cot(L.v)+.3),za=cot(CTR[4]),zb=cot(CTR[1]);
+  if(ctrPic)URL.revokeObjectURL(ctrPic.u);ctrPic=null;const d=data,L=d.num?.look?.center,c=(d.coach||[]).find(x=>x.id==='center'),p=L&&d.fr[L.i]?.p,q=c&&p&&ctrGeo(d,L,p);if(!q)return;
+  const VW=v.videoWidth,VH=v.videoHeight,{B,G}=q;
   // the picture: the whole body and the stretch of floor, at most square and at least 4:3
-  const xs=[...p.map(o=>o.x*VW),x(q0),x(q1)],ys=p.map(o=>o.y*VH),B=d.sc.bodyPx,bar=.085*B,m=.07*B;
+  const xs=[...p.map(o=>o.x*VW),q.l,q.r],ys=p.map(o=>o.y*VH),bar=.085*B,m=.07*B;
   const C=CROP||{x:0,y:0,w:VW,h:VH};
   let x0=Math.min(...xs)-m,x1=Math.max(...xs)+m,y0=Math.min(...ys)-1.6*m,y1=G+.04*B+bar+m;y1=Math.max(Math.min(y1,C.y+C.h),y1-.8*m);
   {const w=x1-x0,H=y1-y0;if(H>w){x0-=(H-w)/2;x1+=(H-w)/2}else if(H<w*.75)y0=y1-w*.75}
@@ -3726,17 +3807,7 @@ async function grabCentre(){
   g.fillStyle='#16171B';g.fillRect(0,0,cv.width,cv.height);g.translate(-x0*k,-y0*k);
   {g.save();g.beginPath();g.rect(C.x*k,C.y*k,C.w*k,C.h*k);g.clip();g.drawImage(v,0,0,VW*k,VH*k);g.restore()}
   drawPose(p,null,g,VW*k,VH*k,{x:x0*k,y:y0*k,w:cv.width,h:cv.height});g.setTransform(1,0,0,1,0,0);
-  const PX=a=>(a-x0)*k,PY=a=>(a-y0)*k,u=cv.width/900,col={good:'#3DDC84',ok:'#3DDC84',mid:'#FFB020',bad:'#FF6B85'}[c.lv];
-  const font=s=>{g.font=`800 ${s*u}px "Pretendard Variable",Pretendard,sans-serif`},line=(a,b,c1,d1)=>{g.beginPath();g.moveTo(a,b);g.lineTo(c1,d1);g.stroke()};
-  // the stretch of floor: behind, right, ahead
-  const by=PY(G+.04*B),bh=bar*k,seg=(a,b,f,t,ink)=>{const l=Math.min(PX(x(a)),PX(x(b))),w=Math.abs(PX(x(b))-PX(x(a)));g.fillStyle=f;g.fillRect(l,by,w,bh);font(30);g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';if(g.measureText(t).width<w-6*u)g.fillText(t,l+w/2,by+bh/2+1*u)};
-  g.fillStyle='rgba(13,14,16,.8)';g.fillRect(Math.min(PX(x(q0)),PX(x(q1)))-4*u,by-4*u,Math.abs(PX(x(q1))-PX(x(q0)))+8*u,bh+8*u);
-  seg(q0,za,'#4A4E59','뒤','#F4F5F7');seg(za,zb,'#3DDC84','딱 좋음','#0D0E10');seg(zb,q1,'#4A4E59','앞','#F4F5F7');
-  // straight down from the centre
-  const px=PX(X),py=PY(Y);g.lineCap='butt';g.setLineDash([16*u,11*u]);g.strokeStyle='rgba(0,0,0,.65)';g.lineWidth=10*u;line(px,py,px,by-20*u);g.strokeStyle='#fff';g.lineWidth=5*u;line(px,py,px,by-20*u);g.setLineDash([]);
-  g.beginPath();g.moveTo(px-19*u,by-26*u);g.lineTo(px+19*u,by-26*u);g.lineTo(px,by+5*u);g.closePath();g.fillStyle=col;g.strokeStyle='#0D0E10';g.lineWidth=5*u;g.lineJoin='round';g.stroke();g.fill();
-  g.beginPath();g.arc(px,py,19*u,0,7);g.fillStyle='#0D0E10';g.fill();g.beginPath();g.arc(px,py,15*u,0,7);g.fillStyle='#fff';g.fill();g.beginPath();g.arc(px,py,9*u,0,7);g.fillStyle=col;g.fill();
-  {font(32);g.textBaseline='middle';const t='중심',w=g.measureText(t).width+22*u,lx=D>0?px+34*u:px-34*u-w;g.fillStyle='rgba(13,14,16,.85)';g.fillRect(lx,py-24*u,w,48*u);g.fillStyle='#fff';g.textAlign='left';g.fillText(t,lx+11*u,py+1*u)}
+  ctrDraw(g,q,a=>(a-x0)*k,a=>(a-y0)*k,k,cv.width/900,c.lv);
   const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.86));if(b&&data===d)ctrPic={u:URL.createObjectURL(b),w:cv.width,h:cv.height};
 }
 // the main number counts up from zero (skipped when motion is reduced)
@@ -3773,7 +3844,7 @@ function showResults(again){
 // Where to send (config.js clipUrl): the owner's Apps Script web app, which keeps what visitors choose to
 // send in a private Google Drive folder and deletes it after a year (tools/apps-script/Code.gs).
 const CFG=window.PEC_CFG||{},CLIP_URL=CFG.clipUrl||'';
-const FB_VER='2026-12-26.7';
+const FB_VER='2026-12-27.1';
 let fbFix={},fbAsked={},anaId=null,clipSent=null,sendKey=null;
 const fbReady=()=>!!CLIP_URL;
 function fbOn(){return fbReady()||location.hash==='#debug'}
@@ -4565,8 +4636,9 @@ const ST_W={good:'좋아요',ok:'무난해요',mid:'부족해요',bad:'꼭 고�
 const CTR=[34,38,41,47,50,55];
 function coachJudge(d){
   const n=d.num||{},ok=Number.isFinite,out=[],I=n.i||{},O=Infinity;
-  const add=(id,st,why,i,far=0,say)=>out.push({id,st,why,i,far:Math.max(0,Math.min(1,far)),say});
-  const band=(id,x,i,[a0,g0,b0,b1,g1,a1],below,above)=>{if(ok(x))add(id,x<a0||x>a1?'bad':x<g0||x>g1?'mid':'good',x<b0?below:x>b1?above:null,i,x<b0?(b0-x)/(b0-g0):x>b1?(x-b1)/(g1-b1):0)};
+  // v: what was read, to: the nearest edge of the best stretch. The picture of the remark shows the way from one to the other
+  const add=(id,st,why,i,far=0,say,m)=>out.push({id,st,why,i,far:Math.max(0,Math.min(1,far)),say,...m});
+  const band=(id,x,i,[a0,g0,b0,b1,g1,a1],below,above)=>{if(ok(x))add(id,x<a0||x>a1?'bad':x<g0||x>g1?'mid':'good',x<b0?below:x>b1?above:null,i,x<b0?(b0-x)/(b0-g0):x>b1?(x-b1)/(g1-b1):0,undefined,{v:x,to:x<b0?b0:x>b1?b1:x})};
   if(d.ev==='lj'){
     const L=n.look||{},g=(id,...a)=>{if(L[id])band(id,L[id].v,L[id].i,...a)};
     // The body's centre as the feet leave. Ten good jumps of 2.3 to 3 m read 41 to 47 degrees, and 41 to 48
@@ -4605,18 +4677,19 @@ function coachJudge(d){
     g('push',[142,150,165,O,O,O],'bent');
     // Degrees below level: 3 to 41 in nine good jumps. The one of 302 cm reads 27 to 41 in fourteen analyses, so
     // the limit lies beyond that; legs that hang straight down read 90
-    if(L.legs){const {v,late,i}=L.legs;add('legs',v>60||late>.95?'bad':v>45||late>.87?'mid':'good','behind',i,Math.max((v-35)/10,(late-.8)/.07))}
+    if(L.legs){const {v,late,i}=L.legs;add('legs',v>60||late>.95?'bad':v>45||late>.87?'mid':'good','behind',i,Math.max((v-35)/10,(late-.8)/.07),undefined,{v,to:Math.min(v,35),late})}
     // The arms as the feet come down, from straight down: -10 to 32 degrees in seven good jumps, the hands within
     // 12 cm of the toes, and 55 in a jump of 249 cm whose arms stay in front (2026-12-26). The swing has to end in
     // front of the feet (blog.naver.com/dreamsa00/221265654550, read on 2026-12-26). How far they came down does
     // not tell: arms swung only half way up have less to come down. The moment they do counts only for arms that
     // rose above level in the air (110 to 133 degrees where they were raised, 70 at most where they were not).
     if(L.together){const {v,drop,low,la,i}=L.together,f=(low-25)/20;
-      if(low>45)add('together',low>65?'bad':'mid','armsUp',la);
+      if(low>45)add('together',low>65?'bad':'mid','armsUp',la,0,undefined,{v:low,to:25});
       else if(low+drop>90){band('together',v,i,[-.14,-.07,-.04,.03,.06,.12],'armsFirst','armsLate');
-        const q=out[out.length-1];if(q.st==='good'&&f>q.far)Object.assign(q,{why:'armsUp',far:f,i:la})}}
-    // open: the hips do not fold. high: the chest is down on the thighs, but the trunk is still too high
-    if(L.fold){const {v,lean,i}=L.fold;add('fold',v>40||lean<72?'bad':v>20||lean<90?'mid':'good',v>20?'open':'high',i,Math.max((v-12)/8,(96-lean)/6))}
+        const q=out[out.length-1];q.half=low+drop/2;if(q.st==='good'&&f>q.far)Object.assign(q,{why:'armsUp',far:Math.min(1,f),i:la,v:low,to:Math.min(low,25)})}}
+    // open: the hips do not fold. high: chest and thighs are close, but the trunk is still too high. Where only the
+    // height makes it a bad one, that is what is said (a jump sat down into, folded to 20 degrees with the trunk far up)
+    if(L.fold){const {v,lean,i}=L.fold,open=v>40||v>20&&lean>=72;add('fold',v>40||lean<72?'bad':v>20||lean<90?'mid':'good',open?'open':'high',i,Math.max((v-12)/8,(96-lean)/6),undefined,open?{v,to:12}:{v:lean,to:Math.max(lean,96)})}
     // from the body's weight to the heels, in body heights. Active young men who jumped 2.1 to 2.3 m landed
     // with .09 to .14 of theirs (Wakai & Linthorne 2005, table 2)
     if(!skew)g('reach',[.1,.145,.175,O,O,O],'under');
@@ -4637,7 +4710,7 @@ function coachJudge(d){
     // from the side the picture shows best how straight the legs and hips are; at an angle the 3D
     // skeleton has to do, and it reads straight joints as slightly bent
     if(near){const K=side?Math.max(at(s.knee2d,Math.max),n.kRel):n.kRel,H=side?Math.max(at(s.hip2d,Math.max),n.hRel):n.hRel,[k0,h0]=side?[160,160]:[145,150];
-      if(ok(K)&&ok(H)){const k=Math.max(k0-K,h0-H);add('body',k<=0?'good':k<=12?'mid':'bad','bent',I.rel,1+k/8)}}
+      if(ok(K)&&ok(H)){const k=Math.max(k0-K,h0-H);add('body',k<=0?'good':k<=12?'mid':'bad','bent',I.rel,1+k/8,undefined,{hipIt:h0-H>k0-K})}}
     // Read off the ball's own path the angle is good to a few degrees. Off the hands it swings by a
     // dozen from one frame to the next, so only one that is well off counts.
     if(n.view!=='front')band('angle',n.relAng,I.rel,n.byBall?[23,29,32,43,46,53]:[10,22,22,56,56,70],'low','high');
@@ -4669,8 +4742,6 @@ function coachSum(d){
   else out.push(`${pass}가지를 다 봤는데 기준을 모두 넘었어요.`,p?`그나마 아쉬운 건 「${p.n}」${(p.n.slice(-1).charCodeAt(0)-0xac00)%28?'이에요':'예요'}. 여기를 채우면 조금 더 나가요.`:'지금 동작을 그대로 몸에 익혀요.');
   return {head,say:out.filter(Boolean).join(' '),n};
 }
-function seekTo(i){if(!data||!(i>=0))return;v.pause();v.currentTime=data.fr[i].t;$('stage').scrollIntoView({block:'center',behavior:'smooth'})}
-const seeBtn=i=>i>=0&&data.fr[i]?`<button type="button" class="btn2" data-see="${i}">그 장면 보기</button>`:'';
 const TOP_W={bad:'가장 먼저 고칠 점',mid:'가장 먼저 채울 점',good:'그나마 아쉬운 것'};
 const chip=(lv,t='')=>`<span class="cs ${lv}">${t}${ST_W[lv]}</span>`;
 const meList=(d,x)=>{const m=meFor(d,x);return m.length?`<ul class="me">${m.map(([w,t])=>`<li><b>${w}</b>${esc(t)}</li>`).join('')}</ul>`:''};
@@ -4684,11 +4755,11 @@ function drawCoach(){
   $('pgPill').textContent='분석 완료';$('pgPill').classList.add('ok');
   drawFrank(d);
   const tf=$('topFix'),f=fix[0]||(seenOk(d)?coachPolish(c):null);tf.classList.toggle('hidden',!f);
-  tf.innerHTML=f?`<div class="lab">${TOP_W[f.st]}: ${esc(f.n)}</div><p class="cw">${esc(f.how)}</p>${meList(d,f)}${seeBtn(f.i)}${fix[1]?`<p class="cn">한 번에 하나만 고쳐요. 이게 되면 다음은 「${esc(fix[1].n)}」 차례예요.</p>`:''}`:'';
+  tf.innerHTML=f?`<div class="lab">${TOP_W[f.st]}: ${esc(f.n)}</div>${seeBtn(f,1)}<p class="cw">${esc(f.how)}</p>${meList(d,f)}${fix[1]?`<p class="cn">한 번에 하나만 고쳐요. 이게 되면 다음은 「${esc(fix[1].n)}」 차례예요.</p>`:''}`:'';
   drawFit(d,fix);
   drawCentre(d,f);
   $('steps').innerHTML=PHASES[d.ev].map(p=>[p,c.filter(x=>x.ph===p)]).filter(q=>q[1].length).map(([p,xs],k)=>`<div class="stp"><h3><i>${k+1}</i>${esc(p)}</h3>${coachFix(xs).map(x=>
-    `<div class="cq ${x.st}"><div class="h"><b>${esc(x.n)}</b>${chip(x.lv)}</div><p class="s">${esc(x.say)}</p>${x.id==='center'&&ctrPic?'<button type="button" class="btn2" data-ctr>그림과 고치는 법 보기</button>':howOf(d,x)+seeBtn(x.i)}</div>`).join('')}${xs.some(x=>x.st==='good')?`<ul class="okl">${xs.filter(x=>x.st==='good').map(x=>`<li${x.lv==='ok'?' class="ok"':''}><b>${esc(x.n)}</b>${esc(x.say)}${x.lv==='ok'?`<span>${esc(x.how)}</span>`:''}</li>`).join('')}</ul>`:''}</div>`).join('');
+    `<div class="cq ${x.st}"><div class="h"><b>${esc(x.n)}</b>${chip(x.lv)}</div><p class="s">${esc(x.say)}</p>${seeBtn(x,1)}${x.id==='center'&&ctrPic?'<button type="button" class="btn2" data-ctr>그림과 고치는 법 보기</button>':howOf(d,x)}</div>`).join('')}${xs.some(x=>x.st==='good')?`<ul class="okl">${xs.filter(x=>x.st==='good').map(x=>`<li${x.lv==='ok'?' class="ok"':''}><b>${esc(x.n)}</b>${esc(x.say)}${x.lv==='ok'?`<span>${esc(x.how)}</span>${seeBtn(x)}`:''}</li>`).join('')}</ul>`:''}</div>`).join('');
   $('stepN').textContent=coachMissed(d);for(const k of ['stepN','stepHow'])$(k).classList.toggle('hidden',!$('stepN').textContent);
 }
 // 뛰기 직전 중심: its own card with the picture, whatever the verdict; where the centre could not be measured it says
@@ -4697,7 +4768,7 @@ function drawCentre(d,top){
   const lj=d.ev==='lj'&&d.coach?.length>0,x=lj&&d.coach.find(c=>c.id==='center'),on=lj&&!!(!x||ctrPic);$('secCtr').classList.toggle('hidden',!on);if(!on){$('ctr').innerHTML='';return}
   if(!x){$('ctr').innerHTML=`<p class="no">이번 영상에서는 발이 떨어지기 직전의 중심을 정확히 볼 수 없었어요. ${refilm(d)} <button type="button" class="lnk" data-how>촬영 방법 보기</button></p>`;return}
   $('ctr').innerHTML=`<figure><img src="${ctrPic.u}" width="${ctrPic.w}" height="${ctrPic.h}" alt="발이 바닥에서 떨어지기 직전 장면. 몸의 중심에서 바닥으로 내린 선이 ${x.st!=='good'?x.why==='fwd'?'딱 좋은 자리보다 앞에':'딱 좋은 자리보다 뒤에':'딱 좋은 자리에'} 있어요."><figcaption>동그라미가 몸의 중심(무게 한가운데)이에요. 점선이 초록 칸 안으로 내려오면 딱 좋아요.</figcaption></figure>
-<div class="cq ${x.st}"><div class="h"><b>내 중심</b>${chip(x.lv)}</div><p class="s">${esc(x.say)}</p>${x.st==='good'&&x.lv!=='ok'?'':x===top?`<p class="x">어떻게 하는지는 「${TOP_W[x.st]}」에 있어요.</p>`:howOf(d,x)}${seeBtn(x.i)}</div>`;
+<div class="cq ${x.st}"><div class="h"><b>내 중심</b>${chip(x.lv)}</div><p class="s">${esc(x.say)}</p>${x.st==='good'&&x.lv!=='ok'?'':x===top?`<p class="x">어떻게 하는지는 「${TOP_W[x.st]}」에 있어요.</p>`:howOf(d,x)}${seeBtn(x)}</div>`;
 }
 // 냉정하게 보면: where the record stands on the official table, and whether posture or strength is missing
 function drawFrank(d){
@@ -4742,9 +4813,335 @@ function coachMissed(d){
   if(rest.length)out.push(`잘 안 보여서 말하지 않은 것: ${rest.map(k=>S[k].n).join(', ')}. ${refilm(d)}`);
   return out.join(' ');
 }
-$('top').addEventListener('click',e=>{const b=e.target.closest('[data-see]');if(b)seekTo(+b.dataset.see);if(e.target.closest('[data-ctr]'))$('secCtr').scrollIntoView({block:'start',behavior:'smooth'})});
+$('top').addEventListener('click',e=>{const b=e.target.closest('[data-see]');if(b)seeOpen(b);if(e.target.closest('[data-ctr]'))$('secCtr').scrollIntoView({block:'start',behavior:'smooth'})});
 $('fit').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){$(b.dataset.go).focus();$(b.dataset.go).scrollIntoView({block:'center',behavior:'smooth'})}});
 $('secNum').addEventListener('toggle',()=>{if($('secNum').open&&data)drawChart()});
+
+/* ---------- 내 영상에서 보기: a remark, shown in the athlete's own clip ---------- */
+// Next to every remark with something to do stands a picture of the very moment. Pressing it plays the movement up to
+// there, slowly and close up, and stops: what the coach means in the colour of the verdict, where it should be as a
+// dashed green line. Both are measured from the athlete's own joints and from what the coach judged by (v: what was
+// read, to: the nearest edge of the best stretch, see coachJudge), so the picture never says anything else than the
+// words do. It is drawn on this page only: nothing of it is kept or sent.
+const WHEN={lj:{depth:'가장 낮게 앉았을 때',chest:'앉으면서 상체를 가장 숙였을 때',pause:'앉은 자리에서 멈췄을 때',back:'팔을 뒤로 가장 뺐을 때',front:'발이 떨어질 때',power:'팔을 쳐올릴 때',beat:'다리로 밀 때',
+  center:'발이 떨어지기 직전',angle:'발이 떨어진 직후',push:'발이 떨어질 때',legs:'착지하기 바로 전',together:'공중에서 몸을 접을 때','together.armsUp':'착지할 때',fold:'착지할 때',reach:'발이 닿을 때',hand:'착지하고 나서'},
+ mb:{legs:'가장 낮게 앉았을 때',over:'공을 머리 뒤로 넘겼을 때',order:'팔을 뿌릴 때',body:'공을 놓을 때',angle:'공을 놓을 때',arm:'공을 놓을 때',head:'공을 놓을 때',feet:'공을 놓을 때','feet.lift':'공을 놓기 전','feet.after':'공을 놓고 나서'}};
+// [what is there now, where it should be], written next to the lines. The first is never to be read as something to do
+const SEEN={lj:{'depth.shallow':['지금 엉덩이','여기까지 앉아요'],'depth.deep':['지금 엉덩이','여기까지만 앉아요'],'chest.up':['지금 상체','여기까지 숙여요'],'pause.stop':['여기서 멈췄어요','바로 튀어 올라와요'],
+  'back.small':['지금 팔','여기까지 빼요'],'front.low':['지금 팔','여기까지 올려요'],'power.weak':['지금 팔','세게 치면 여기까지'],'beat.early':['팔이 벌써 여기','이때는 여기'],'beat.late':['팔이 아직 여기','이때는 여기'],
+  'center.fwd':['중심'],'center.behind':['중심'],'angle.high':['지금 방향','딱 좋은 방향'],'angle.low':['지금 방향','딱 좋은 방향'],'push.bent':['덜 펴졌어요','한 줄로 쭉'],
+  'legs.behind':['지금 무릎','여기까지 당겨요'],'legs.late':['발이 아직 뒤에','이때는 몸 앞으로'],'together.armsUp':['지금 팔','여기까지 내려요'],'together.armsFirst':['팔이 벌써 여기','이때는 여기'],'together.armsLate':['팔이 아직 여기','이때는 여기'],
+  'fold.open':['지금 상체','여기까지 접어요'],'fold.high':['지금 상체','여기까지 내려요'],'reach.under':['지금 발','여기까지 뻗어요'],'hand.touch':['여기가 닿았어요','발은 여기']},
+ mb:{'legs.still':['지금 엉덩이','여기까지 앉아요'],'over.straight':['지금 손','공은 여기까지'],'order.arms':['팔이 먼저 나갔어요','다리가 먼저예요'],'body.bent':['덜 펴졌어요','한 줄로 쭉'],'angle.low':['지금 방향','딱 좋은 방향'],'angle.high':['지금 방향','딱 좋은 방향'],
+  'arm.bent':['지금 팔','쭉 뻗어요'],'head.down':['지금 고개','턱을 들어요'],'feet.lift':['앞꿈치가 떴어요','바닥에 붙여요'],'feet.slide':['발이 밀렸어요','처음 자리'],'feet.after':['발이 떨어졌어요','처음 자리']}};
+// The lines for one remark, in video pixels: {i: the frame it stops at, a: where the replay begins, rate, items, words,
+// part(p): what the eye should follow on the way}. null where the picture has nothing to show.
+function seeMarks(d,x){
+  const {s,fr}=d,S=s.S,t=s.t,n=fr.length,B=d.sc.bodyPx,N=d.num||{},mb=d.ev==='mb',L=N.look?.[x.id]||{},I=N.i||{},D=N.dir||1,R=180/Math.PI,ok=Number.isFinite;
+  const good=k=>k>=0&&k<n&&!!fr[k].p&&!fr[k].bad,J=(p,j)=>[p[j].x*s.W,p[j].y*s.H],P=(k,q)=>J(fr[k].p,typeof q==='number'?q:S[q]),half=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],len=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  // a direction on the picture: 0 straight down, 90 the way of the jump or throw, 180 straight up, below 0 behind
+  const dn=(a,b)=>Math.atan2((b[0]-a[0])*D,b[1]-a[1])*R,go=(a,r,g)=>[a[0]+D*r*Math.sin(g/R),a[1]+r*Math.cos(g/R)],turn=(p,c,g)=>go(c,len(p,c),dn(c,p)+g),wrap=a=>a<=-120?a+360:a>240?a-360:a,bend=(a,b,c)=>ang({x:a[0],y:a[1]},{x:b[0],y:b[1]},{x:c[0],y:c[1]});
+  // The coach's readings are cleaned of single odd frames, the picture is one frame: near the moment, the one whose own
+  // joints read closest to what was judged
+  const pick=(k0,f,v,lo=.07,hi=lo)=>{let b=-1,e=1e9;for(let k=0;k<n;k++){const q=t[k]-t[k0];if(q<-lo-1e-6||q>hi+1e-6||!good(k))continue;const w=Math.abs(f(k)-v)+Math.abs(q)*60;if(w<e){e=w;b=k}}return b};
+  const seenNear=k0=>pick(k0,()=>0,0,.12);
+  const it=[],words=[],W=SEEN[d.ev][`${x.id}.${x.why}`]||[],me=(...p)=>it.push({k:'me',p}),goal=(...p)=>it.push({k:'go',p}),by=(...p)=>it.push({k:'by',p}),arc=(c,a,b)=>it.push({k:'arc',c,a,b}),arrow=(a,b,q='go')=>it.push({k:'arr',a,b,q}),dot=(p,q='me')=>it.push({k:'dot',p,q}),
+    ring=(p,r,q='me')=>it.push({k:'ring',p,r,q}),tell=(i,at,to,text)=>(text||W[i])&&words.push({t:text||W[i],at,to,q:i?'go':'me'});
+  const armOf=k=>[P(k,'sh'),P(k,'el'),P(k,'wr')],armRel=k=>wrap(dn(P(k,'sh'),P(k,'wr'))-dn(P(k,'sh'),P(k,'hip'))),armAbs=k=>wrap(dn(P(k,'sh'),P(k,'wr'))),
+    // as long as the arm is when it is straight (it looks shorter pointing at the camera)
+    armLen=k=>{const [a,b,c]=armOf(k);return Math.max(.28*B,Math.min(.36*B,len(a,b)+len(b,c)))},trunk=k=>dn(P(k,'hip'),P(k,'sh')),upTo=(k,g)=>{const c=P(k,'hip');return turn(P(k,'sh'),c,g)};
+  // the arm at frame k and where it should be: g degrees further on (+ forward and up)
+  const arms=(k,g)=>{const [a,b,c]=armOf(k),e=go(a,armLen(k),dn(a,c)+g);goal(a,e);me(a,b,c);arc(a,c,e);tell(0,c,[c[0]-a[0],c[1]-a[1]]);tell(1,e,[e[0]-a[0],e[1]-a[1]]);return k};
+  // legs and trunk in one line, from the ankle up; the joint that lags behind is ringed
+  const line=(k,hipIt)=>{const a=P(k,'an'),q=P(k,'kn'),h=P(k,'hip'),c=P(k,'sh'),r=len(a,q)+len(q,h),h2=go(a,Math.min(r,len(a,h)*1.12),dn(a,h)),open=bend(c,h,q),up=dn(h,c),g=hipIt?dn(a,h)-up:0;
+    goal(a,h2,go(h2,len(h,c),up+Math.max(-1,Math.min(1,g/60))*Math.min(60,Math.abs(g))*(hipIt?1:0)));me(c,h,q,a);const j=hipIt?h:q;ring(j,.075*B);tell(0,j,[D,0],hipIt?'엉덩이가 덜 펴졌어요':'무릎이 덜 펴졌어요');tell(1,h2,[-D,-.4]);return k};
+  // a level line at the height the hips should have. Thigh and shin are about as long as each other, so the way from
+  // the ankle to the hip shortens with the sine of half the knee's angle, from wherever it is filmed
+  const seat=(k,v,to)=>{const h=mb?half(P(k,23),P(k,24)):P(k,'hip'),a=mb?half(P(k,27),P(k,28)):P(k,'an'),y=a[1]+(h[1]-a[1])*Math.sin(to/2/R)/Math.sin(v/2/R),side=N.view!=='front',C=clipBox(),l=[Math.max(C.x+.02*B,Math.min(C.x+C.w-.02*B,h[0]-(side?D*.38*B:.32*B))),y],r=[h[0]+(side?D*.16*B:.32*B),y];
+    goal(l,r);me(h,P(k,'kn'),P(k,'an'));arrow(h,[h[0],y]);dot(h);tell(0,h,[-D,y>h[1]?-1:1]);tell(1,l,[-D,y>h[1]?1:-1]);return k};
+  let i=-1,lead=.7,rate=.3,part=['sh','el','wr'],stop=null,when=WHEN[d.ev][`${x.id}.${x.why}`]||WHEN[d.ev][x.id],T=N.tLa-N.tTo;
+  const F={lj:{
+    depth(){part=['hip','kn','an'];return seat(pick(x.i,k=>bend(P(k,'hip'),P(k,'kn'),P(k,'an')),x.v),x.v,x.to)},
+    // no further down than the good jumps go: their trunk is about level at the lowest
+    chest(){part=['hip','sh'];const k=pick(x.i,k=>bend(P(k,'sh'),P(k,'hip'),P(k,'kn')),x.v),h=P(k,'hip'),c=P(k,'sh'),e=upTo(k,-Math.max(6,Math.min(x.v-x.to,trunk(k)-86)));goal(h,e);me(h,c);arc(h,c,e);tell(0,c,[-D*.3,-1]);tell(1,e,[D,.2]);return k},
+    // it stands still from a to b: the replay goes on to the end of that, so that the stop is seen as a stop
+    pause(){part=['hip','kn','an'];rate=.5;lead=.9;const [a,z]=L.a>0?[L.a,L.b]:[x.i,x.i],b=seenNear(z);stop=[(t[Math.max(0,a-1)]+t[a])/2,(t[z]+t[Math.min(n-1,z+1)])/2];const h=P(b,'hip');ring(h,.085*B);dot(h);arrow(go(h,.12*B,142),go(h,.42*B,142));tell(0,h,[-D,.2]);tell(1,go(h,.42*B,142),[D,-1]);return b},
+    back(){return arms(pick(x.i,armRel,x.v),x.to-x.v)},
+    front(){lead=.5;return arms(pick(x.i,armRel,x.v,.08),x.to-x.v)},
+    // how far the arm comes in the time of its fastest stretch, and how far a strong swing would have come
+    power(){lead=.4;rate=.22;const k=seenNear(L.end??x.i),a=seenNear(x.i-Math.max(1,(L.end??x.i)-x.i)),q=t[k]-t[a],[c,,w]=armOf(k),w0=armRel(a)+dn(c,P(k,'hip'));it.push({k:'arc',c,a:go(c,armLen(k),w0),b:w,q:'me'});arms(k,Math.min(70,(x.to-x.v)*Math.max(.06,Math.min(.14,q))));return k},
+    // the moment good arms come past the body to the front, half way up: these are still behind then, or already higher
+    beat(){lead=.45;rate=.22;const k=seenNear(nearI(t,N.tTo+x.to));by(P(k,'hip'),P(k,'kn'),P(k,'an'));return arms(k,L.half-armRel(k))},
+    center(){lead=.5;part=p=>[bodyCentre(p,s.W,s.H)];const k=L.i,c=good(k)&&ctrGeo(d,L,fr[k].p);if(!c)return -1;it.push({k:'ctr',c});return k},
+    // both drawn from where the body's weight is as the feet leave. raw: the angle on the picture, before a sloping floor is taken out
+    angle(){lead=.45;part=p=>[bodyCentre(p,s.W,s.H)];const k=seenNear(x.i),k0=seenNear(L.to??I.to),c=bodyCentre(fr[k0].p,s.W,s.H),o=90+(ok(L.raw)?L.raw-x.v:0),r=.78*B,e=go(c,r,o+x.v),[lo,hi]=x.why==='high'?[x.to-7,x.to]:[x.to,x.to+7],m=go(c,r,o+(lo+hi)/2);
+      it.push({k:'fan',c,r,a:go(c,r,o+lo),b:go(c,r,o+hi)});arrow(c,e,'me');dot(c);tell(0,e,[D,x.why==='high'?-1:1]);tell(1,m,[D,x.why==='high'?1:-1]);return k},
+    push(){lead=.45;part=['hip','kn','an'];const kn=k=>bend(P(k,'hip'),P(k,'kn'),P(k,'an')),hp=k=>bend(P(k,'sh'),P(k,'hip'),P(k,'kn')),w=[];for(let k=0;k<n;k++)if(good(k)&&Math.abs(t[k]-N.tTo)<=.1)w.push(k);if(!w.length)return -1;
+      const mk=Math.max(...w.map(kn)),mh=Math.max(...w.map(hp)),f=mh<mk?hp:kn;return line(w.reduce((b,k)=>f(k)>f(b)?k:b),mh<mk)},
+    legs(){part=['hip','kn','an'];
+      // the thighs are up, but the feet stay behind the body for long: at four fifths of the flight good jumpers have them in front
+      if((x.v-35)/10<((x.late??0)-.8)/.07){const k=seenNear(nearI(t,N.tTo+.8*T));if(k<0)return -1;const c=bodyCentre(fr[k].p,s.W,s.H),h=P(k,'he'),e=[c[0],h[1]+.02*B],W2=SEEN.lj['legs.late'];
+        goal([c[0],c[1]],e);me(P(k,'kn'),P(k,'an'),h);dot(h);arrow(h,[c[0]+D*.1*B,h[1]]);tell(0,h,[-D,.4],W2[0]);tell(1,e,[D,.8],W2[1]);when='공중에서 다리를 당길 때';return k}
+      const k=seenNear(nearI(t,N.tLa-.05)),h=P(k,'hip'),q=P(k,'kn'),a=P(k,'an'),q2=turn(q,h,Math.max(6,x.v-x.to));goal(h,q2,[a[0]+q2[0]-q[0],a[1]+q2[1]-q[1]]);me(h,q,a);arc(h,q,q2);tell(0,q,[.2*D,1]);tell(1,q2,[D,-1]);return k},
+    together(){lead=.6;if(x.why==='armsUp'){const k=pick(x.i,armAbs,x.v,.1,.05);return arms(k,x.to-x.v)}
+      const k=seenNear(x.i),g=armAbs(k),e=x.why==='armsFirst'?Math.max(x.half,g+8):Math.min(x.half,g-8);by(P(k,'sh'),P(k,'hip'),P(k,'kn'));return arms(k,e-g)},
+    fold(){part=['hip','sh'];const k=x.why==='open'?pick(x.i,k=>bend(P(k,'sh'),P(k,'hip'),P(k,'kn')),x.v,.09):pick(x.i,k=>180-trunk(k),x.v,.09),h=P(k,'hip'),c=P(k,'sh'),e=upTo(k,-Math.max(5,Math.min(Math.abs(x.v-x.to),trunk(k)-70)));by(h,P(k,'kn'));goal(h,e);me(h,c);arc(h,c,e);tell(0,c,[-D*.4,-1]);tell(1,e,[D,.3]);return k},
+    reach(){part=['kn','an','he'];const k=seenNear(x.i),c=bodyCentre(fr[k].p,s.W,s.H),h=P(k,'he'),e=[h[0]+D*Math.max(.02,x.to-x.v)*B,h[1]],y=h[1]+.035*B;by(c,[c[0],y]);goal(P(k,'hip'),e);me(P(k,'hip'),P(k,'kn'),P(k,'an'),h);arrow([h[0],y],[e[0],y]);dot(h);tell(0,h,[-D,1]);tell(1,e,[D,.6]);return k},
+    hand(){lead=.8;const k=seenNear(x.i);if(k<0)return -1;const g=Math.max(P(k,29)[1],P(k,30)[1],P(k,15)[1],P(k,16)[1]),c=[[15,'손'],[16,'손'],[0,'엉덩이']].map(([j,w])=>({p:j?P(k,j):half(P(k,23),P(k,24)),w})).filter(q=>q.p[1]>g-.16*B).sort((a,b)=>(a.p[0]-b.p[0])*D)[0];if(!c)return -1;
+      part=c.w==='손'?['sh','el','wr']:['hip'];const y=g+.05*B,f=[N.landX,y];goal([f[0],y-.13*B],[f[0],y+.02*B]);it.push({k:'me',p:[f,[c.p[0],y]]});ring(c.p,.07*B);tell(0,c.p,[-D,-1],c.w==='손'?'손이 닿았어요':'엉덩이가 닿았어요');tell(1,[f[0],y-.13*B],[D,-.6]);tell(0,[(f[0]+c.p[0])/2,y],[0,1],'이만큼 깎여요');return k},
+  },mb:{
+    legs(){part=['hip','kn','an'];return seat(seenNear(x.i),x.v,x.to)},
+    over(){part=['sh','el','wr'];const k=seenNear(x.i),e=half(P(k,7),P(k,8)),c=half(P(k,11),P(k,12)),b=half(e,c),r=.068*B,to=N.view==='front'?b:[b[0]-D*.1*B,b[1]],w=half(P(k,15),P(k,16)),q=half(half(P(k,19),P(k,20)),w);
+      it.push({k:'ring',p:to,r,q:'go'});me(...armOf(k));arrow(q,to);tell(0,q,[0,-1]);tell(1,to,[-D,.3]);return k},
+    order(){lead=.5;rate=.25;const k=seenNear(Math.min(x.i,I.rel)),[a,b,c]=armOf(k);by(P(k,'hip'),P(k,'kn'),P(k,'an'));me(a,b,c);[['1','kn'],['2','hip'],['3','el']].forEach(([w,q])=>it.push({k:'num',p:P(k,q),w}));tell(0,c,[D,-1]);tell(1,P(k,'kn'),[D,.4]);return k},
+    body(){lead=.5;part=['hip','kn','an'];return line(seenNear(x.i),x.hipIt)},
+    // seen at an angle, the way forward looks shorter than it is
+    angle(){lead=.5;const k=seenNear(x.i),fx=Math.max(N.fx??1,.45),c=half(half(P(k,15),P(k,16)),half(P(k,19),P(k,20))),o=a=>90+Math.atan2(Math.sin(a/R),Math.cos(a/R)*fx)*R,r=.62*B,e=go(c,r,o(x.v)),[lo,hi]=x.why==='high'?[x.to-9,x.to]:[x.to,x.to+9],m=go(c,r,o((lo+hi)/2));
+      it.push({k:'fan',c,r,a:go(c,r,o(lo)),b:go(c,r,o(hi))});arrow(c,e,'me');dot(c);tell(0,e,[D,x.why==='high'?-1:1]);tell(1,m,[D,x.why==='high'?1:-1]);return k},
+    arm(){lead=.5;rate=.25;const k=seenNear(x.i),[a,b,c]=armOf(k),e=go(a,len(a,b)+len(b,c),dn(a,c));goal(a,e);me(a,b,c);arrow(c,e);tell(0,b,[-D,0]);tell(1,e,[D,-1]);return k},
+    head(){lead=.5;part=p=>[half(J(p,11),J(p,12)),half(J(p,7),J(p,8))];const k=seenNear(x.i),c=half(P(k,11),P(k,12)),e=half(P(k,7),P(k,8)),g=turn(e,c,Math.max(8,x.v-x.to)),r=.068*B;it.push({k:'ring',p:g,r,q:'go'});ring(e,r);goal(c,g);me(c,e);arc(c,e,g);tell(0,e,[D,-.2]);tell(1,g,[-D,-1]);return k},
+    feet(){part=['an','he','to'];const k=seenNear(x.i),q=Math.max(3,Math.floor(n*.15)),l=S.to===31?'L':'R',y=med(s[`to${l}Y`].slice(0,q)),X=med(s[`to${l}`].slice(0,q)),H=med(s[`he${l}`].slice(0,q)),a=P(k,'to'),h=P(k,'he');
+      if(x.why==='lift'){const q=[X,H,a[0]].sort((p,q)=>(p-q)*D);goal([q[0]-D*.1*B,y],[q[2]+D*.1*B,y]);me(h,a);arrow(a,[a[0],y]);dot(a);tell(0,a,[D,-1]);tell(1,[X-D*.1*B,y],[-D,.6]);return k}
+      goal([H,y],[X,y]);it.push({k:'go',p:[[X,y-.09*B],[X,y+.02*B]]});me(h,a);dot(a);if(Math.abs(a[0]-X)>.06*B)arrow([X,y+.045*B],[a[0],y+.045*B],'me');tell(0,a,[D,-1]);tell(1,[X,y],[-D,1]);return k},
+  }}[d.ev][x.id];
+  if(F)try{i=F()}catch(e){console.warn('see',x.id,e);i=-1}
+  // where the lines cannot be worked out, the moment by itself still shows it
+  if(!(i>=0)||seePts({items:it}).flat().some(q=>!ok(q))){it.length=words.length=0;i=x.i>=0?seenNear(x.i):-1;if(i<0)return null}
+  let a=i;while(a>0&&t[i]-t[a-1]<=lead)a--;
+  return {id:x.id,i,a,rate,when,stop,items:it,words,lv:x.lv,part:typeof part==='function'?part:p=>part.map(q=>J(p,S[q]))};
+}
+// ---- the picture of it ----
+const SEE_C={bad:'#FF6B85',mid:'#FFB020',ok:'#F4F5F7',good:'#F4F5F7'},SEE_GO='#3DDC84',SEE_BG='#16171B';
+const clipBox=()=>CROP||{x:0,y:0,w:v.videoWidth,h:v.videoHeight};
+// every point the lines of a remark reach, so that the picture holds them all
+const seePts=m=>m.items.flatMap(o=>o.k==='ctr'?[[o.c.l,o.c.G],[o.c.r,o.c.y1],[o.c.X,o.c.Y]]:o.k==='ring'?[[o.p[0]-o.r,o.p[1]-o.r],[o.p[0]+o.r,o.p[1]+o.r]]:[...(o.p?Array.isArray(o.p[0])?o.p:[o.p]:[]),...['a','b','c'].filter(q=>o[q]).map(q=>o[q])]);
+// the athlete at frame k (the top of the head is not among the joints)
+function seeBody(d,k,only){const p=d.fr[k].p,J=j=>[p[j].x*d.s.W,p[j].y*d.s.H],q=[];for(let j=0;j<33;j++)if(!only||only(j))q.push(J(j));
+  if(!only||only(0)){const e=[(J(7)[0]+J(8)[0])/2,(J(7)[1]+J(8)[1])/2],s=[(J(11)[0]+J(12)[0])/2,(J(11)[1]+J(12)[1])/2];q.push([e[0]+(e[0]-s[0])*.6,e[1]+(e[1]-s[1])*.6])}return q}
+// A stretch of the clip that holds the points with some air around them, ar times as wide as high. It stays inside
+// of the clip as long as nothing is cut off by that.
+function seeFit(q,ar,pad,least=0){
+  const xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),C=clipBox(),h=Math.max(least,(y1-y0)*(1+2*pad),(x1-x0)*(1+2*pad)/ar),w=h*ar;
+  const put=(a,b,s,c,n)=>{const g=Math.min((s-(b-a))/2,s*.05);return Math.max(b+g-s,Math.min(a-g,s>=n?c+(n-s)/2:Math.max(c,Math.min(c+n-s,(a+b-s)/2))))};
+  return {x:put(x0,x1,w,C.x,C.w),y:put(y0,y1,h,C.y,C.h),w,h};
+}
+// As it stops: the whole athlete, for the head and the feet only the half of the body they belong to
+const SEE_NEAR={head:j=>j<25,over:j=>j<25,arm:j=>j<25,feet:j=>j>22};
+const seeStill=(d,m,ar)=>seeFit([...seeBody(d,m.i,SEE_NEAR[m.id]),...seePts(m)],ar,.13,.7*d.sc.bodyPx);
+// While it runs: a camera that goes along with the athlete, always as far away and as high, so that what moves up or
+// down in the picture is the athlete
+function seeCam(d,a,b,ar){
+  const {fr}=d,t=d.s.t,c=[],lo=[],hi=[],wd=[];
+  for(let k=a;k<=b;k++)if(fr[k].p&&!fr[k].bad){const q=seeBody(d,k),x=q.map(p=>p[0]),y=q.map(p=>p[1]),x0=Math.min(...x),x1=Math.max(...x);c.push([t[k],(x0+x1)/2]);wd.push(x1-x0);lo.push(Math.min(...y));hi.push(Math.max(...y))}
+  if(!c.length)return null;const at=(q,f)=>q.sort((x,y)=>x-y)[Math.round((q.length-1)*f)],y0=at(lo,.03),y1=at(hi,.97),w=at(wd,.95),C=clipBox(),h=Math.max((y1-y0)*1.14,w*1.12/ar),W=h*ar,y=h>=C.h?C.y+(C.h-h)/2:Math.max(C.y,Math.min(C.y+C.h-h,(y0+y1-h)/2));
+  const sm=c.map(([u])=>{let s=0,n=0;for(const [q,x] of c){const g=Math.max(0,1-Math.abs(q-u)/.2);s+=g*x;n+=g}return [u,s/n]});
+  return u=>{let j=0;while(j<sm.length-1&&sm[j+1][0]<=u)j++;const [p,q]=[sm[j],sm[Math.min(sm.length-1,j+1)]],f=q[0]>p[0]?Math.max(0,Math.min(1,(u-p[0])/(q[0]-p[0]))):0,x=p[1]+(q[1]-p[1])*f-W/2;return {x:W>=C.w?C.x+(C.w-W)/2:Math.max(C.x,Math.min(C.x+C.w-W,x)),y,w:W,h}};
+}
+// Where the words go: close to what they name, inside the picture, not over a line, a face or another word
+function seeWords(g,d,m,Q,u,W,H,k){
+  const h=27*u,pts=[],put=[],off=o=>o.k==='ring'?Math.max(9*u,o.r*k)+2*u:o.k==='num'?14*u:o.k==='dot'?9*u:0,line=(a,b,w)=>{const n=Math.max(1,Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/(6*u)));for(let i=0;i<=n;i++)pts.push([a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n,w])},poly=(p,w)=>p.forEach((q,i)=>i&&line(Q(p[i-1]),Q(q),w));
+  for(const o of m.items)if(o.k==='me'||o.k==='go')poly(o.p,3);else if(o.k==='by')poly(o.p,1);else if(o.k==='arr')poly([o.a,o.b],3);else if(o.k==='arc')poly([o.a,o.b],1.5);else if(o.k==='fan'){poly([o.c,o.a],2);poly([o.c,o.b],2)}
+    else if(o.k==='ring')for(let i=0;i<12;i++)pts.push([...Q([o.p[0]+o.r*Math.cos(i*.5236),o.p[1]+o.r*Math.sin(i*.5236)]),3]);else if(o.k==='dot'||o.k==='num')for(let i=0;i<8;i++){const q=Q(o.p);pts.push([q[0]+11*u*Math.cos(i*.785),q[1]+11*u*Math.sin(i*.785),3])}
+  const p=d.fr[m.i].p,J=j=>[p[j].x*d.s.W,p[j].y*d.s.H];for(const [a,b] of BONES)poly([J(a),J(b)],.35);{const q=Q(J(0)),e=Q(J(7)),r=Math.max(8*u,Math.hypot(q[0]-e[0],q[1]-e[1])*1.5);for(let i=0;i<10;i++)pts.push([e[0]+r*Math.cos(i*.628),e[1]+r*Math.sin(i*.628),1.6]);pts.push([...q,2],[...e,2])}
+  for(const o of m.words){
+    // a word on something round keeps clear of it, and so does the thin line that leads there from further away
+    const w=g.measureText(o.t).width+18*u,A=Q(o.at),want=Math.atan2(o.to[1],o.to[0]),far=Math.max(0,...m.items.filter(q=>off(q)).map(q=>{const a=Q(q.p);return Math.hypot(a[0]-A[0],a[1]-A[1])<3*u?off(q):0}));let best=null,bs=1e9;
+    for(const r of [far?5:11,18,27,38,52,70,92,120])for(let i=0;i<24;i++){
+      const a=i*Math.PI/12,c=Math.cos(a),s=Math.sin(a),R=far+r*u+Math.min(w/2/Math.max(.001,Math.abs(c)),h/2/Math.max(.001,Math.abs(s))),x=A[0]+c*R,y=A[1]+s*R;
+      // at the edge of the picture it is moved in, but never over what it names
+      const k=6*u,g1=3*u,l=Math.max(k,Math.min(W-k-w,x-w/2)),t=Math.max(k,Math.min(H-k-h,y-h/2)),off1=Math.hypot(l+w/2-x,t+h/2-y);if(off1>.5&&A[0]>l-far-g1&&A[0]<l+w+far+g1&&A[1]>t-far-g1&&A[1]<t+h+far+g1)continue;
+      let q=Math.abs(Math.atan2(Math.sin(a-want),Math.cos(a-want)))*9+r*.45+off1/u*.3;
+      for(const [X,Y,z] of pts)if(X>l-g1&&X<l+w+g1&&Y>t-g1&&Y<t+h+g1)q+=z*9;
+      for(const b of put)if(l<b.x+b.w+5*u&&l+w>b.x-5*u&&t<b.y+b.h+5*u&&t+h>b.y-5*u)q+=900;
+      // the thin line: from the nearest edge to what is meant, not through another word
+      const e=[Math.max(l,Math.min(l+w,A[0])),Math.max(t,Math.min(t+h,A[1]))],n=Math.hypot(e[0]-A[0],e[1]-A[1]),lead=n-far>14*u?[e,[A[0]+(e[0]-A[0])*far/n,A[1]+(e[1]-A[1])*far/n]]:null;
+      if(lead)for(let i=0;i<=8;i++){const X=lead[0][0]+(lead[1][0]-lead[0][0])*i/8,Y=lead[0][1]+(lead[1][1]-lead[0][1])*i/8;for(const b of put)if(X>b.x-3*u&&X<b.x+b.w+3*u&&Y>b.y-3*u&&Y<b.y+b.h+3*u){q+=500;break}}
+      if(q<bs){bs=q;best={x:l,y:t,w,h,t:o.t,q:o.q,lead}}
+    }
+    if(best){put.push(best);if(best.lead){const [a,b]=best.lead;for(let i=0;i<=8;i++)pts.push([a[0]+(b[0]-a[0])*i/8,a[1]+(b[1]-a[1])*i/8,25])}}
+  }
+  return put;
+}
+// g: the canvas, z: the part of the clip on it, u: its pixels to one CSS pixel. run: the body part to follow while the
+// clip plays. e: how far the lines have come in as it has stopped, 0 to 1
+function seePaint(g,d,m,z,u,{e=0,words=true,run=null}={}){
+  const W=g.canvas.width,H=g.canvas.height,k=W/z.w,X=a=>(a-z.x)*k,Y=a=>(a-z.y)*k,Q=p=>[X(p[0]),Y(p[1])],C=clipBox(),me=SEE_C[m.lv],up=(a,b)=>Math.max(0,Math.min(1,(e-a)/(b-a)));
+  g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.setLineDash([]);g.fillStyle=SEE_BG;g.fillRect(0,0,W,H);
+  g.save();g.beginPath();g.rect(X(C.x),Y(C.y),C.w*k,C.h*k);g.clip();g.drawImage(v,X(0),Y(0),v.videoWidth*k,v.videoHeight*k);g.restore();
+  g.lineJoin='round';
+  const way=p=>{g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]))};
+  // every line on a dark one, to be seen on a white wall as well as on a black shirt
+  const ink=(c,w,dash)=>{g.lineCap='round';g.setLineDash([]);g.strokeStyle=dash?'rgba(6,7,9,.5)':'rgba(6,7,9,.62)';g.lineWidth=(w+3.5)*u;g.stroke();if(dash){g.lineCap='butt';g.setLineDash([10*u,6*u])}g.strokeStyle=c;g.lineWidth=w*u;g.stroke();g.setLineDash([])};
+  const tip=(q,a,c)=>{const r=13*u;g.beginPath();g.moveTo(q[0]+Math.cos(a)*r*.5,q[1]+Math.sin(a)*r*.5);for(const s of [-1,1])g.lineTo(q[0]-Math.cos(a+s*.52)*r,q[1]-Math.sin(a+s*.52)*r);g.closePath();g.lineCap='round';g.strokeStyle='rgba(6,7,9,.7)';g.lineWidth=3*u;g.stroke();g.fillStyle=c;g.fill()};
+  const disc=(q,r,c)=>{g.beginPath();g.arc(q[0],q[1],r+2.5*u,0,7);g.fillStyle='#0D0E10';g.fill();g.beginPath();g.arc(q[0],q[1],r,0,7);g.fillStyle=c;g.fill()};
+  if(run?.p.length){g.globalAlpha=.92;if(run.p.length>1){way(run.p.map(Q));ink('#F4F5F7',3)}for(const q of run.p)disc(Q(q),(run.p.length>1?3.5:6.5)*u,'#F4F5F7');if(run.hold){const q=Q(run.p[0]);g.beginPath();g.arc(q[0],q[1],Math.max(15*u,.085*d.sc.bodyPx*k),0,7);ink(me,4)}g.globalAlpha=1}
+  if(!(e>0))return;
+  const now=up(0,.3),then=up(.35,.7),A=o=>o.k==='by'||o.k==='me'||o.q==='me'?now:then;
+  const order=['ctr','fan','by','go','me','arc','arr','ring','dot','num'];
+  for(const o of [...m.items].sort((a,b)=>order.indexOf(a.k)-order.indexOf(b.k))){
+    g.globalAlpha=o.k==='ctr'?now:A(o);if(!(g.globalAlpha>0))continue;
+    if(o.k==='by'){way(o.p.map(Q));ink('rgba(244,245,247,.8)',2.5)}
+    else if(o.k==='me'){way(o.p.map(Q));ink(me,5)}
+    else if(o.k==='go'){way(o.p.map(Q));ink(SEE_GO,4.5,true)}
+    else if(o.k==='arr'){const a=Q(o.a),b=Q(o.b),l=Math.hypot(b[0]-a[0],b[1]-a[1]),q=Math.atan2(b[1]-a[1],b[0]-a[0]),c=o.q==='me'?me:SEE_GO;if(l<9*u)continue;way([a,[b[0]-Math.cos(q)*8*u,b[1]-Math.sin(q)*8*u]]);ink(c,o.q==='me'?5:3.5);tip([b[0]-Math.cos(q)*5*u,b[1]-Math.sin(q)*5*u],q,c)}
+    else if(o.k==='arc'){const c=Q(o.c),a=Q(o.a),b=Q(o.b),r=.62*Math.min(Math.hypot(a[0]-c[0],a[1]-c[1]),Math.hypot(b[0]-c[0],b[1]-c[1])),a0=Math.atan2(a[1]-c[1],a[0]-c[0]);let w=Math.atan2(b[1]-c[1],b[0]-c[0])-a0;w=Math.atan2(Math.sin(w),Math.cos(w));
+      const s=Math.sign(w),gap=8*u/r,own=o.q==='me',col=own?me:SEE_GO,end=a0+w*(own?now:then)-s*gap;if(Math.abs(w)*r<(own?44:20)*u||(end-a0)*s<=gap)continue;g.beginPath();g.arc(c[0],c[1],r,a0+s*gap,end,s<0);ink(col,3);tip([c[0]+Math.cos(end)*r,c[1]+Math.sin(end)*r],end+s*Math.PI/2,col)}
+    else if(o.k==='fan'){const c=Q(o.c),a=Q(o.a),b=Q(o.b),r=o.r*k,p=Math.atan2(a[1]-c[1],a[0]-c[0]);let w=Math.atan2(b[1]-c[1],b[0]-c[0])-p;w=Math.atan2(Math.sin(w),Math.cos(w));g.beginPath();g.moveTo(c[0],c[1]);g.arc(c[0],c[1],r,p,p+w,w<0);g.closePath();g.fillStyle='rgba(61,220,132,.34)';g.fill();
+      const q=p+w/2,t=[c[0]+Math.cos(q)*r*.9,c[1]+Math.sin(q)*r*.9];way([c,t]);ink(SEE_GO,4.5,true);tip([c[0]+Math.cos(q)*r*.94,c[1]+Math.sin(q)*r*.94],q,SEE_GO)}
+    else if(o.k==='ring'){const q=Q(o.p);g.beginPath();g.arc(q[0],q[1],Math.max(9*u,o.r*k),0,7);ink(o.q==='go'?SEE_GO:me,o.q==='go'?3.5:4,o.q==='go')}
+    else if(o.k==='dot')disc(Q(o.p),6*u,o.q==='go'?SEE_GO:me);
+    else if(o.k==='num'){const q=Q(o.p);disc(q,11*u,SEE_GO);if(words){g.font=`800 ${15*u}px "Pretendard Variable",Pretendard,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle='#0D0E10';g.fillText(o.w,q[0],q[1]+u)}}
+    else if(o.k==='ctr')ctrDraw(g,o.c,X,Y,k,u*.52,m.lv,words);
+  }
+  if(!words||!(g.globalAlpha=up(.65,1))){g.globalAlpha=1;return}
+  g.font=`800 ${15.5*u}px "Pretendard Variable",Pretendard,sans-serif`;
+  const say=seeWords(g,d,m,Q,u,W,H,k),hue=b=>b.q==='me'?me:SEE_GO;
+  for(const b of say)if(b.lead){way(b.lead);ink(hue(b),1.6)}
+  for(const b of say){
+    g.beginPath();g.roundRect?g.roundRect(b.x,b.y,b.w,b.h,4*u):g.rect(b.x,b.y,b.w,b.h);g.fillStyle='rgba(13,14,16,.92)';g.fill();
+    g.fillStyle=hue(b);g.textAlign='center';g.textBaseline='middle';g.fillText(b.t,b.x+b.w/2,b.y+b.h/2+u);
+  }
+  g.globalAlpha=1;return say;
+}
+// ---- every remark with its moment, in the order of the page, and the small picture for its button ----
+// SEE_D: the analysis they belong to (a second one that finds nothing leaves the results on the page as they are).
+// grabbing: pictures are being taken with the player right now
+let SEE=[],SEE_D=null,grabbing=0;
+const seeFree=()=>{for(const o of SEE)if(o.u)URL.revokeObjectURL(o.u);SEE=[];SEE_D=null};
+// Worked out again for the same clip (a height typed in later): pictures that still say the same are kept
+function seeList(){
+  const d=data,c=d.coach||[],top=coachFix(c)[0]||(seenOk(d)?coachPolish(c):null),was=SEE,same=o=>[o.x.id,o.x.why,o.x.lv,o.m.i].join();
+  SEE_D=d;SEE=PHASES[d.ev].flatMap(p=>{const xs=c.filter(x=>x.ph===p);return [...coachFix(xs),...xs.filter(x=>x.st==='good'&&(x.lv==='ok'||x===top))]}).map(x=>({x,m:seeMarks(d,x),u:'',pic:x.st!=='good'||x===top})).filter(o=>o.m);
+  for(const o of was)if(o.u){const n=SEE.find(q=>q.pic&&!q.u&&same(q)===same(o));if(n)n.u=o.u;else URL.revokeObjectURL(o.u)}
+}
+async function grabSee(){
+  const d=data,g=document.createElement('canvas').getContext('2d');g.canvas.width=g.canvas.height=288;
+  for(const o of SEE.filter(o=>o.pic&&!o.u).sort((a,b)=>a.m.i-b.m.i)){
+    const t=d.fr[o.m.i].t;if(Math.abs(v.currentTime-t)>1e-4)await seek(t);if(data!==d)return;
+    seePaint(g,d,o.m,seeStill(d,o.m,1),2.1,{e:1,words:false});
+    const b=await new Promise(r=>g.canvas.toBlob(r,'image/jpeg',.84));if(b&&data===d)o.u=URL.createObjectURL(b);
+  }
+}
+// pictures for what the coach says only now; the player goes back to where it stood
+async function seeAgain(){
+  if(!SEE.some(o=>o.pic&&!o.u))return;const d=data,t=v.currentTime;v.pause();grabbing++;
+  try{await grabSee()}catch(e){console.warn('see',e)}finally{grabbing--}
+  if(data===d){drawCoach();v.currentTime=t}
+}
+const SEE_PLAY='<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#C8F03C"/><path d="M16 12.6v14.8a1 1 0 0 0 1.5.9l12-7.4a1 1 0 0 0 0-1.8l-12-7.4a1 1 0 0 0-1.5.9Z" fill="#0D0E10"/></svg>';
+// pic: with the small picture. Without one it is a line of text (the big picture is next to it, or little is wrong)
+function seeBtn(x,pic){
+  const o=SEE.find(q=>q.x.id===x.id);if(!o)return '';const n=`<span class="vh">${esc(x.n)}: </span>`;
+  return pic&&o.u?`<button type="button" class="seeb" data-see="${x.id}"><img src="${o.u}" alt="" width="96" height="96"><span>${n}<b>내 영상에서 보기</b> <small>${esc(o.m.when)}</small></span>${SEE_PLAY}</button>`:`<button type="button" class="${x.st==='good'?'lnk':'btn2'}" data-see="${x.id}">${n}내 영상에서 보기</button>`;
+}
+// ---- the view: plays up to the moment, slowly, and stops there ----
+let see=null,seeN=0;
+// On a phone the view fills the screen like a page of its own: going back leaves the view, not the site
+let seePop=false;   // the step back after closing is still on its way
+const seeHist=on=>{try{if(!on){if(history.state?.see){seePop=true;history.back()}}else if(!seePop)history.pushState({see:1},'')}catch{}};
+addEventListener('popstate',()=>{const own=seePop,open=$('seeDlg').open;seePop=false;if(own&&open)seeHist(1);else if(open&&!history.state?.see)seeShut()});
+if(history.state?.see)history.replaceState(null,'');
+const seeCalm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+function seeOpen(btn){
+  // the analysis is using the player: said on the button itself
+  if(busyRun||grabbing){const q=btn.querySelector('small')||btn,w=q.innerHTML;if(!btn.dataset.w){btn.dataset.w=1;q.textContent='분석이 끝난 뒤에 눌러 주세요.';setTimeout(()=>{q.innerHTML=w;delete btn.dataset.w},2500)}return}
+  const j=SEE.findIndex(o=>o.x.id===btn.dataset.see),d=SEE_D;if(j<0||!d)return;
+  const n=d.s.n,t=d.s.t,I=d.num?.i||{};
+  // the slider goes from a little before the first moment to a little after the last one, frame by frame
+  const w=(d.ev==='lj'?[['앉기',I.cr],['도약',I.to],['착지',d.num.open||d.num.shut?-1:I.la]]:[['앉기',I.kn],['뒤로',I.eb],['놓기',I.rel]]).filter(q=>q[1]>=0&&q[1]<n);
+  let a=Math.min(...SEE.map(o=>o.m.a),...w.map(q=>q[1])),b=Math.max(...SEE.map(o=>o.m.i),...w.map(q=>q[1]));const t0=t[a]-.1,t1=t[b]+.25;while(a>0&&t[a-1]>=t0)a--;while(b<n-1&&t[b+1]<=t1)b++;
+  see={d,j,a,b,w,t:t[SEE[j].m.i],e:0,cam:null,ar:0};
+  $('seeR').min=a;$('seeR').max=b;const at=k=>`calc(11px + (100% - 22px)*${((k-a)/Math.max(1,b-a)).toFixed(4)})`;see.at=at;
+  $('seeDlg').showModal();seeHist(1);
+  // a name that would run into the one before it is left out
+  {const W=$('seeR').clientWidth-22;let x=-99;$('seeK').innerHTML=w.map(([q,k])=>{const p=(k-a)/Math.max(1,b-a)*W;if(p-x<30)return '';x=p;return `<span style="left:${at(k)}">${q}</span>`}).join('')}
+  seeShow(j);
+}
+function seeShow(j){
+  const {x,m}=SEE[see.j=j],t=see.d.s.t[m.i];see.e=0;
+  $('seeT').textContent=x.n;$('seeC').innerHTML=chip(x.lv);$('seeWhen').innerHTML=`<b>${esc(m.when)}</b> 영상 ${t.toFixed(2)}초`;$('seeSay').textContent=x.say;$('seeHow').textContent=x.how;$('seeB').scrollTop=0;
+  $('seeN').textContent=`${j+1} / ${SEE.length}`;$('seeP').disabled=!j;$('seeX').disabled=j===SEE.length-1;$('seeNav').classList.toggle('hidden',SEE.length<2);
+  $('seeM').style.left=see.at(m.i);$('seeM').style.color=SEE_C[m.lv];
+  $('seeV').setAttribute('aria-label',`${m.when} 내 모습.${m.items.length?' 지금 자세는 실선으로, 되어야 할 자리는 초록 점선으로 그려져 있어요.':''}`);
+  // the letters of the words on the picture
+  document.fonts?.load('800 16px "Pretendard Variable"',m.words.map(w=>w.t).join('')+'123').then(()=>see&&see.e>.6&&seeDraw(see.t,see.e)).catch(()=>{});
+  seeSize();seeRun(seeCalm());
+}
+function seeSize(){
+  const c=$('seeV'),r=c.getBoundingClientRect(),u=Math.min(3,window.devicePixelRatio||1),w=Math.round(r.width*u),h=Math.round(r.height*u);if(!see||!(w>0&&h>0))return;
+  if(c.width!==w||c.height!==h||!see.cam){c.width=w;c.height=h;see.u=u;see.cam=seeCam(see.d,see.a,see.b,w/h);if(see.shown)seeDraw(see.t,see.e)}
+}
+// what the picture shows: time t of the clip, the lines e of the way in
+function seeDraw(t,e=0){
+  const {d,cam,u}=see,{m}=SEE[see.j],g=$('seeV').getContext('2d'),ar=g.canvas.width/g.canvas.height,z1=seeStill(d,m,ar),z0=cam?cam(t):z1,q=Math.min(1,e/.6),f=q*q*(3-2*q),z={};for(const k of ['x','y','w','h'])z[k]=z0[k]+(z1[k]-z0[k])*f;
+  Object.assign(see,{t,e,shown:true});let run=null;
+  if(!e){
+    // between two frames of the analysis the joints are between their two places
+    const T=d.s.t,k=Math.max(0,Math.min(T.length-1,nearI(d.s.t,t))),i=T[k]>t&&k?k-1:k,j=Math.min(T.length-1,i+1),A=d.fr[i],B=d.fr[j],o=A.p&&!A.bad?A:null,o2=B.p&&!B.bad?B:null,s=o&&o2&&T[j]>T[i]?Math.max(0,Math.min(1,(t-T[i])/(T[j]-T[i]))):0;
+    if((o||o2)&&T[j]-T[i]<.2){const p=(o||o2).p.map((a,n)=>{const b=(o2||o).p[n];return {x:a.x+(b.x-a.x)*s,y:a.y+(b.y-a.y)*s}});run={p:m.part(p),hold:!!m.stop&&t>=m.stop[0]-.02&&t<=m.stop[1]+.02}}
+  }
+  see.said=seePaint(g,d,m,z,u,{e,run});
+  const r=$('seeR');if(!see.hand)r.value=nearI(d.s.t,t);r.setAttribute('aria-valuetext',`${t.toFixed(2)}초`);
+}
+// Go to a time and wait for its picture. A phone can report the seek as done before it hands the picture out: then
+// the view is painted once more as it comes.
+const seeHop=t=>new Promise(r=>{
+  const rv='requestVideoFrameCallback' in v,me=seeN;let shown=!rv,sk=false,out=false;const fin=()=>{if(!out){out=true;r()}};
+  if(rv)v.requestVideoFrameCallback(()=>{shown=true;if(out){if(me===seeN&&see&&v.paused)seeDraw(see.t,see.e)}else if(sk)fin()});
+  v.addEventListener('seeked',()=>{sk=true;if(shown)fin();else setTimeout(fin,160)},{once:true});setTimeout(fin,3000);v.currentTime=t});
+// still: straight to the moment, without the replay
+async function seeRun(still){
+  const me=++seeN,{d}=see,{m}=SEE[see.j],T=d.s.t,on=()=>me===seeN&&!!see,t0=T[m.a],t1=T[m.i];see.hand=false;
+  if(!still&&t1-t0>.05){
+    v.pause();v.playbackRate=m.rate;v.currentTime=t0;
+    // Played as a clip where the phone lets us (inside the tap, so that it does), else picture by picture
+    const dt=(T[T.length-1]-T[0])/Math.max(1,T.length-1),ran=await new Promise(r=>{
+      let w=setTimeout(()=>r(false),1500),ok=false;const rv='requestVideoFrameCallback' in v;
+      // the first picture has to be one from the beginning, not the one it stood at before
+      const f=(_,q)=>{if(!on())return r(true);const t=rv&&q?q.mediaTime:v.currentTime;if(!v.seeking&&t>=t0-.05&&(ok||t<=Math.min(t0+.3,t1-dt))){ok=true;clearTimeout(w);w=setTimeout(()=>r(false),1500);if(t>=t1-dt*.6||v.ended)return r(true);seeDraw(t)}ask()},ask=()=>rv?v.requestVideoFrameCallback(f):requestAnimationFrame(f);
+      ask();const p=v.play();if(p)p.catch(()=>{clearTimeout(w);r(false)});
+    });
+    if(!on())return;v.pause();
+    if(!ran)for(let k=m.a;k<m.i;k++){const s=performance.now();await seeHop(T[k]);if(!on())return;seeDraw(T[k]);await new Promise(r=>setTimeout(r,Math.max(0,(T[k+1]-T[k])/m.rate*1000-(performance.now()-s))));if(!on())return}
+  }else v.pause();
+  await seeHop(t1);if(on())seeStop(me);
+}
+// it has stopped: closer, and the lines come in, first what is there now, then where it should be
+function seeStop(me){
+  const s=performance.now(),t=see.d.s.t[SEE[see.j].m.i],D=seeCalm()?0:900,f=()=>{if(me!==seeN||!see)return;const e=D?Math.min(1,(performance.now()-s)/D):1;seeDraw(t,Math.max(.001,e));if(e<1)requestAnimationFrame(f)};f();
+}
+// the slider: any frame by hand, and the lines again at the moment itself. While one picture is on its way the
+// finger may move on: only where it stands then counts
+let seeWant=-1;
+async function seeSlide(){
+  const on=seeWant>=0;seeWant=+$('seeR').value;if(on)return;
+  const me=++seeN,T=see.d.s.t;see.hand=true;v.pause();
+  for(;;){
+    const q=seeWant;await seeHop(T[q]);if(me!==seeN||!see){seeWant=-1;return}
+    if(seeWant===q){seeWant=-1;if(q===SEE[see.j].m.i)seeStop(me);else seeDraw(T[q]);return}
+    seeDraw(T[q]);
+  }
+}
+$('seeR').addEventListener('input',seeSlide);
+// let go next to the moment: a finger is wider than a frame
+for(const e of ['pointerup','touchend'])$('seeR').addEventListener(e,()=>{if(!see)return;const r=$('seeR'),i=SEE[see.j].m.i,q=Math.abs(+r.value-i);if(q>0&&q<3){r.value=i;seeSlide()}});
+$('seeA').addEventListener('click',()=>seeRun(false));
+$('seeV').addEventListener('click',()=>seeRun(false));
+$('seeP').addEventListener('click',()=>see.j&&seeShow(see.j-1));
+$('seeX').addEventListener('click',()=>see.j<SEE.length-1&&seeShow(see.j+1));
+// closed: the player on the page stands at the same moment, at the speed chosen there
+function seeShut(){
+  if(!see)return;const t=SEE_D===see.d?see.d.s.t[SEE[see.j].m.i]:NaN;seeN++;see=null;seeWant=-1;if($('seeDlg').open)$('seeDlg').close();seeHist(0);
+  v.pause();v.playbackRate=+$('rate').value;if(Number.isFinite(t))v.currentTime=t;
+}
+$('seeClose').addEventListener('click',seeShut);
+$('seeDlg').addEventListener('click',e=>{if(e.target===$('seeDlg'))seeShut()});
+// closed by the browser (the Esc key, the back gesture of some phones). Opened again before this came: nothing to do
+$('seeDlg').addEventListener('close',()=>{if(!$('seeDlg').open)seeShut()});
+new ResizeObserver(()=>see&&seeSize()).observe($('seeV'));
+// for tools/look-check.mjs. marks: the lines alone, without taking pictures; paint: the picture as it stops, back come the words' places
+if(location.hash==='#debug')window.__see={get list(){return SEE},get now(){return see},get of(){return SEE_D},seek,
+  marks(fr,e,f){ev=e;fps=f;data=analyze(fr);seeList();return data},paint:(o,g,u)=>seePaint(g,SEE_D,o.m,seeStill(SEE_D,o.m,g.canvas.width/g.canvas.height),u,{e:1})};
 
 /* ---------- AI coaching ---------- */
 let chat=[];

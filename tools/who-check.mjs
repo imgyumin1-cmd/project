@@ -1,7 +1,7 @@
 // Does the explanation follow who the athlete is? Record, sex and height are asked for before an analysis,
 // the words differ for girls and boys, short and tall, the record is read off the official scoring table
-// right, and sex and height never leave the device. And the cards themselves: the buttons to a scene work, the
-// centre's picture is there, no broken words.
+// right, and sex and height never leave the device. And the cards themselves: the centre's picture is there, no
+// broken words. (The buttons into the athlete's clip: look-check.mjs.)
 //   node tools/who-check.mjs            (uses tests/fixtures; needs ffmpeg and playwright with chromium)
 // Exit code 1 if something is wrong.
 import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';import os from 'os';import {execFileSync} from 'child_process';
@@ -83,7 +83,7 @@ const cases={
     // the height sets the scale, never the moments
     if(keys&&keys!==r.keys)miss.push(`${n}: 키를 바꿨더니 핵심 장면이 옮겨졌어요 ${keys} → ${r.keys}`);keys=r.keys}}
   return p},
- '중심 카드에 그림이 나오고, 「그 장면 보기」는 어디서 눌러도 그 장면으로 가요':async miss=>{
+ '중심 카드에 그림이 나오고, 「그림과 고치는 법 보기」를 누르면 그 카드로 가요':async miss=>{
   const p=await open(miss);await video(p,F.lj);await who(p,{rec:205,sex:'남',ht:173});
   const K=Object.fromEntries(await analyse(p,F.lj)),cr=K['가장 낮은 자세 (밀기 직전)'],to=K['도약 순간'],up=(t,a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a))),
    // the page has only just made the picture: give it a moment to load before reading it
@@ -100,9 +100,6 @@ const cases={
    await analyse(p,{...F.lj,fr});const r=await read(p);if(BROKEN.test(Object.values(r).join(' ')))miss.push('깨진 글자 '+Object.values(r).join(' ').match(BROKEN)[0]);
    if(!r.ctr.includes(word)||!(await pic()||'').includes(alt))miss.push(`중심을 ${word} 옮겼는데: ${r.ctr} / ${await pic()}`);
    if(!hang&&!(/^가장 먼저 .. 점: 뛰기 직전 중심/.test(r.top)&&r.ctr.includes(r.top.slice(0,10))))miss.push(`중심만 틀렸는데: ${r.top} / ${r.ctr}`);
-   for(const card of hang?['topFix','ctr','steps']:['topFix','ctr']){const n=await p.locator(`#${card} [data-see]`).count();if(!n){miss.push(card+'에 「그 장면 보기」가 없어요');continue}
-    for(let k=0;k<n;k++){const [at,want]=await p.evaluate(([card,k])=>new Promise(r=>{const v=document.getElementById('vid'),b=document.querySelectorAll(`#${card} [data-see]`)[k];v.pause();v.addEventListener('seeked',()=>{const t=setTimeout(()=>r([v.currentTime,-1]),1500);v.addEventListener('seeked',()=>{clearTimeout(t);r([v.currentTime,+b.dataset.see])},{once:true});b.click()},{once:true});v.currentTime=.1}),[card,k]);
-     if(want<0||Math.abs(at-fr[want].t)>.05){miss.push(`${card} ${k+1}번째 단추를 눌러도 영상이 안 움직여요 (${at.toFixed(2)}초)`);break}}}
    if(!await p.locator('#steps [data-ctr]').count())miss.push('「코치가 본 동작」의 중심에 그림으로 가는 단추가 없어요');
    else{await p.evaluate(()=>{scrollTo(0,0);document.querySelector('#steps [data-ctr]').click()});if(!await p.waitForFunction(()=>{const r=document.getElementById('secCtr').getBoundingClientRect();return r.top>-5&&r.top<innerHeight*.5},null,{timeout:4000}).catch(()=>0))miss.push('「그림과 고치는 법 보기」를 눌러도 중심 카드로 안 가요')}}
   // a phone held 8 degrees askew: the card says why there is nothing and how to film it. No such card for a throw
