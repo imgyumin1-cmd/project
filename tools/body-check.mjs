@@ -29,22 +29,29 @@ const scene=(p,t)=>p.evaluate(async t=>{const D=window.__3d,said=()=>document.ge
 // flip: the same clip mirrored, so the athlete goes the other way and the left arm is a right one; cut: it ends in mid-air
 const PAIR=j=>j===0?0:j<4?j+3:j<7?j-3:j%2?j+1:j-1;
 // one analysis on an open page
-async function feed(p,file,{rec,flip,cut}={}){
+async function feed(p,file,{rec,flip,cut,stray,turn}={}){
   const S=JSON.parse(fs.readFileSync(file,'utf8')),A=J(S.auto),FR=J(S.fr),ev=S.ev||'lj',dur=Math.ceil(FR[FR.length-1][0]+1),vid=path.join(tmp,`${path.basename(file)}_${jobs++}.mp4`);
   execFileSync('ffmpeg',['-loglevel','error','-y','-f','lavfi','-i',`color=c=gray:s=${Math.round(A.vw/2)*2}x${Math.round(A.vh/2)*2}:r=10:d=${dur}`,'-preset','ultrafast','-pix_fmt','yuv420p',vid]);
   await p.click(`#evs button[data-ev="${ev}"]`);await p.fill('#rec',rec||{lj:'250',mb:'10'}[ev]);await p.selectOption('#sex','남');await p.fill('#ht','175');
   await p.setInputFiles('#file',vid);await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:60000});
   const o=flip?PAIR:i=>i,X=x=>flip?1-x:x,k=flip?-1:1;
   const fr=FR.filter(f=>!(f[0]>cut)).map(([t,q,w,x])=>({t,...(x?{bad:1}:{}),p:q?Array.from({length:33},(_,i)=>({x:X(q[3*o(i)]),y:q[3*o(i)+1],z:0,visibility:q[3*o(i)+2]})):null,w:w?Array.from({length:33},(_,i)=>({x:k*w[4*o(i)],y:w[4*o(i)+1],z:w[4*o(i)+2],visibility:w[4*o(i)+3]})):null}));
+  // The same movement with the camera gone round the athlete by so many degrees
+  if(turn){const cs=Math.cos(turn/DEG),sn=Math.sin(turn/DEG),ok=fr.filter(f=>f.p&&f.w),len=(q,X,Y)=>Math.hypot((q[11].x-q[27].x)*X,(q[11].y-q[27].y)*Y),u=ok.map(f=>len(f.p,A.vw,A.vh)/len(f.w,1,1)).sort((a,b)=>a-b)[ok.length>>1],hip=f=>(f.p[23].x+f.p[24].x)/2,x0=hip(ok[0]);
+    for(const f of ok){const r=x0+cs*(hip(f)-x0);f.w=f.w.map(q=>({...q,x:cs*q.x+sn*q.z,z:cs*q.z-sn*q.x}));f.p=f.p.map((q,i)=>({...q,x:r+f.w[i].x*u/A.vw}))}}
+  // Filmed from twice as near, so that the feet are large enough to be judged, and for a third of a second before and after
+  // the release the leg of somebody behind is taken for one of the athlete's
+  if(stray){const r=A.keys.find(k=>/놓는/.test(k[0]))[1],q=fr.filter(f=>f.p).flatMap(f=>f.p),m=k=>(Math.min(...q.map(p=>p[k]))+Math.max(...q.map(p=>p[k])))/2,c=[m('x'),m('y')];
+    for(const f of fr)if(f.p){f.p=f.p.map(p=>({...p,x:.5+(p.x-c[0])*2,y:.5+(p.y-c[1])*2}));if(Math.abs(f.t-r)<.34)for(const j of [27,29,31])f.p[j]={...f.p[j],x:f.p[j].x+.18,y:f.p[j].y-.03}}}
   await p.evaluate(async([fr,e,F])=>{await window.__inject(fr,e,F)},[fr,ev,S.fps||30]);
   await p.waitForFunction(()=>window.__3d.T||document.getElementById('hud').textContent,null,{timeout:30000});await p.waitForTimeout(500);return {A,ev};
 }
 const ready=async p=>{await p.goto(`http://localhost:${srv.address().port}/#debug`);await p.waitForFunction(()=>/준비 완료/.test(document.getElementById('st').textContent),null,{timeout:60000})};
-async function one(file,{block,rec,flat,flip,cut,tap}={}){
+async function one(file,{block,rec,flat,flip,cut,tap,stray,turn}={}){
   const c=await b.newContext({serviceWorkers:'block',viewport:{width:1000,height:760}});if(block)await c.route(block,r=>r.abort());
   if(flat)await c.addInitScript(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/.test(k)?null:g.call(this,k,...a)}});      // a device without 3D
-  const p=await c.newPage(),name=path.basename(file).replace(/(_recheck)?\.json$/,'')+(flip?' (왼쪽으로)':'');p.on('pageerror',e=>{bad++;console.log(`  페이지 오류 (${name}):`,e.message)});
-  await ready(p);const {A,ev}=await feed(p,file,{rec,flip,cut});
+  const p=await c.newPage(),name=path.basename(file).replace(/(_recheck)?\.json$/,'')+(flip?' (왼쪽으로)':'')+(stray?' (가까이서, 뒷사람 다리를 잠깐 잡음)':'');p.on('pageerror',e=>{bad++;console.log(`  페이지 오류 (${name}):`,e.message)});
+  await ready(p);const {A,ev}=await feed(p,file,{rec,flip,cut,stray,turn});
   const d=await p.evaluate(([vw,vh])=>{const d=window.__pec;return {ev:d.ev,p3:d.p3,P:d.fr.map(f=>f.p&&f.p.map(q=>[q.x*vw,-q.y*vh])),t:d.fr.map(f=>f.t),keys:d.keys.map(k=>k.i),air:d.vis?.air||null,side:d.s.side||'L',knee:d.s.knee,hipA:d.s.hipA,land:d.land3,rec:d.rec?.v}},[A.vw,A.vh]);
   if(cut||rec){await p.locator('#c3').scrollIntoViewIfNeeded();d.end=await scene(p,d.t[Math.min(d.t.length-1,Math.max(...d.keys,d.air?.[1]||0))])}
   d.first=await p.evaluate(()=>document.querySelector('#v3b [aria-pressed="true"]')?.dataset.v);
@@ -67,7 +74,7 @@ async function one(file,{block,rec,flat,flip,cut,tap}={}){
     if(tap){d.tap.g0=await hit('#gh3',200);d.tap.g1=await hit('#gh3',200);d.tap.r0=await hit('#tr3',200);d.tap.r1=await hit('#tr3',200);d.tap.k=await hit('#km',200);d.tap.p1=await hit('#p3',700);d.tap.p2=await hit('#p3',200);d.tap.p3=await st();
     const s=await p.locator('#s3').boundingBox();await p.mouse.click(s.x+s.width*.3,s.y+s.height/2);await p.waitForTimeout(200);d.tap.s=await st()}
   }
-  d.note=await p.evaluate(()=>[...document.querySelectorAll('#sec3d .note')].filter(e=>e.getClientRects().length).map(e=>e.textContent).join(' '));
+  d.note=await p.evaluate(()=>[...document.querySelectorAll('#sec3d .note')].filter(e=>e.getClientRects().length).map(e=>e.innerText).join(' '));
   await c.close();return {d,name};
 }
 function judge({d,name}){
@@ -87,7 +94,7 @@ function judge({d,name}){
   if(d.air)check(`${name}: 발`,[slip(i0,Math.max(i0,d.air[0]-6),S+'to')>4&&'뛰기 전에 발이 미끄러져요',!d.land&&'착지한 자리를 못 정했어요',d.p3.some((q,i)=>i>d.air[0]+1&&i<d.air[1]-1&&Math.min(q.Lto[1],q.Rto[1],q.Lhe[1],q.Rhe[1])<.02)&&'공중인데 발이 바닥에 닿아요']);
   // as printed: shares of the picture in per cent
   const k=d.ink,pc=Object.entries(k).map(([q,x])=>`${q} ${x.toFixed(2)}`).join(', ');console.log(`       ${name}: ${pc}`);
-  check(`${name}: 302cm 점프와 같은 그림`,[k.light<1&&'하얀 점으로 찍은 사람이 안 보여요',k.lime<.12&&'라임색 신발이 안 보여요',k.blue<(front?4:7)&&'파란 매트가 안 보여요',k.black<40&&'바탕이 검지 않아요',d.down.ghosts<2&&'잔상이 없어요',d.down.trail<5&&'지나간 길이 없어요',!/같은 체형의 사람/.test(d.note)&&'설명이 예전 그대로예요']);
+  check(`${name}: 302cm 점프와 같은 그림`,[k.light<1&&'하얀 점으로 찍은 사람이 안 보여요',k.lime<.12&&'라임색 신발이 안 보여요',k.blue<(front?4:7)&&'파란 매트가 안 보여요',k.black<40&&'바탕이 검지 않아요',d.down.ghosts<2&&'잔상이 없어요',d.down.trail<5&&'지나간 길이 없어요',!/같은 체형의 사람/.test(d.note)&&'설명이 예전 그대로예요',!(front?/앞뒤로 움직인 정도는 카메라 한 대로/:/옆으로 벌어진 정도는 카메라 한 대로/).test(d.note)&&'무엇이 어림한 것인지 틀리게 말해요',/줄자/.test(d.note)!==!!d.air&&'줄자 설명이 종목과 안 맞아요']);
   if(d.tap?.s){const q=d.tap,dir=Math.sign(d.p3[d.air[1]].root[0]-d.p3[0].root[0]),n=x=>parseFloat(x.t);
     check(`${name}: 단추`,[['side','front','back','top'].some(v=>q[v].on!==v)&&'누른 방향이 표시되지 않아요',!(q.front.v[0]*dir>4)&&'정면이 앞이 아니에요',!(q.back.v[0]*dir<-4)&&'뒤가 뒤가 아니에요',!(q.top.v[1]>5)&&'위가 위가 아니에요',!(q.side.v[2]>4)&&'측면이 옆이 아니에요',
       q.g0.ghosts&&'잔상을 꺼도 보여요',!(q.g1.ghosts>1)&&'잔상이 다시 안 나와요',(q.r0.trail||q.r0.bead)&&'궤적을 꺼도 보여요',!(q.r1.trail&&q.r1.bead)&&'궤적이 다시 안 나와요',!(Math.abs(n(q.k)-d.t[d.keys[1]])<.02)&&'「도약 순간」이 그 순간이 아니에요',!(n(q.p1)>n(q.k)+.02)&&'재생이 안 돼요',q.p2.t!==q.p3.t&&'멈춰도 계속 움직여요',!(n(q.s)<n(q.p2))&&'막대를 눌러도 그 자리로 안 가요'])}
@@ -103,12 +110,18 @@ function judge({d,name}){
     check(`${name}: 보는 방향 (${front?'정면에서':'옆에서'} 찍은 던지기)`,[d.first!==(front?f[1]>0?'front':'back':'side')&&`처음에 찍은 방향으로 안 보여요 (${d.first})`,!(on(by(d.gone.ball,d.down.ball),w)>.5)&&'공이 앞으로 안 날아가요',!(Math.abs(on(q.side.v,w))<.4&&Math.hypot(q.side.v[0],q.side.v[2])>4)&&'측면이 옆이 아니에요',!(on(q.front.v,w)>4)&&'정면이 앞이 아니에요',!(on(q.back.v,w)<-4)&&'뒤가 뒤가 아니에요',!(q.top.v[1]>5)&&'위가 위가 아니에요',
       front&&['L','R'].some(L=>on(by(J[L+'wr'],J[L+'sh']))<-.05)&&'놓는 순간에 팔이 아직 머리 뒤에 있어요']);
     if(front){const apart=span.map(i=>Math.hypot(d.p3[i].Lan[0]-d.p3[i].Ran[0],d.p3[i].Lan[2]-d.p3[i].Ran[2])),high=span.map(i=>Math.abs(d.p3[i].Lan[1]-d.p3[i].Ran[1]));
-      check(`${name}: 두 발`,[Math.max(...apart)-Math.min(...apart)>.05&&`발 간격이 변해요 (${Math.min(...apart).toFixed(2)}~${Math.max(...apart).toFixed(2)}m)`,Math.max(...high)>.03&&'두 발의 높이가 달라요',!(Math.max(...apart)>.1)&&'두 발이 붙어 있어요'])}}
+      check(`${name}: 두 발`,[Math.max(...apart)-Math.min(...apart)>.05&&`발 간격이 변해요 (${Math.min(...apart).toFixed(2)}~${Math.max(...apart).toFixed(2)}m)`,Math.max(...high)>.03&&'두 발의 높이가 달라요',!(Math.max(...apart)>.1)&&'두 발이 붙어 있어요',(q=>Math.max(...[0,2].map(c=>Math.max(...q.map(x=>x[c]))-Math.min(...q.map(x=>x[c]))))>.06)(span.map(i=>[0,1,2].map(c=>(d.p3[i].Lan[c]+d.p3[i].Ran[c])/2)))&&'두 발이 미끄러져요',!(Math.max(...span.map(i=>Math.min(d.p3[i].Lto[1],d.p3[i].Rto[1])))<.12)&&'서 있는데 몸이 떠올라요',!(Math.max(...span.map(i=>d.p3[i].root[1]))>.8)&&'일어서도 다리가 안 펴져요']);
+      // each arm is where the picture has it, also when the two do not do the same
+      const u=.86/(mid(d.P[r],[23,24])[1]-Math.min(d.P[r][27][1],d.P[r][28][1])),off=[['Lel',13],['Rel',14],['Lwr',15],['Rwr',16]].map(([k,j])=>{const e=span.filter(i=>d.P[i]).map(i=>(d.p3[i][k][0]-d.p3[i].neck[0]-(d.P[i][j][0]-mid(d.P[i],[11,12])[0])*u)**2);return Math.sqrt(e.reduce((a,b)=>a+b,0)/e.length)});
+      check(`${name}: 두 팔`,[Math.max(...off)>.1&&`팔이 영상과 달라요 (${off.map(x=>x.toFixed(2)).join(', ')}m)`])}}
 }
 const lj=files.find(f=>JSON.parse(fs.readFileSync(f,'utf8')).ev!=='mb'),mbs=files.filter(f=>JSON.parse(fs.readFileSync(f,'utf8')).ev==='mb'),mb=mbs[0];
-const q=[...files.map(f=>async()=>judge(await one(f,{tap:f===lj}))),...[lj,mb].filter(Boolean).map(f=>async()=>judge(await one(f,{flip:1}))),
+const q=[...files.map(f=>async()=>judge(await one(f,{tap:f===lj}))),...[lj,mb].filter(Boolean).map(f=>async()=>judge(await one(f,{flip:1}))),...(mbs[1]?[async()=>judge(await one(mbs.at(-1),{stray:1}))]:[]),
   ...(lj?[async()=>{const {d,name}=await one(lj,{rec:'150'}),e=d.end;check(`${name}: 영상과 너무 다른 기록을 넣으면`,[e.strip&&'맞지 않는 숫자의 줄자가 나와요',!e.label&&'착지 표시가 없어요'])},
   async()=>{const all=J(JSON.parse(fs.readFileSync(lj,'utf8')).fr),{d,name}=await one(lj,{cut:all[Math.round(all.length*.76)][0]}),e=d.end;check(`${name}: 착지 전에 영상이 끝나면`,[!(d.p3?.length>10)&&'3D가 없어요',(e.strip||e.label||e.cm>1)&&'착지를 못 봤는데 줄자나 기록이 나와요'])}]:[]),
+  // a jump filmed from the front rather than from the side: it goes the way the body faces, along the mat
+  ...(lj?[60,-65].map(turn=>async()=>{const {d,name}=await one(lj,{turn,rec:'302'}),P=d.p3,[a,b]=d.air,o=P[a],h=[0,2].map(c=>o.Lhip[c]-o.Rhip[c]),g=[0,2].map(c=>P[b].root[c]-o.root[c]),cs=(g[1]*h[0]-g[0]*h[1])/Math.hypot(...h)/Math.hypot(...g);
+    check(`${name}: 카메라가 ${turn}° 돌아간 멀리뛰기`,[!(cs>.9)&&`몸이 보는 쪽으로 안 뛰어요 (${(Math.acos(cs)*DEG).toFixed(0)}° 어긋남)`,!(Math.abs(P[b].root[2]-P[0].root[2])<.4)&&'매트 밖에 내려요',!(Math.hypot(...g)>1.2)&&'제자리에서 뛰어요',!d.end.label&&'착지 표시가 없어요'])}):[]),
   // one analysis after the other on the same page: nothing of the one before is left in the picture
   ...(lj&&mb?[async()=>{
     const c=await b.newContext({serviceWorkers:'block',viewport:{width:1000,height:760}}),p=await c.newPage(),miss=[];p.on('pageerror',e=>miss.push(e.message));await ready(p);let n=0;

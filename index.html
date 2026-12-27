@@ -1123,7 +1123,7 @@ html:not(.new) .nw{display:none!important}
       </div>
     </div>
     <p class="note">끌어서 돌려 보고, 두 손가락으로 확대할 수 있어요. 흐리게 남은 모습은 핵심 장면이고, 점선은 <span id="n3t">엉덩이가</span> 지나간 길이에요.</p>
-    <p class="note">누구의 영상이든 같은 체형의 사람으로 보여 줘서 자세만 비교하기 쉬워요. 몸의 기울기와 팔다리 각도, 발이 뜬 높이는 영상에 맞췄고, 팔다리가 옆으로 벌어진 정도는 카메라 한 대로 찍은 영상이라 어림한 거예요.<span id="n3m"> 줄자의 숫자는 직접 넣은 기록에 맞췄어요.</span></p>
+    <p class="note">누구의 영상이든 같은 체형의 사람으로 보여 줘서 자세만 비교하기 쉬워요. <span id="n3d">몸의 기울기와 팔다리 각도, 발이 뜬 높이는 영상에 맞췄고, 팔다리가 옆으로 벌어진 정도는</span> 카메라 한 대로 찍은 영상이라 어림한 거예요.<span id="n3m"> 줄자의 숫자는 직접 넣은 기록에 맞췄어요.</span></p>
   </section>
   <section class="card sec" id="secCoach">
     <h2>AI 코치에게 더 물어보기</h2>
@@ -3177,6 +3177,8 @@ function clean3(fr,knee){
 const SOLE3={ank:.088,heel:-.077,ball:.125,toe:.21};       // the sole of the shoe in athlete.js, from under the ankle (m)
 const WT3={root:.16,neck:.3,head:.08,Lkn:.1,Rkn:.1,Lan:.045,Ran:.045,Lel:.025,Rel:.025,Lwr:.02,Rwr:.02};
 function com3(J){let x=0,y=0,w=0;for(const k in WT3){x+=J[k][0]*WT3[k];y+=J[k][1]*WT3[k];w+=WT3[k]}return [x/w,y/w]}
+// the record of a jump in metres of the 3D body (k: its metres in a pixel), where it can be one
+function rec3(d,k){const r=d.rec?.u==='cm'?d.rec.v/100*(d.sc.cmPx>0?k/(d.sc.cmPx/100):1):NaN;return r>.8&&r<4.2?r:NaN}
 function side3(d,P,W,near,k,upr){
   const n=P.length,s=d.s,ok=Number.isFinite,VW=s.W,VH=s.H,o=near==='L'?0:1,DEG=Math.PI/180,jump=d.ev==='lj',air=jump?d.vis?.air:null;
   const cl=(x,a,b)=>Math.min(b,Math.max(a,x)),step=(x,a,b)=>{const u=cl((x-a)/(b-a),0,1);return u*u*(3-2*u)};
@@ -3260,7 +3262,8 @@ function side3(d,P,W,near,k,upr){
   for(let i=0;i<n;i++){if(i<=i0)X[i]=slide?(s.hipX[i]-s.hipX[0])*k:x0-H[i].ball[0];if(up&&ok(up[i])&&up[i]*k>.03)Y[i]+=up[i]*k}
   let land=null;
   if(air){
-    X[i1]=X[i0]+(s.hipX[i1]-s.hipX[i0])*k;const xl=X[i1]+H[i1].heel[0];
+    // (filmed at a slant the jump looks shorter than it was: there it goes as far as the record says)
+    const xs=H[0].tip[0]+X[0],rec=Math.abs(fwd[0])<.9?rec3(d,k):NaN;X[i1]=ok(rec)?xs+f*rec-H[i1].heel[0]:X[i0]+(s.hipX[i1]-s.hipX[i0])*k;const xl=X[i1]+H[i1].heel[0];
     const hx=even(W.map(q=>q?.p?q.p[29+o].x*VW:NaN).map((x,i,a)=>ok(x)?x:a.slice(0,i).findLast(ok)??a.find(ok)));
     for(let i=i1;i<n;i++){const go=f*(hx[i]-hx[i1])*k;X[i]=xl-H[i].heel[0]+f*Math.max(0,Math.min(go-.05,.6))}      // a slide on after the landing
     // in the air: the centre flies the path of a thrown ball from the last touch to the first
@@ -3272,7 +3275,7 @@ function side3(d,P,W,near,k,upr){
     for(let i=i0+1;i<i1;i++){let m=0;for(let j=-3;j<=3;j++)m=Math.max(m,(need[i+j]||0)*(1-Math.abs(j)/4));Y[i]+=m}
     // the feet touch down in the middle of a stride of the camera: the step onto the floor is shared by the frames around it
     for(let q=0;q<2;q++){const w=[i1-1,i1,i1+1].filter(i=>i>0&&i<n-1).map(i=>[i,(X[i-1]+2*X[i]+X[i+1])/4]);for(const [i,x] of w)X[i]=x}
-    land={x0:H[0].tip[0]+X[0],x1:xl};
+    land={x0:xs,x1:xl};
   }
   // the hands never go through the floor: where they would, the arms open to the sides, which looks the same from the side
   const arm=(h,i,q,a)=>{
@@ -3310,6 +3313,7 @@ function prep3(){
   let last=null;
   // from the front or from behind both arms and both legs are seen: each keeps its own way
   const wide=med(W.map(x=>{if(!x)return NaN;const h=[x.w[23].x-x.w[24].x,x.w[23].z-x.w[24].z];return Math.abs(h[0])/(Math.hypot(h[0],h[1])||1)}))>.7;
+  d.wide=wide;
   const P=W.map(x=>{if(x)last=retarget(x.w,wide?null:near,x.p);return last});
   const first=P.find(Boolean);for(let i=0;i<n&&!P[i];i++)P[i]=first;
   if(!first){d.p3=null;return}
@@ -3356,6 +3360,13 @@ function prep3(){
   d.land3=null;
   const FOOT_R=.045;
   const air=jump?d.vis?.air:null,inAir=i=>!!air&&i>air[0]&&i<air[1];
+  // A jump filmed more from the front than from the side: seen in the picture it goes sideways, while the body faces the
+  // camera. Turned until it goes the way it faces, across our picture (how far it goes: below)
+  let slant=false;
+  if(air){
+    const J=P[0],h=nm(sub(J.Lhip,J.Rhip)),f=nm([-h[2],0,h[0]]),to=Math.sign(s.hipX[air[1]]-s.hipX[air[0]])||1,cs=f[0]*to,sn=f[2]*to;slant=cs<.9;
+    if(slant)P.forEach((J,i)=>{const o={};for(const key in J){const q=J[key];o[key]=[q[0]*cs+q[2]*sn,q[1],-q[0]*sn+q[2]*cs]}P[i]=o});
+  }
   // Standing on the floor, a shin never lies flatter than ~60° from upright (deepest squat, heels up).
   // Steeper guesses put the knees on the floor, so the shin is tilted back up and the foot follows.
   const MAXT=60*Math.PI/180;
@@ -3404,17 +3415,21 @@ function prep3(){
   if(flatFeet){
     // where the feet stand and how high the hips are above them the picture shows. The feet stay where they are, so their
     // place is the median of the whole clip: in some frames the leg of somebody behind the athlete is taken for theirs
-    const px=(q,a,b)=>q?.p?Math.hypot((q.p[a].x-q.p[b].x)*s.W,(q.p[a].y-q.p[b].y)*s.H):NaN,len=(a,b)=>pct(W.flatMap(q=>[px(q,a,b),px(q,a+1,b+1)]),.9),m=(BL.th+BL.shin)/(len(23,25)+len(25,27));
+    const px=(q,a,b)=>q?.p?Math.hypot((q.p[a].x-q.p[b].x)*s.W,(q.p[a].y-q.p[b].y)*s.H):NaN,len=(a,b)=>pct(W.map(q=>px(q,a,b)),.9),m=(BL.th+BL.shin)/Math.min(...[0,1].map(j=>len(23+j,25+j)+len(25+j,27+j)));      // the shorter of the two legs: the other one may reach to somebody else's foot
     const hip=(q,c)=>(q.p[23][c]+q.p[24][c])/2,X=[27,28].map(j=>med(W.map(q=>q?.p?(q.p[j].x-hip(q,'x'))*s.W*m:NaN))),
       toe=[31,32].map(j=>Math.max(-.6,Math.min(.6,med(W.map(q=>q?.p?(q.p[j].x-q.p[j-2].x)*s.W*m/BL.foot:NaN))||0)));let y=NaN;
-    if(m>0)P.forEach((J,i)=>{const q=W[i];if(q?.p)y=(Math.max(q.p[27].y,q.p[28].y)-hip(q,'y'))*s.H*m;if(ok(y))P[i]=level3(J,X,y,toe)});
+    // how far in front of the hips they stand is only guessed: evened out, or the body rocks to and fro
+    const fw=J=>{const h=nm(sub(J.Lhip,J.Rhip));return ['Lan','Ran'].reduce((a,q)=>a+((J[q][2]-J.root[2])*h[0]-(J[q][0]-J.root[0])*h[2])/2,0)},w=Math.max(2,Math.round(.06*fps)),near=(a,i)=>a.slice(Math.max(0,i-w),i+w+1),
+      raw=P.map(fw),mid=raw.map((_,i)=>med(near(raw,i))),soft=mid.map((_,i)=>near(mid,i).reduce((a,b)=>a+b,0)/near(mid,i).length);
+    if(m>0)P.forEach((J,i)=>{const q=W[i];if(q?.p)y=(Math.max(q.p[27].y,q.p[28].y)-hip(q,'y'))*s.H*m;if(ok(y))P[i]=level3(J,X,y,toe,soft[i])});
   }
   const low=J=>Math.min(...Object.values(J).map(v=>v[1]));
   const FEET=['Lto','Rto','Lhe','Rhe'];
   const anc=J=>{let x=0,z=0;for(const f of FEET){x+=J[f][0];z+=J[f][2]}return [x/4,z/4]};
   // Feet that stand on the floor stay where they are: the body moves over them (squat, swing,
   // lean) instead of the whole body sliding. In the air the hips follow the path in the video.
-  const lock=!(d.ev==='mb'&&d.num?.step>=12);
+  // (A step forward cannot be seen from the front: there the feet always stay.)
+  const lock=wide||!(d.ev==='mb'&&d.num?.step>=12);
   const hipRx=i=>(s.hipX[i]-hx0)*k;
   const RX=new Array(n).fill(0),RY=new Array(n).fill(0),RZ=new Array(n).fill(0),gnd=new Array(n).fill(false);
   let A=null,c=0;
@@ -3436,9 +3451,11 @@ function prep3(){
   }
   // on the floor: steady height and position (median of 5 within each stretch on the ground)
   const steady=a=>{const o=a.slice();for(let i=0;i<n;i++){if(!gnd[i])continue;const w=[];for(let j=i-2;j<=i+2;j++)if(j>=0&&j<n&&gnd[j])w.push(a[j]);o[i]=med(w)}return o};
-  const RY2=RY,RX2=lock?steady(RX):RX,RZ2=lock?steady(RZ):RZ;
+  const RY2=RY,even=lock&&!flatFeet,RX2=even?steady(RX):RX,RZ2=even?steady(RZ):RZ;
   // medicine ball: when the front of a foot really comes up, the body rises with it
-  const up=d.ev==='mb'&&d.num?.lift>=5&&d.toeUp?d.toeUp:null;
+  // (from the front both feet are seen: the body has left the floor only when both of them are up)
+  const rel=d.num?.i?.rel??n-1,rise=a=>{const y0=med(a.slice(0,rel+1).filter(ok));return a.map(y=>ok(y)?Math.max(0,y0-y):0)},toes=wide&&[rise(s.toLY),rise(s.toRY)];
+  const up=d.ev==='mb'&&d.num?.lift>=5&&d.toeUp?(wide?toes[0].map((y,i)=>Math.min(y,toes[1][i])):d.toeUp):null;
   d.p3=P.map((J,i)=>{
     const ry=RY2[i]+(up&&ok(up[i])&&up[i]*k>.03?up[i]*k:0);
     const o={};for(const key in J)o[key]=[J[key][0]+RX2[i],J[key][1]+ry,J[key][2]+RZ2[i]];
@@ -3449,11 +3466,17 @@ function prep3(){
   d.dir3=Math.sign(s.hipX[n-1]-s.hipX[0])||1;
   // metres of the 3D body per real metre: the body is one standard size, the props are drawn to it
   d.q3=d.sc.cmPx>0?k/(d.sc.cmPx/100):1;
+  // from there the picture does not show how far it went, the record does: the flight goes evenly on until the heel is there
+  const li=d.num?.li,rec=rec3(d,k);
+  if(slant&&ok(rec)&&li>air[0]&&li<n){
+    const D=d.dir3,J0=d.p3[0],t0=s.t[air[0]],t1=s.t[li],more=rec-(heel3(d.p3[li],D)-(D>0?Math.max(J0.Lto[0],J0.Rto[0]):Math.min(J0.Lto[0],J0.Rto[0]))-D*.03)*D;
+    d.p3.forEach((J,i)=>{const u=Math.min(1,(s.t[i]-t0)/(t1-t0));if(u>0)for(const key in J)if(key!=='sole'&&key!=='toes')J[key]=[J[key][0]+D*more*u,J[key][1],J[key][2]]});
+  }
 }
 // The same clip: both feet stand side by side on one floor, x to the right of the hips' middle and y0 below it (m), the toes
-// turned t to the right (sine). Each leg is bent anew to fit, the knee points as before
-function level3(J,x,y0,t){
-  const h=nm(sub(J.Lhip,J.Rhip)),f=nm([-h[2],0,h[0]]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],o={...J},L=BL.th+BL.shin-.004,R=J.root,a=(dot(sub(J.Lan,R),f)+dot(sub(J.Ran,R),f))/2;
+// turned t to the right (sine), a in front of the hips. Each leg is bent anew to fit, the knee points as before
+function level3(J,x,y0,t,a){
+  const h=nm(sub(J.Lhip,J.Rhip)),f=nm([-h[2],0,h[0]]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],o={...J},L=BL.th+BL.shin-.004,R=J.root;
   const at=x.map(q=>{const l=(q-a*f[0])/h[0];return [R[0]+h[0]*l+f[0]*a,0,R[2]+h[2]*l+f[2]*a]}),low=at.map((A,k)=>{const H=J['LR'[k]+'hip'];return H[1]-Math.sqrt(Math.max(.01,L*L-(A[0]-H[0])**2-(A[2]-H[2])**2))}),y=Math.max(R[1]-y0,...low);
   at.forEach((A,k)=>{
     const q='LR'[k],H=J[q+'hip'],v=sub([A[0],y,A[2]],H),D=Math.max(.2,Math.min(L,Math.hypot(...v))),u=nm(v),kn=sub(J[q+'kn'],H),s=nm(add(kn,u,-dot(kn,u))),n=(BL.th**2+D*D-BL.shin**2)/(2*BL.th*D);
@@ -3625,8 +3648,10 @@ function setMat(again){
   // the page's font comes in pieces: print the tape and the record again when the figures have arrived
   const F='800 60px "Pretendard Variable"',X='0123456789cm착지';if(!again&&document.fonts?.check&&!document.fonts.check(F,X))document.fonts.load(F,X).then(()=>{if(data===d&&T)setMat(true)},()=>{});
 }
+// what the picture shows and what is only guessed: from the side it is the sideways, from the front the forward and back
+const SEEN3=['몸의 기울기와 팔다리 각도, 발이 뜬 높이는 영상에 맞췄고, 팔다리가 옆으로 벌어진 정도는','팔다리의 높이와 벌어진 정도는 영상에 맞췄고, 앞뒤로 움직인 정도는'];
 function setProps(){
-  const d=data,P=d.p3,lj=d.ev==='lj';T.ball.visible=!lj;T.label.visible=false;T.lane=null;T.tape.pull(0);d.ballFly=null;$('n3m').classList.toggle('hidden',!lj);$('n3t').textContent=lj?'엉덩이가':'공이';$('tr3').title=$('n3t').textContent+' 지나간 길';
+  const d=data,P=d.p3,lj=d.ev==='lj';$('n3d').textContent=SEEN3[+!!d.wide];T.ball.visible=!lj;T.label.visible=false;T.lane=null;T.tape.pull(0);d.ballFly=null;$('n3m').classList.toggle('hidden',!lj);$('n3t').textContent=lj?'엉덩이가':'공이';$('tr3').title=$('n3t').textContent+' 지나간 길';
   if(lj){setMat();return}
   // The ball leaves the hands at release and flies the way the body faces (from the hips), lifted
   // at the measured release angle. Taking the direction from two noisy hand points sent it sideways
