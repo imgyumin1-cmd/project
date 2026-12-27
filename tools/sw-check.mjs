@@ -1,13 +1,15 @@
 // Checks the offline copy (sw.js) the way a returning phone meets it:
 //  1. a changed app name or icon (manifest.webmanifest, icon-*.png) shows up on the next visit,
 //  2. a new sw.js does not make the phone download the ~20 MB engine again,
-//  3. the page, font, engine and app files still open with no network.
+//  3. the page, font, engine and app files still open with no network,
+//  4. the files of the 3D athlete are kept under the very addresses (?v=…) the page asks for.
 //   node tools/sw-check.mjs            (needs playwright with chromium)
 import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const root=path.resolve(path.dirname(new URL(import.meta.url).pathname),'..');
 const types={'.html':'text/html; charset=utf-8','.mjs':'text/javascript','.js':'text/javascript','.wasm':'application/wasm','.css':'text/css','.woff2':'font/woff2','.png':'image/png','.webmanifest':'application/manifest+json'};
 const ENGINE=['/vision_bundle.mjs','/wasm/vision_wasm_internal.js','/wasm/vision_wasm_internal.wasm','/pose.task','/lib/three.module.min.js','/lib/addons/controls/OrbitControls.js'];
+const read=f=>fs.readFileSync(path.join(root,f),'utf8'),asked=[...new Set(['index.html','leap.js','model.js'].flatMap(f=>[...read(f).matchAll(/(?:import\(|from )'\.\/([\w-]+\.js\?v=\d+)'/g)].map(m=>'/'+m[1])))].sort();
 const over=new Map(),hits={};
 // no-store, so every request the browser does not answer from the offline copy reaches this server and is counted
 const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]),key=u==='/'?'/index.html':u;hits[key]=(hits[key]||0)+1;
@@ -22,8 +24,10 @@ const controlled=()=>p.waitForFunction(()=>!!navigator.serviceWorker.controller,
 
 // first visit: the engine loads, then the offline copy is made
 await p.goto(URL0);await ready();await controlled();
-const keys=await p.evaluate(async()=>(await (await caches.open('pec-v1')).keys()).map(q=>new URL(q.url).pathname));
+const keys=await p.evaluate(async()=>(await (await caches.open('pec-v1')).keys()).map(q=>{const u=new URL(q.url);return u.pathname+u.search}));
 check(ENGINE.every(u=>keys.includes(u))&&keys.includes('/manifest.webmanifest')&&keys.includes('/icon-192.png'),'첫 방문 뒤 엔진과 앱 파일이 기기에 저장됨');
+const kept=keys.filter(k=>/\?v=/.test(k)).sort();
+check(asked.length>=4&&asked.join()===kept.join(),`3D 선수 파일도 페이지가 부르는 주소 그대로 저장됨 (${kept.join(', ')||'없음'}${asked.join()===kept.join()?'':`, 페이지가 부르는 것: ${asked.join(', ')}`})`);
 
 // the site changes only its app name (sw.js stays the same)
 const man=JSON.parse(fs.readFileSync(path.join(root,'manifest.webmanifest'),'utf8'));man.short_name='CHECK-NEW-NAME';
@@ -48,9 +52,10 @@ let pageOk=true;try{await p.reload();await ready()}catch{pageOk=false}
 check(pageOk,'인터넷이 없어도 페이지와 분석 엔진이 열림');
 if(pageOk){
   const off=await p.evaluate(async()=>{const get=async u=>{try{return (await fetch(u)).ok}catch{return false}};
-    return {man:await get('manifest.webmanifest'),icon:await get('icon-512.png'),font:await get('fonts/pretendard/pretendardvariable-dynamic-subset.css')}});
+    return {man:await get('manifest.webmanifest'),icon:await get('icon-512.png'),font:await get('fonts/pretendard/pretendardvariable-dynamic-subset.css'),man3:await import('./leap.js?v='+(document.documentElement.outerHTML.match(/leap\.js\?v=(\d+)/)||[])[1]).then(m=>typeof m.cast==='function',()=>false)}});
   check(off.man&&off.icon,'인터넷이 없어도 앱 이름과 아이콘이 열림');
   check(off.font,'인터넷이 없어도 글꼴이 열림');
+  check(off.man3,'인터넷이 없어도 3D 선수가 열림');
 }
 await ctx.setOffline(false);
 

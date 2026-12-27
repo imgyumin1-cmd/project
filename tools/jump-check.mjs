@@ -8,7 +8,7 @@ const {chromium}=createRequire(import.meta.url)('playwright');
 const root=path.resolve(process.env.SITE||path.join(path.dirname(new URL(import.meta.url).pathname),'..'));
 const STUB=`export class PoseLandmarker{static async createFromOptions(){return new PoseLandmarker()}
   detectForVideo(){return {landmarks:[],worldLandmarks:[]}} detect(){return {landmarks:[],worldLandmarks:[]}} async setOptions(){} close(){}}`;
-const types={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.json':'application/json','.woff2':'font/woff2','.webp':'image/webp'};
+const types={'.html':'text/html','.css':'text/css','.mjs':'text/javascript','.js':'text/javascript','.json':'application/json','.woff2':'font/woff2','.webp':'image/webp'};
 const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);
   if(u==='/vision_bundle.mjs'){r.writeHead(200,{'content-type':'text/javascript'});r.end(STUB);return}
   if(u==='/pose.task'){r.writeHead(200,{'content-type':'application/octet-stream'});r.end(Buffer.alloc(64));return}

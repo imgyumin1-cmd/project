@@ -8,6 +8,11 @@ const CORE = [
   './pose.task',
   './lib/three.module.min.js',
   './lib/addons/controls/OrbitControls.js',
+  // the 3D athlete: the same addresses as in index.html, leap.js and model.js (tools/sw-check.mjs compares them)
+  './athlete.js?v=1',
+  './leap.js?v=2',
+  './jump302.js?v=1',
+  './model.js?v=1',
 ];
 // App name, colours and icons are small and change with the brand: they are fetched fresh when
 // online and come from the saved copy only when offline.

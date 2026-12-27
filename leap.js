@@ -41,7 +41,7 @@ uniform vec2 uAnchor;uniform float uCell;
 float dots(){vec2 p=(gl_FragCoord.xy-uAnchor)/uCell;p=mat2(.7071,-.7071,.7071,.7071)*p;return .5+.25*(cos(6.28318*p.x)+cos(6.28318*p.y));}
 float print(float tone){float s=dots(),a=fwidth(s)*.75+.001;return smoothstep(s-a,s+a,tone*1.06-.03);}`;
 const bodyVS = `attribute float tube;attribute vec3 ring;varying vec3 vN,vW,vR;varying float vT;
-void main(){vN=normal;vW=position;vR=ring;vT=tube;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`;
+void main(){vec4 w=modelMatrix*vec4(position,1.);vN=mat3(modelMatrix)*normal;vW=w.xyz;vR=ring;vT=tube;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const bodyFS = `precision highp float;
 uniform vec3 uKey,uRim,uChalk,uPaper,uLime;uniform float uGhost,uSheet;varying vec3 vN,vW,vR;varying float vT;${DOTS}
 void main(){
@@ -59,43 +59,95 @@ void main(){
   #include <colorspace_fragment>
 }`;
 const flatVS = `varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
-// the mat: blue ink, white border and start line, all measured in metres
-const matFS = `precision highp float;varying vec3 vW;uniform vec3 uBlue,uChalk,uPaper;uniform vec4 uMat;${DOTS}
+// where a point lies on the mat, in metres: how far past the start line, how far to the side. uGo: the middle of the
+// start line on the floor (x, z) and the way of the jump; uMat: from where to where the mat reaches, along and across
+const LIE = `uniform vec4 uMat,uGo;vec2 lie(vec3 w){vec2 m=w.xz-uGo.xy;return vec2(dot(m,uGo.zw),dot(m,vec2(-uGo.w,uGo.z)));}`;
+// the mat: blue ink, white border and start line
+const matFS = `precision highp float;varying vec3 vW;uniform vec3 uBlue,uChalk,uPaper;${LIE}
 float bar(float x,float c,float w){float d=abs(x-c)-w*.5,a=fwidth(x)*.75+1e-5;return 1.-smoothstep(-a,a,d);}
 void main(){
   vec3 c=uBlue;
   if(vW.y<-.002)c=mix(uPaper,uBlue,.42);
   else{
-    float x=min(vW.x-uMat.x,uMat.y-vW.x),z=min(vW.z-uMat.z,uMat.w-vW.z);
-    float line=max(max(bar(x,.075,.035)*step(.05,z),bar(z,.075,.035)*step(.05,x)),bar(vW.x,-.02,.04)*step(.075,z));
+    vec2 m=lie(vW);float x=min(m.x-uMat.x,uMat.y-m.x),z=min(m.y-uMat.z,uMat.w-m.y);
+    float line=max(max(bar(x,.075,.035)*step(.05,z),bar(z,.075,.035)*step(.05,x)),bar(m.x,-.02,.04)*step(.075,z));
     c=mix(c,uChalk,line);
   }
   gl_FragColor=vec4(c,1.);
   #include <colorspace_fragment>
 }`;
 // the shadow: the same body pressed flat on the mat, printed in black dots
-const shadeVS = `uniform vec3 uSun;varying vec3 vW;void main(){vec3 p=position-uSun*(position.y/uSun.y);p.y=.002;vW=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`;
-const shadeFS = `precision highp float;varying vec3 vW;uniform vec3 uPaper;uniform vec4 uMat;${DOTS}
-void main(){if(vW.x<uMat.x||vW.x>uMat.y||vW.z<uMat.z||vW.z>uMat.w)discard;float d=print(.60);if(d<.5)discard;gl_FragColor=vec4(uPaper,1.);
+const shadeVS = `uniform vec3 uSun;varying vec3 vW;void main(){vec3 p=(modelMatrix*vec4(position,1.)).xyz;p-=uSun*(p.y/uSun.y);p.y=.002;vW=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`;
+const shadeFS = `precision highp float;varying vec3 vW;uniform vec3 uPaper;${LIE}${DOTS}
+void main(){vec2 m=lie(vW);if(m.x<uMat.x||m.x>uMat.y||m.y<uMat.z||m.y>uMat.w)discard;float d=print(.60);if(d<.5)discard;gl_FragColor=vec4(uPaper,1.);
   #include <colorspace_fragment>
 }`;
-const tapeFS = `precision highp float;varying vec2 vU;uniform sampler2D uTex;uniform float uEnd;
-void main(){if(vU.x>uEnd)discard;gl_FragColor=texture2D(uTex,vec2(vU.x,vU.y));
+const tapeFS = `precision highp float;varying vec2 vU;uniform sampler2D uTex;uniform float uEnd,uWay;
+void main(){if((uWay>0.?vU.x:1.-vU.x)>uEnd)discard;gl_FragColor=texture2D(uTex,vec2(vU.x,vU.y));
   #include <colorspace_fragment>
 }`;
 
 // The athlete, the shadow and the mat in these inks. dot: the size of the dots and the point they are counted from.
-// (Also the 302 cm athlete of 「내 영상에서 보기」, model.js)
+// (Also the 3D of the results, index.html, and the 302 cm athlete of 「내 영상에서 보기」, model.js)
 export function cast(dot) {
-  const C = Object.fromEntries(Object.entries(INK).map(([k, v]) => [k, new THREE.Color(v)])), MAT = new THREE.Vector4(-.95, 3.95, -.62, .62), THICK = .085;
-  const body = makeAthlete(THREE), key = new THREE.Vector3(.38, .80, .52).normalize(), rim = new THREE.Vector3(-.55, .55, -.62).normalize();
+  const C = Object.fromEntries(Object.entries(INK).map(([k, v]) => [k, new THREE.Color(v)])), MAT = new THREE.Vector4(), GO = new THREE.Vector4(), THICK = .085, on = { uMat: { value: MAT }, uGo: { value: GO } };
+  const body = makeAthlete(THREE), key = new THREE.Vector3(), rim = new THREE.Vector3();
   const inkOf = ghost => new THREE.ShaderMaterial({ vertexShader: bodyVS, fragmentShader: bodyFS, uniforms: { ...dot, uKey: { value: key }, uRim: { value: rim }, uChalk: { value: C.chalk }, uPaper: { value: C.paper }, uLime: { value: ghost ? C.chalk : C.lime }, uGhost: { value: ghost }, uSheet: { value: .72 } }, transparent: true });
   const man = new THREE.Mesh(body.geometry, inkOf(0));man.frustumCulled = false;man.renderOrder = 5;
-  const shade = new THREE.Mesh(body.geometry, new THREE.ShaderMaterial({ vertexShader: shadeVS, fragmentShader: shadeFS, uniforms: { ...dot, uSun: { value: new THREE.Vector3(.10, 1, .16) }, uPaper: { value: C.paper }, uMat: { value: MAT } }, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  const shade = new THREE.Mesh(body.geometry, new THREE.ShaderMaterial({ vertexShader: shadeVS, fragmentShader: shadeFS, uniforms: { ...dot, ...on, uSun: { value: new THREE.Vector3(.10, 1, .16) }, uPaper: { value: C.paper } }, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   shade.frustumCulled = false;shade.renderOrder = 2;
-  const mat = new THREE.Mesh(new THREE.BoxGeometry(MAT.y - MAT.x, THICK, MAT.w - MAT.z), new THREE.ShaderMaterial({ vertexShader: flatVS, fragmentShader: matFS, uniforms: { ...dot, uBlue: { value: C.blue }, uChalk: { value: C.chalk }, uPaper: { value: C.paper }, uMat: { value: MAT } } }));
-  mat.position.set((MAT.x + MAT.y) / 2, -THICK / 2, (MAT.z + MAT.w) / 2);
-  return { C, MAT, THICK, body, inkOf, man, shade, mat };
+  const mat = new THREE.Mesh(new THREE.BoxGeometry(1, THICK, 1), new THREE.ShaderMaterial({ vertexShader: flatVS, fragmentShader: matFS, uniforms: { ...on, uBlue: { value: C.blue }, uChalk: { value: C.chalk }, uPaper: { value: C.paper } } }));
+  // lays the mat down: the start line at (x, z), the jump goes the way (dx, dz). The light comes from the front of the jump
+  const lay = ({ x = 0, z = 0, dx = 1, dz = 0, from = -.95, to = 3.95, half = .62 } = {}) => {
+    MAT.set(from, to, -half, half);GO.set(x, z, dx, dz);mat.scale.set(to - from, 1, 2 * half);mat.position.set(x + dx * (from + to) / 2, -THICK / 2, z + dz * (from + to) / 2);mat.rotation.y = Math.atan2(-dz, dx);
+    const f = dx < 0 ? -1 : 1;key.set(.38 * f, .80, .52).normalize();rim.set(-.55 * f, .55, -.62).normalize() };
+  lay();
+  // a pose it left behind on the way: a copy of the body as it stands now
+  const ghost = () => {
+    const g = new THREE.BufferGeometry(), G = body.geometry;for (const a of ['position', 'normal']) g.setAttribute(a, G.attributes[a].clone());for (const a of ['tube', 'ring']) g.setAttribute(a, G.attributes[a]);
+    g.setIndex(G.index);const m = new THREE.Mesh(g, inkOf(1));m.frustumCulled = false;m.renderOrder = 3;m.visible = false;
+    m.take = () => { for (const a of ['position', 'normal']) { g.attributes[a].array.set(G.attributes[a].array);g.attributes[a].needsUpdate = true } };return m };
+  // a ball in the ink of the shoes, with its shadow
+  const ball = r => {
+    const g = new THREE.SphereGeometry(r, 36, 24), n = g.attributes.position.count, o = new THREE.Group();g.setAttribute('tube', new THREE.BufferAttribute(new Float32Array(n).fill(TUBE.shoe), 1));g.setAttribute('ring', new THREE.BufferAttribute(new Float32Array(3 * n), 3));
+    for (const [m, k] of [[man.material, 5.5], [shade.material, 2]]) { const b = new THREE.Mesh(g, m);b.frustumCulled = false;b.renderOrder = k;o.add(b) }
+    return o };
+  return { C, MAT, THICK, body, man, shade, mat, lay, ghost, ball };
+}
+
+// The measuring tape on the side of the mat, 0 at the start line, printed centimetre by centimetre, and its end: a line
+// across the mat, where the heel is. way: 1 if the jump goes to the right of the picture, -1 to the left. TL: its length (m)
+export function tape({ C, THICK }, aniso, TL = 3.2) {
+  const tc = document.createElement('canvas');tc.width = TL * 1280;tc.height = 108;let way = 1;
+  const print = (d = way) => { way = d;const g = tc.getContext('2d'), u = tc.width / (TL * 100), at = i => d > 0 ? i * u : tc.width - i * u;g.fillStyle = INK.lime;g.fillRect(0, 0, tc.width, 108);g.fillStyle = INK.paper;
+    for (let i = 0; i <= TL * 100; i++) { const h = i % 10 === 0 ? 108 : i % 5 === 0 ? 36 : 22;g.fillRect(at(i) - (i % 10 === 0 ? 2 : 1), 0, i % 10 === 0 ? 4 : 2, h) }
+    g.font = '800 58px "Pretendard Variable",Pretendard,sans-serif';g.textAlign = d > 0 ? 'right' : 'left';g.textBaseline = 'alphabetic';
+    for (let i = 10; i <= TL * 100; i += 10) g.fillText(String(i), at(i) - d * 10, 92);
+    tex.needsUpdate = true;U.uWay.value = d };
+  const tex = new THREE.CanvasTexture(tc);tex.colorSpace = THREE.SRGBColorSpace;tex.anisotropy = Math.min(8, aniso);
+  const U = { uTex: { value: tex }, uEnd: { value: 0 }, uWay: { value: 1 } }, over = { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 };
+  const strip = new THREE.Mesh(new THREE.PlaneGeometry(TL, THICK), new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: tapeFS, uniforms: U, ...over }));
+  const mark = new THREE.Mesh(new THREE.PlaneGeometry(.020, .76).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: C.lime, ...over }));strip.renderOrder = mark.renderOrder = 4;
+  // pulled out to l metres. x: the start line, z: the near edge of the mat, one: a metre of the tape in metres of the picture
+  const pull = (l, x = 0, z = .62, one = 1) => { U.uEnd.value = l / TL;strip.visible = mark.visible = l > .004;strip.scale.x = one;strip.position.set(x + way * TL * one / 2, -THICK / 2, z + .002);mark.position.set(x + way * l * one, .003, z - .38) };
+  print();pull(0);return { strip, mark, print, pull, TL };
+}
+
+// The way of a point of the body, as a dashed throw like the one in the logo: n dashes along pts (or one every .137 m).
+// at: where among pts each of them lies. far: how far away the athlete is (a uniform); what comes much closer to the camera shrinks away
+export function dashes(C, pts, n, far) {
+  const L = [0];for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(...pts[i].map((q, c) => q - pts[i - 1][c])));
+  const all = L[L.length - 1], at = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), V = new THREE.Vector3(), I = new THREE.Vector3(1, 1, 1);n = n || Math.max(1, Math.min(80, Math.round(all / .137)));
+  const mesh = new THREE.InstancedMesh(new THREE.CapsuleGeometry(.0085, .055, 3, 8).rotateZ(Math.PI / 2), new THREE.MeshBasicMaterial({ color: C.chalk, transparent: true, depthTest: false }), n);
+  for (let k = 0; k < n; k++) { const s = (k + .5) / n * all;let i = 0;while (i < pts.length - 2 && L[i + 1] < s) i++;const u = (s - L[i]) / (L[i + 1] - L[i] || 1), a = pts[i], b = pts[i + 1];
+    Q.setFromUnitVectors(X, V.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize());M.compose(V.set(...a.map((q, c) => mix(q, b[c], u))), Q, I);mesh.setMatrixAt(k, M);at.push(i + u) }
+  if (far) mesh.material.onBeforeCompile = s => { s.uniforms.uFar = far;s.vertexShader = 'uniform float uFar;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed*=smoothstep(.5,.75,-(modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).z/uFar);') };
+  mesh.frustumCulled = false;mesh.renderOrder = 6;return { mesh, at };
+}
+// the point itself, now: lime with a dark rim, always in front
+export function bead(C) {
+  const g = new THREE.Group();for (const [r, c, o] of [[.052, C.paper, 7], [.038, C.lime, 8]]) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), new THREE.MeshBasicMaterial({ color: c, depthTest: false, transparent: true }));m.renderOrder = o;g.add(m) }
+  return g;
 }
 
 export function start(sec, { busy = () => false } = {}) {
@@ -106,44 +158,15 @@ export function start(sec, { busy = () => false } = {}) {
   gl.setClearColor(0, 0);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, .1, 60);
   const dot = { uAnchor: { value: new THREE.Vector2() }, uCell: { value: 6 } };
-  const { C, MAT, THICK, body, inkOf, man, shade, mat } = cast(dot);scene.add(man, shade, mat);
+  const set = cast(dot), { C, MAT, THICK, body, man, shade, mat } = set;scene.add(man, shade, mat);
   man.onBeforeRender = () => gl.clearDepth();                            // always in front of the poses it left behind
 
   // the poses it leaves behind on the way
-  const ghosts = BEATS.slice(0, 5).map(b => {
-    body.set(poseAt(b.t));const g = new THREE.BufferGeometry();
-    for (const a of ['position', 'normal']) g.setAttribute(a, body.geometry.attributes[a].clone());
-    for (const a of ['tube', 'ring']) g.setAttribute(a, body.geometry.attributes[a]);
-    g.setIndex(body.geometry.index);
-    const m = new THREE.Mesh(g, inkOf(1));m.frustumCulled = false;m.renderOrder = 3;m.visible = false;scene.add(m);return m;
-  });
-
-  // the measuring tape: 0 at the start line, printed centimetre by centimetre
-  const TL = 3.2, tc = document.createElement('canvas');tc.width = 4096;tc.height = 108;
-  const print = () => { const g = tc.getContext('2d'), u = tc.width / (TL * 100);g.fillStyle = INK.lime;g.fillRect(0, 0, tc.width, 108);g.fillStyle = INK.paper;
-    for (let i = 0; i <= TL * 100; i++) { const h = i % 10 === 0 ? 108 : i % 5 === 0 ? 36 : 22;g.fillRect(i * u - (i % 10 === 0 ? 2 : 1), 0, i % 10 === 0 ? 4 : 2, h) }
-    g.font = '800 58px "Pretendard Variable",Pretendard,sans-serif';g.textAlign = 'right';g.textBaseline = 'alphabetic';
-    for (let i = 10; i <= TL * 100; i += 10) g.fillText(String(i), i * u - 10, 92) };
-  print();
-  const tex = new THREE.CanvasTexture(tc);tex.colorSpace = THREE.SRGBColorSpace;tex.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
-  const tg = new THREE.PlaneGeometry(TL, THICK);tg.translate(TL / 2, -THICK / 2, MAT.w + .002);
-  const tape = new THREE.Mesh(tg, new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}', fragmentShader: tapeFS, uniforms: { uTex: { value: tex }, uEnd: { value: 0 } }, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
-  tape.renderOrder = 4;scene.add(tape);
-  // its end: a line across the mat, where the heel is
-  const mark = new THREE.Mesh(new THREE.PlaneGeometry(.020, .76).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: C.lime, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));mark.renderOrder = 4;scene.add(mark);
-
-  // the way of the body's centre: a dashed throw, like the one in the logo
+  const ghosts = BEATS.slice(0, 5).map(b => { body.set(poseAt(b.t));const m = set.ghost();scene.add(m);return m });
+  const roll = tape(set, gl.capabilities.getMaxAnisotropy());scene.add(roll.strip, roll.mark);
+  // the way of the body's centre
   const path = [];for (let i = 0; i <= 60; i++) path.push(poseAt(mix(TOE_OFF, HEEL_DOWN, i / 60)).com);
-  const dash = new THREE.InstancedMesh(new THREE.CapsuleGeometry(.0085, .055, 3, 8).rotateZ(Math.PI / 2), new THREE.MeshBasicMaterial({ color: C.chalk, transparent: true }), 24);
-  const dashT = [];{ let L = [0];for (let i = 1; i < path.length; i++) L.push(L[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
-    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
-    for (let k = 0; k < 24; k++) { const s = (k + .5) / 24 * L[60];let i = 0;while (i < 59 && L[i + 1] < s) i++;const u = (s - L[i]) / (L[i + 1] - L[i]);
-      const a = path[i], b = path[i + 1];Q.setFromAxisAngle(Z, Math.atan2(b[1] - a[1], b[0] - a[0]));
-      M.compose(new THREE.Vector3(mix(a[0], b[0], u), mix(a[1], b[1], u), 0), Q, new THREE.Vector3(1, 1, 1));dash.setMatrixAt(k, M);dashT.push(mix(TOE_OFF, HEEL_DOWN, (i + u) / 60)) } }
-  dash.frustumCulled = false;dash.renderOrder = 6;dash.material.depthTest = false;scene.add(dash);
-  const ball = new THREE.Group();
-  for (const [r, c, o] of [[.052, C.paper, 7], [.038, C.lime, 8]]) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), new THREE.MeshBasicMaterial({ color: c, depthTest: false, transparent: true }));m.renderOrder = o;ball.add(m) }
-  scene.add(ball);
+  const { mesh: dash, at: dashAt } = dashes(C, path, 24), dashT = dashAt.map(i => mix(TOE_OFF, HEEL_DOWN, i / 60)), ball = bead(C);scene.add(dash, ball);
 
   /* where the picture's middle should be at every moment: half-way between the outermost joints, evened out */
   const mid = (() => {
@@ -194,8 +217,7 @@ export function start(sec, { busy = () => false } = {}) {
     dot.uCell.value = clamp(s * .0235, 2.6, 7.5) * dpr;
     v3.set(J.root[0], J.root[1], 0).project(cam);dot.uAnchor.value.set((v3.x * .5 + .5) * W * dpr, (v3.y * .5 + .5) * H * dpr);
     const heel = clamp((J.Rhe[0]) / 3.02) * 3.02, cm = t >= HEEL_DOWN ? CM : Math.round(Math.max(0, J.Rhe[0]) * 100);
-    tape.material.uniforms.uEnd.value = heel / TL;tape.visible = heel > .004;
-    mark.visible = tape.visible;mark.position.set(heel, .003, MAT.w - .38);
+    roll.pull(heel);
     ghosts.forEach((g, i) => { const k = smooth(t, BEATS[i].t + .05, BEATS[i].t + .16);g.visible = k > .02;g.material.uniforms.uGhost.value = k });
     let n = 0;while (n < 24 && dashT[n] < t) n++;dash.count = n;
     ball.position.set(...J.com);
@@ -239,7 +261,7 @@ export function start(sec, { busy = () => false } = {}) {
   new ResizeObserver(() => { size();wake() }).observe(stage);
 
   // the page's font comes in pieces: when one arrives, print the tape again and measure the words again
-  const again = () => { print();tex.needsUpdate = true;size();wake() };
+  const again = () => { roll.print();size();wake() };
   document.fonts?.load('800 58px "Pretendard Variable"', '0123456789').then(again, () => {});
   document.fonts?.addEventListener?.('loadingdone', again);
   cv.addEventListener('webglcontextrestored', () => { dirty = true;wake() });

@@ -700,9 +700,9 @@ dialog#seeDlg[open]{display:grid;grid-template:"p h" auto "p r" auto "p t" minma
 .sec{margin-top:20px;padding:22px}
 .sec,#resTop{scroll-margin-top:82px}
 @media(max-width:560px){.sec{padding:16px}}
-.v3{border-radius:10px;overflow:hidden;background:#07080A;border:1px solid var(--line2)}
+.v3{border-radius:10px;overflow:hidden;background:var(--bg);border:1px solid var(--line2)}
 .v3s{position:relative}
-#c3{display:block;width:100%;height:min(480px,75vw);cursor:grab;touch-action:none}
+#c3{display:block;width:100%;height:min(480px,88vw,78vh);height:min(480px,88vw,78svh);cursor:grab;touch-action:none}
 #c3:active{cursor:grabbing}
 .hud{position:absolute;left:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none;max-width:calc(100% - 20px)}
 .hud span{
@@ -721,8 +721,10 @@ dialog#seeDlg[open]{display:grid;grid-template:"p h" auto "p r" auto "p t" minma
 .v3b button[aria-pressed="true"]{
   border-color:var(--lime);background:var(--lime);color:var(--lime-ink);font-weight:900;
 }
+#p3{min-width:88px}      /* the same for both of its words */
 .v3p{display:flex;gap:10px;align-items:center;flex:1 1 260px;flex-wrap:wrap}
 .v3p input{flex:1 1 120px;border:0;padding:0;min-height:0;height:32px;accent-color:var(--lime);background:none}
+@media(max-width:560px){.v3p input{order:1;flex-basis:100%}.v3p span{margin-left:auto}}      /* a finger needs the whole width */
 .v3p span{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums;min-width:4.5em;text-align:end;font-weight:700}
 #km{
   background:var(--lime)!important;color:var(--lime-ink)!important;
@@ -804,8 +806,6 @@ button:active:not(:disabled){transform:scale(.97)}
 
 /* new parts, not yet switched on for everyone: they show only with ?new in the address */
 html:not(.new) .nw{display:none!important}
-html.new .od{display:none}
-html.new #p3{min-width:96px}
 /* the way down to it, inside the first paragraph: tall enough for a thumb without pushing the lines apart */
 .lead .lnk{display:inline;min-height:0;padding:13px 2px;font-size:inherit;white-space:nowrap}
 /* the 302 cm jump that moves with the scroll: a tall section with one screen that stays put (leap.js draws it) */
@@ -1114,7 +1114,7 @@ html.new #p3{min-width:96px}
   <section class="card sec" id="sec3d">
     <h2>3D 자세</h2>
     <div class="v3">
-      <div class="v3s"><canvas id="c3" aria-label="3D 마네킹 애니메이션. 끌어서 돌려 볼 수 있어요"></canvas><div class="hud" id="hud"></div></div>
+      <div class="v3s"><canvas id="c3" role="img" aria-label="3D 사람 애니메이션. 끌어서 돌려 볼 수 있어요"></canvas><div class="hud" id="hud"></div></div>
       <div class="v3c">
         <div class="v3b" id="v3b"><button type="button" data-v="side" aria-pressed="true">측면</button><button type="button" data-v="front">정면</button><button type="button" data-v="back">뒤</button><button type="button" data-v="top">위</button></div>
         <div class="v3b"><button type="button" id="gh3" aria-pressed="true" title="핵심 장면을 반투명하게 겹쳐 보여요">잔상</button><button type="button" id="tr3" aria-pressed="true" title="엉덩이가 지나간 길">궤적</button></div>
@@ -1122,8 +1122,8 @@ html.new #p3{min-width:96px}
         <div class="v3p"><button type="button" id="p3">재생</button><button type="button" id="km" hidden>공 놓는 순간</button><input type="range" id="s3" min="0" max="1000" value="0" aria-label="3D 재생 위치"><span id="t3">0.00초</span></div>
       </div>
     </div>
-    <p class="note nw">누구의 영상이든 같은 체형의 사람으로 보여 줘서 자세만 서로 비교하기 쉬워요. 몸의 기울기와 팔다리 각도, 발이 뜬 높이는 영상에 맞췄어요. 끌어서 돌려 보고, 두 손가락으로 확대할 수 있어요. 카메라 한 대로 찍은 영상이라 팔다리가 옆으로 벌어진 정도는 어림한 거예요. 발 둘레가 초록색이면 바닥에 닿은 것, 주황색 점선이면 떠 있는 높이예요.<span id="n3m"> 제멀 매트의 숫자는 직접 넣은 기록에 맞췄어요.</span></p>
-    <p class="note od">누구의 영상이든 같은 체형의 마네킹으로 보여 줘요. 관절이 꺾이는 방향만 영상에서 가져와서 자세를 서로 비교하기 쉬워요. 끌어서 돌려 보고, 두 손가락으로 확대할 수 있어요. 카메라 한 대로 깊이를 추정한 3D라 카메라를 향하는 앞뒤 방향은 오차가 클 수 있어요. 바닥은 처음 서 있는 자세로 영상 속 바닥을 3D 평면으로 세운 거예요. 발 밑 고리가 초록색이면 바닥에 닿은 것, 주황색 점선이면 떠 있는 높이예요. 제멀판 눈금은 cm예요.</p>
+    <p class="note">끌어서 돌려 보고, 두 손가락으로 확대할 수 있어요. 흐리게 남은 모습은 핵심 장면이고, 점선은 <span id="n3t">엉덩이가</span> 지나간 길이에요.</p>
+    <p class="note">누구의 영상이든 같은 체형의 사람으로 보여 줘서 자세만 비교하기 쉬워요. 몸의 기울기와 팔다리 각도, 발이 뜬 높이는 영상에 맞췄고, 팔다리가 옆으로 벌어진 정도는 카메라 한 대로 찍은 영상이라 어림한 거예요.<span id="n3m"> 줄자의 숫자는 직접 넣은 기록에 맞췄어요.</span></p>
   </section>
   <section class="card sec" id="secCoach">
     <h2>AI 코치에게 더 물어보기</h2>
@@ -3075,12 +3075,11 @@ function drawPose(p,idx,ctx=oc,W=ov.width,H=ov.height,at={x:0,y:0,w:W,h:H}){
   for(const i of [0,11,12,13,14,15,16,23,24,25,26,27,28]){const A=P(i);ctx.fillStyle=mine.has(i)?'#ffffff':'rgba(255,255,255,.8)';ctx.beginPath();ctx.arc(A.x,A.y,(mine.has(i)?5:3.5)*u,0,7);ctx.fill()}
 }
 
-/* ---------- 3D mannequin ---------- */
+/* ---------- 3D body ---------- */
 // Everyone gets the same standard body (about 175 cm). Only joint directions come from the video,
 // so joint angles are kept while body shape never changes.
 const BL={pel:.11,torso:.50,sh:.19,neck:.08,head:.11,ua:.29,fa:.26,th:.44,shin:.42,foot:.20,heel:.07};
 const STD_NOSE_HEEL=1.56;
-const NEW=document.documentElement.classList.contains('new');      // the parts that are not switched on for everyone yet
 const c3=$('c3');
 let T=null,t3=0,play3=false,spd3=.5,anim=null,lastTs=0,viewKey='side';
 function nm(v){const l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l]}
@@ -3118,7 +3117,7 @@ function retarget(w,near,p){
 }
 // MediaPipe sometimes swaps left and right for a frame or two (the body seems to spin round) and
 // single frames can jump. Keep the sides the same way round, then drop one-frame jumps (median of
-// three) and soften the rest (1-2-1 average), so the mannequin never changes pose in a blink.
+// three) and soften the rest (1-2-1 average), so the body never changes pose in a blink.
 const PAIRS=[[1,4],[2,5],[3,6],[7,8],[9,10],[11,12],[13,14],[15,16],[17,18],[19,20],[21,22],[23,24],[25,26],[27,28],[29,30],[31,32]];
 function swapLR(a){const b=a.slice();for(const [i,j] of PAIRS){b[i]=a[j];b[j]=a[i]}return b}
 function clean3(fr,knee){
@@ -3287,13 +3286,13 @@ function side3(d,P,W,near,k,upr){
 }
 // A clip not filmed from the side: seen from there a flat foot seems to point down. What the feet show while the athlete stands
 // counts as flat, and the soles of the shoes, not the joints, stand on the floor.
-function shoes3(p3,till){
+function shoes3(p3,till,level){
   const DEG=Math.PI/180,cl=(x,a,b)=>Math.min(b,Math.max(a,x)),lift=p3.map(J=>Math.max(0,Math.min(...['Lto','Rto','Lhe','Rhe'].map(k=>J[k][1]))-.045)),low=p3.map(()=>Infinity);
   for(const q of ['L','R']){
     const v=p3.map(J=>nm(sub(J[q+'to'],J[q+'he']))),pit=v.map(w=>Math.asin(cl(-w[1],-1,1))),flat=cl(pct(pit.slice(0,Math.max(3,till)),.25),-40*DEG,40*DEG);
     let hx=1,hz=0;
     p3.forEach((J,i)=>{const l=Math.hypot(v[i][0],v[i][2]);if(l>.3){hx=v[i][0]/l;hz=v[i][2]/l}
-      let p=pit[i]-flat;{const u=cl((Math.abs(p)-6*DEG)/(10*DEG),0,1);p*=u*u*(3-2*u)}
+      let p=level?0:pit[i]-flat;{const u=cl((Math.abs(p)-6*DEG)/(10*DEG),0,1);p*=u*u*(3-2*u)}
       const c=Math.cos(p),n=Math.sin(p),fw=[hx*c,-n,hz*c],up=[hx*n,c,hz*n],A=J[q+'an'];
       J[q+'to']=add(add(A,fw,.18),up,-.043);J[q+'he']=add(add(A,fw,-.05),up,-.043);
       for(const x of [SOLE3.heel,SOLE3.toe])low[i]=Math.min(low[i],A[1]-up[1]*SOLE3.ank+fw[1]*x)});
@@ -3309,7 +3308,9 @@ function prep3(){
   const near=d.s.side;
   const W=clean3(fr,s.knee);
   let last=null;
-  const P=W.map(x=>{if(x)last=retarget(x.w,near,x.p);return last});
+  // from the front or from behind both arms and both legs are seen: each keeps its own way
+  const wide=med(W.map(x=>{if(!x)return NaN;const h=[x.w[23].x-x.w[24].x,x.w[23].z-x.w[24].z];return Math.abs(h[0])/(Math.hypot(h[0],h[1])||1)}))>.7;
+  const P=W.map(x=>{if(x)last=retarget(x.w,wide?null:near,x.p);return last});
   const first=P.find(Boolean);for(let i=0;i<n&&!P[i];i++)P[i]=first;
   if(!first){d.p3=null;return}
   // The camera is rarely level, and the model's 'up' is the camera's. Standing still at the start,
@@ -3327,7 +3328,7 @@ function prep3(){
   }
   // Facing. None of these tests turns the body round: the feet stay pointing one way. The hip line
   // the turn is read from points almost straight into the screen in a side view, where depth is
-  // the model's weakest guess, so its direction wobbles from frame to frame and the mannequin
+  // the model's weakest guess, so its direction wobbles from frame to frame and the body
   // seemed to swivel. Every frame is turned about the vertical to the clip's average facing;
   // twisting of the shoulders against the hips is kept.
   {
@@ -3351,7 +3352,7 @@ function prep3(){
       P[i]=o;
     }
   }
-  if(NEW){const q=side3(d,P,W,near,k,upr);if(q){d.p3=q.p3;d.land3=q.land;d.dir3=q.f;d.q3=d.sc.cmPx>0?k/(d.sc.cmPx/100):1;return}}
+  {const q=side3(d,P,W,near,k,upr);if(q){d.p3=q.p3;d.land3=q.land;d.dir3=q.f;d.q3=d.sc.cmPx>0?k/(d.sc.cmPx/100):1;return}}
   d.land3=null;
   const FOOT_R=.045;
   const air=jump?d.vis?.air:null,inAir=i=>!!air&&i>air[0]&&i<air[1];
@@ -3382,7 +3383,10 @@ function prep3(){
       cx/=ws;cy/=ws;cz/=ws;
       const fx=(J.Lto[0]+J.Rto[0]+J.Lhe[0]+J.Rhe[0])/4,fz=(J.Lto[2]+J.Rto[2]+J.Lhe[2]+J.Rhe[2])/4;
       const fy=Math.min(J.Lto[1],J.Rto[1],J.Lhe[1],J.Rhe[1]);
-      const dx=cx-fx,dz=cz-fz,dd=Math.hypot(dx,dz),h=cy-fy,L=Math.hypot(dd,h);
+      let dx=cx-fx,dz=cz-fz;
+      // from the front the picture shows how far the body leans to the side: only forward or back is a guess
+      if(wide){const q=nm(sub(J.Lhip,J.Rhip)),a=nm([-q[2],0,q[0]]),m=dx*a[0]+dz*a[2];dx=m*a[0];dz=m*a[2]}
+      const dd=Math.hypot(dx,dz),h=cy-fy,L=Math.hypot(dd,h);
       if(dd<=R||L<.2)return [0,0,fx,fy,fz];
       const th=Math.atan2(dd,h)-Math.asin(Math.min(1,R/L));
       return [-dz/dd*th,dx/dd*th,fx,fy,fz];               // rotation axis times angle, pivot
@@ -3396,11 +3400,20 @@ function prep3(){
       const o={};for(const key in P[i])o[key]=rot(P[i][key]);P[i]=o;
     }
   }
+  const flatFeet=wide&&!jump&&d.s.W>0;
+  if(flatFeet){
+    // where the feet stand and how high the hips are above them the picture shows. The feet stay where they are, so their
+    // place is the median of the whole clip: in some frames the leg of somebody behind the athlete is taken for theirs
+    const px=(q,a,b)=>q?.p?Math.hypot((q.p[a].x-q.p[b].x)*s.W,(q.p[a].y-q.p[b].y)*s.H):NaN,len=(a,b)=>pct(W.flatMap(q=>[px(q,a,b),px(q,a+1,b+1)]),.9),m=(BL.th+BL.shin)/(len(23,25)+len(25,27));
+    const hip=(q,c)=>(q.p[23][c]+q.p[24][c])/2,X=[27,28].map(j=>med(W.map(q=>q?.p?(q.p[j].x-hip(q,'x'))*s.W*m:NaN))),
+      toe=[31,32].map(j=>Math.max(-.6,Math.min(.6,med(W.map(q=>q?.p?(q.p[j].x-q.p[j-2].x)*s.W*m/BL.foot:NaN))||0)));let y=NaN;
+    if(m>0)P.forEach((J,i)=>{const q=W[i];if(q?.p)y=(Math.max(q.p[27].y,q.p[28].y)-hip(q,'y'))*s.H*m;if(ok(y))P[i]=level3(J,X,y,toe)});
+  }
   const low=J=>Math.min(...Object.values(J).map(v=>v[1]));
   const FEET=['Lto','Rto','Lhe','Rhe'];
   const anc=J=>{let x=0,z=0;for(const f of FEET){x+=J[f][0];z+=J[f][2]}return [x/4,z/4]};
   // Feet that stand on the floor stay where they are: the body moves over them (squat, swing,
-  // lean) instead of the whole mannequin sliding. In the air the hips follow the path in the video.
+  // lean) instead of the whole body sliding. In the air the hips follow the path in the video.
   const lock=!(d.ev==='mb'&&d.num?.step>=12);
   const hipRx=i=>(s.hipX[i]-hx0)*k;
   const RX=new Array(n).fill(0),RY=new Array(n).fill(0),RZ=new Array(n).fill(0),gnd=new Array(n).fill(false);
@@ -3424,124 +3437,64 @@ function prep3(){
   // on the floor: steady height and position (median of 5 within each stretch on the ground)
   const steady=a=>{const o=a.slice();for(let i=0;i<n;i++){if(!gnd[i])continue;const w=[];for(let j=i-2;j<=i+2;j++)if(j>=0&&j<n&&gnd[j])w.push(a[j]);o[i]=med(w)}return o};
   const RY2=RY,RX2=lock?steady(RX):RX,RZ2=lock?steady(RZ):RZ;
-  // medicine ball: when the front of a foot really comes up, the mannequin rises with it
+  // medicine ball: when the front of a foot really comes up, the body rises with it
   const up=d.ev==='mb'&&d.num?.lift>=5&&d.toeUp?d.toeUp:null;
   d.p3=P.map((J,i)=>{
     const ry=RY2[i]+(up&&ok(up[i])&&up[i]*k>.03?up[i]*k:0);
     const o={};for(const key in J)o[key]=[J[key][0]+RX2[i],J[key][1]+ry,J[key][2]+RZ2[i]];
     return o;
   });
-  if(NEW)shoes3(d.p3,(air?air[0]:d.num?.i?.rel)??n);
+  if(d.ev==='mb'&&d.num?.i?.rel>=0)arms3(d.p3,d.num.i.rel);
+  shoes3(d.p3,(air?air[0]:d.num?.i?.rel)??n,flatFeet);
   d.dir3=Math.sign(s.hipX[n-1]-s.hipX[0])||1;
-  // mannequin metres per real metre: the mannequin is one standard size, the props are drawn to it
+  // metres of the 3D body per real metre: the body is one standard size, the props are drawn to it
   d.q3=d.sc.cmPx>0?k/(d.sc.cmPx/100):1;
 }
-async function init3(){
-  if(T)return T;
+// The same clip: both feet stand side by side on one floor, x to the right of the hips' middle and y0 below it (m), the toes
+// turned t to the right (sine). Each leg is bent anew to fit, the knee points as before
+function level3(J,x,y0,t){
+  const h=nm(sub(J.Lhip,J.Rhip)),f=nm([-h[2],0,h[0]]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],o={...J},L=BL.th+BL.shin-.004,R=J.root,a=(dot(sub(J.Lan,R),f)+dot(sub(J.Ran,R),f))/2;
+  const at=x.map(q=>{const l=(q-a*f[0])/h[0];return [R[0]+h[0]*l+f[0]*a,0,R[2]+h[2]*l+f[2]*a]}),low=at.map((A,k)=>{const H=J['LR'[k]+'hip'];return H[1]-Math.sqrt(Math.max(.01,L*L-(A[0]-H[0])**2-(A[2]-H[2])**2))}),y=Math.max(R[1]-y0,...low);
+  at.forEach((A,k)=>{
+    const q='LR'[k],H=J[q+'hip'],v=sub([A[0],y,A[2]],H),D=Math.max(.2,Math.min(L,Math.hypot(...v))),u=nm(v),kn=sub(J[q+'kn'],H),s=nm(add(kn,u,-dot(kn,u))),n=(BL.th**2+D*D-BL.shin**2)/(2*BL.th*D);
+    o[q+'kn']=add(add(H,u,BL.th*n),s,BL.th*Math.sqrt(Math.max(0,1-n*n)));o[q+'an']=add(H,u,D);
+    const d=add([t[k],0,0],f,Math.sqrt(1-t[k]*t[k]));o[q+'to']=add(o[q+'an'],d,.18);o[q+'he']=add(o[q+'an'],d,-.05);
+  });
+  return o;
+}
+// A throw filmed from the front or from behind: how deep the arms are is only guessed, and the guess comes too late:
+// at the release it still has them behind the head. By then they point no further back than straight up (their place in
+// the picture stays), and the hands stay in front of that until they are down again
+function arms3(P,rel){
+  const J0=P[rel],h=nm(sub(J0.Lhip,J0.Rhip)),f=[-h[2],0,h[0]],m=Math.max(1,Math.round(.17*fps));if(Math.abs(f[0])>.7)return;
+  for(let i=Math.max(0,rel-m);i<=Math.min(P.length-1,rel+m);i++){
+    const J=P[i],u=Math.min(1,(i-rel+m)/m),w=u*u*(3-2*u);
+    for(const L of ['L','R']){
+      const up=(a,b,len)=>{const v=sub(b,a),z=v[0]*f[0]+v[2]*f[2];return add(a,nm(z<0&&v[1]>0?add(v,f,-z*w):v),len)};
+      const el=up(J[L+'sh'],J[L+'el'],BL.ua),wr=up([0,0,0],sub(J[L+'wr'],J[L+'el']),BL.fa);J[L+'el']=el;J[L+'wr']=add(el,wr,1);
+    }
+  }
+}
+// The 3D of the results: the athlete of the 302 cm jump in the same inks (leap.js). One body for everyone, printed in dots
+// that keep to it, its shadow on the blue mat, the tape from the start line to the heel
+let wait3=null;
+const init3=()=>T?Promise.resolve(T):wait3||(wait3=make3().finally(()=>{wait3=null}));      // two analyses in a row build it only once
+async function make3(){
+  let got=false;
   try{
-    const THREE=await import('three');
-    const {OrbitControls}=await import('three/addons/controls/OrbitControls.js');
-    const r=new THREE.WebGLRenderer({canvas:c3,antialias:true});
-    r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));r.setClearColor(0x0b0d10);
-    // filmic tone mapping keeps the bright key light from flattening the body into one grey
-    r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.05;
-    r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;
-    const scene=new THREE.Scene();scene.fog=new THREE.Fog(0x0b0d10,8,20);
-    const cam=new THREE.PerspectiveCamera(35,1,.05,60);
-    const ctl=new OrbitControls(cam,c3);ctl.enableDamping=true;ctl.dampingFactor=.12;ctl.minDistance=1.2;ctl.maxDistance=12;ctl.maxPolarAngle=Math.PI*.495;ctl.enablePan=false;
-    // three-point studio light: soft sky fill, a warm key that casts the shadow, a cool rim that
-    // separates the body's outline from the dark background
-    scene.add(new THREE.HemisphereLight(0xdfe6ff,0x1a1d22,1.0));
-    const sun=new THREE.DirectionalLight(0xfff4e8,2.2);sun.position.set(2.5,5,3.5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
-    sun.shadow.radius=4;sun.shadow.bias=-.0004;sun.shadow.normalBias=.02;
-    Object.assign(sun.shadow.camera,{left:-3,right:3,top:3,bottom:-3,near:.5,far:14});scene.add(sun);scene.add(sun.target);
-    const rim=new THREE.DirectionalLight(0x8fb4ff,1.4);rim.position.set(-3,2.5,-4);scene.add(rim);scene.add(rim.target);
-    const floor=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshStandardMaterial({color:0x14181d,roughness:1}));
-    floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
-    // a soft pool of light on the floor under the athlete (a studio spot, drawn once on a canvas)
-    const spotTex=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),gr=g.createRadialGradient(128,128,0,128,128,128);
-      gr.addColorStop(0,'rgba(143,180,255,.20)');gr.addColorStop(.55,'rgba(143,180,255,.06)');gr.addColorStop(1,'rgba(143,180,255,0)');g.fillStyle=gr;g.fillRect(0,0,256,256);
-      const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
-    const pool=new THREE.Mesh(new THREE.PlaneGeometry(5,5),new THREE.MeshBasicMaterial({map:spotTex,transparent:true,depthWrite:false}));
-    pool.rotation.x=-Math.PI/2;pool.position.y=.002;scene.add(pool);
-    const grid=new THREE.GridHelper(40,80,0x2b313a,0x1d2229);grid.position.y=.001;scene.add(grid);
-    const skin=new THREE.MeshStandardMaterial({color:0xc9ced6,roughness:.5,metalness:.05});
-    const jointM=new THREE.MeshStandardMaterial({color:0x8fb4ff,roughness:.4});
-    const UP=new THREE.Vector3(0,1,0);
-    const mk=(geo,m=skin)=>{const o=new THREE.Mesh(geo,m);o.castShadow=true;scene.add(o);return o};
-    const seg=(a,b,rad,len)=>({a,b,m:mk(new THREE.CapsuleGeometry(rad,len,6,14))});
-    // the athlete (athlete.js): the same body for everyone. Where that file cannot be had, the plain mannequin below stands in
-    const A3=NEW?await import('./athlete.js?v=1').catch(e=>{console.warn(e);return null}):null;
-    if(A3)skin.visible=jointM.visible=false;
-    const segs=[
-      seg('Lhip','Rhip',.085,BL.pel*2),seg('root','neck',.125,BL.torso-.08),seg('Lsh','Rsh',.065,BL.sh*2),
-      seg('Lsh','Lel',.047,BL.ua),seg('Lel','Lwr',.04,BL.fa),seg('Rsh','Rel',.047,BL.ua),seg('Rel','Rwr',.04,BL.fa),
-      seg('Lhip','Lkn',.07,BL.th),seg('Lkn','Lan',.055,BL.shin),seg('Rhip','Rkn',.07,BL.th),seg('Rkn','Ran',.055,BL.shin),
-      seg('Lan','Lto',.04,BL.foot-.03),seg('Ran','Rto',.04,BL.foot-.03),seg('Lhe','Lto',.035,BL.foot),seg('Rhe','Rto',.035,BL.foot),seg('neck','head',.04,BL.neck)];
-    const head=mk(new THREE.SphereGeometry(BL.head,24,18));
-    const hands=['Lwr','Rwr'].map(k=>({k,m:mk(new THREE.SphereGeometry(.045,14,10))}));
-    const joints=['Lkn','Rkn','Lel','Rel','Lhip','Rhip'].map(k=>({k,m:mk(new THREE.SphereGeometry(.03,12,8),jointM)}));
-    const va=new THREE.Vector3(),vb=new THREE.Vector3(),vd=new THREE.Vector3();
-    // see-through copies of the body for the key scenes ("잔상"): the whole movement in one picture
-    function ghostBody(color){
-      const m=new THREE.MeshStandardMaterial({color,roughness:.6,transparent:true,opacity:.14,depthWrite:false});
-      const g=new THREE.Group();scene.add(g);
-      const ss=segs.map(x=>{const o=new THREE.Mesh(x.m.geometry,m);g.add(o);return {a:x.a,b:x.b,m:o}});
-      const hd=new THREE.Mesh(head.geometry,m);g.add(hd);
-      return {g,set(J){for(const x of ss){va.fromArray(J[x.a]);vb.fromArray(J[x.b]);x.m.position.copy(va).add(vb).multiplyScalar(.5);vd.copy(vb).sub(va).normalize();x.m.quaternion.setFromUnitVectors(UP,vd)}hd.position.fromArray(J.head)}};
-    }
-    const ghosts=[0x8fb4ff,0x8fb4ff,0xffd27a,0x8fb4ff,0x8fb4ff,0x8fb4ff].map(ghostBody);
-    // the hips' path through the clip, with dots at the key scenes
-    const pathLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineDashedMaterial({color:0x8fb4ff,dashSize:.05,gapSize:.04,transparent:true,opacity:.7}));scene.add(pathLine);
-    const dotM=new THREE.MeshBasicMaterial({color:0xffd27a}),dots=[0,1,2,3,4,5].map(()=>{const o=new THREE.Mesh(new THREE.SphereGeometry(.025,10,8),dotM);scene.add(o);return o});
-    let pose=function(J){
-      for(const g of segs){va.fromArray(J[g.a]);vb.fromArray(J[g.b]);g.m.position.copy(va).add(vb).multiplyScalar(.5);vd.copy(vb).sub(va).normalize();g.m.quaternion.setFromUnitVectors(UP,vd)}
-      head.position.fromArray(J.head);
-      for(const h of hands)h.m.position.fromArray(J[h.k]);
-      for(const j of joints)j.m.position.fromArray(J[j.k]);
-    }
-    if(A3){
-      const man=A3.makeAthlete(THREE,{seg:18,step:.016}),G=man.geometry;
-      c3.setAttribute('aria-label','3D 사람 애니메이션. 끌어서 돌려 볼 수 있어요');
-      // skin, shirt, shorts, socks, shoes, soles, hair: decided for every dot of the picture, so the hems stay sharp
-      const cols=[0xd3d6dc,0x4a4f5a,0xf1f2f4,0xf1f2f4,0xc8f03c,0xe9ebee,0x24262b].map(c=>new THREE.Color(c));
-      const cloth=new THREE.MeshStandardMaterial({roughness:.72,metalness:0});
-      cloth.onBeforeCompile=s=>{
-        s.uniforms.uCols={value:cols};
-        s.vertexShader='attribute float tube;attribute vec3 ring;varying float vTube;varying vec3 vRing;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvTube=tube;vRing=ring;');
-        s.fragmentShader='uniform vec3 uCols[7];varying float vTube;varying vec3 vRing;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-        {float k=floor(vTube+.5);int p=0;
-        if(k==${A3.TUBE.shirt}.)p=1;else if(k==${A3.TUBE.hips}.||k==${A3.TUBE.hole}.)p=2;
-        else if(k==${A3.TUBE.shoe}.)p=vRing.z<-.35?5:4;
-        else if(k==${A3.TUBE.leg}.&&vRing.x>${A3.SOCK.toFixed(3)})p=3;
-        else if(k==${A3.TUBE.head}.&&vRing.x>.03+.035*vRing.y-.035*max(0.,-vRing.y))p=6;
-        for(int i=0;i<7;i++)if(i==p)diffuseColor.rgb=uCols[i];}`)};
-      const body=new THREE.Mesh(G,cloth);body.castShadow=body.receiveShadow=true;body.frustumCulled=false;scene.add(body);
-      pose=J=>man.set(J);
-      ghosts.forEach(g=>{
-        const c=new THREE.BufferGeometry(),o=new THREE.Mesh(c,g.g.children[0].material);o.frustumCulled=false;
-        for(const a of ['position','normal'])c.setAttribute(a,G.attributes[a].clone());c.setIndex(G.index);
-        // only its front is seen: the first drawing marks what is nearest, the second one paints it
-        const near=new THREE.Mesh(c,new THREE.MeshBasicMaterial({colorWrite:false,transparent:true}));near.frustumCulled=false;near.renderOrder=1;o.renderOrder=2;o.material.depthFunc=THREE.LessEqualDepth;
-        g.g.clear();g.g.add(near,o);
-        g.set=J=>{man.set(J);for(const a of ['position','normal']){c.attributes[a].array.set(G.attributes[a].array);c.attributes[a].needsUpdate=true}};
-      });
-    }
-    const ro=new ResizeObserver(()=>{const w=c3.clientWidth,h=c3.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()});ro.observe(c3);
-    // event props: the ball (medicine ball)
-    const ball=mk(new THREE.SphereGeometry(.1,24,18),new THREE.MeshStandardMaterial({color:0xd9822b,roughness:.7}));
-    // long-jump board on the floor (cm scale drawn on it) and the landing mark; feet contact rings
-    const board=new THREE.Mesh(new THREE.PlaneGeometry(3.6,.9),new THREE.MeshStandardMaterial({roughness:.9,transparent:true}));board.rotation.x=-Math.PI/2;board.receiveShadow=true;scene.add(board);
-    const label=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthTest:false}));scene.add(label);
-    const land=mk(new THREE.BoxGeometry(.03,.006,.6),new THREE.MeshBasicMaterial({color:0xff4f6d}));land.castShadow=false;
-    const feet=[0,1].map(()=>{const ring=new THREE.Mesh(NEW?new THREE.RingGeometry(.185,.2,48):new THREE.RingGeometry(.07,.095,32),new THREE.MeshBasicMaterial({color:0x1db870,transparent:true,opacity:.9,depthWrite:false}));ring.rotation.x=-Math.PI/2;scene.add(ring);
-      const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineDashedMaterial({color:0xff6a3d,dashSize:.03,gapSize:.025}));scene.add(line);return {ring,line}});
-    for(const o of [ball,board,label,land])o.visible=false;
-    T={THREE,r,scene,cam,ctl,pose,sun,rim,pool,ghosts,pathLine,dots,feet,tgt:new THREE.Vector3(0,.9,0),props:{ball,board,label,land}};
-    return T;
+    const THREE=await import('three'),{OrbitControls}=await import('three/addons/controls/OrbitControls.js'),L=await import('./leap.js?v=2');got=true;
+    const r=new THREE.WebGLRenderer({canvas:c3,antialias:true}),scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(26,1,.1,80),ctl=new OrbitControls(cam,c3);
+    r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));r.setClearColor(0x0D0E10);
+    ctl.enableDamping=true;ctl.dampingFactor=.12;ctl.minDistance=2;ctl.maxDistance=16;ctl.maxPolarAngle=Math.PI*.495;ctl.enablePan=false;
+    const dot={uAnchor:{value:new THREE.Vector2()},uCell:{value:6}},set=L.cast(dot),ghosts=Array.from({length:6},set.ghost),tape=L.tape(set,r.capabilities.getMaxAnisotropy(),3.8),bead=L.bead(set.C),ball=set.ball(.1);
+    set.man.onBeforeRender=()=>r.clearDepth();                         // always in front of the poses it left behind
+    const label=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthTest:false}));label.renderOrder=9;label.visible=ball.visible=false;
+    scene.add(set.mat,set.shade,set.man,...ghosts,tape.strip,tape.mark,bead,ball,label);
+    new ResizeObserver(()=>{const w=c3.clientWidth,h=c3.clientHeight;if(!(w&&h))return;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}).observe(c3);
+    return T={THREE,L,r,scene,cam,ctl,dot,set,ghosts,tape,bead,ball,label,trail:null,lane:null,far:{value:6},v:new THREE.Vector3(),tgt:new THREE.Vector3(0,LOOK3,0),bright:new THREE.Color(1,1,1),faint:new THREE.Color(.12,.12,.13)};
   }catch(e){
     console.warn(e);
-    $('hud').innerHTML='<span>이 브라우저에서는 3D를 볼 수 없어요 (WebGL 미지원)</span>';
+    $('hud').innerHTML=`<span>${got?'이 브라우저에서는 3D를 볼 수 없어요 (WebGL 미지원)':'3D를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'}</span>`;
     return null;
   }
 }
@@ -3564,32 +3517,35 @@ function posAt(t){
   if(lo<0)for(const k in o)if(k!=='sole'&&k!=='toes')o[k][1]-=lo;
   return {J:o,i:f<.5?i:j};
 }
+const LOOK3=.8;      // the height the camera looks at: from the record under the mat to the hands over the head
 function camFor(key,tg){
-  const d=data?.dir3||1;
-  const off={side:[0,.35,4.4],front:[d*4.4,.35,0],back:[-d*4.4,.35,0],top:[0,5.2,.01]}[key];
+  // w: the way of the jump or the throw, s: from the side, on the side the clip was filmed from
+  const w=data?.way||[data?.dir3||1,0,0],s=w[0]<-.35?[w[2],0,-w[0]]:[-w[2],0,w[0]];
+  // a little from above, so that the mat lies under the athlete as in the 302 cm jump
+  const at=(v,r,h)=>[v[0]*r,h,v[2]*r],off={side:at(s,5.9,1.2),front:at(w,5.9,1.2),back:at(w,-5.9,1.2),top:at(s,.5,6.2)}[key];
   return [tg.x+off[0],tg.y+off[1],tg.z+off[2]];
 }
 function view(k){
   viewKey=k;
   for(const b of $('v3b').children)b.setAttribute('aria-pressed',b.dataset.v===k);
   if(!T||!data?.p3)return;
-  const {J}=posAt(t3);T.tgt.set(J.root[0],.9,J.root[2]);
+  const {J}=posAt(t3);T.tgt.set(J.root[0],LOOK3,J.root[2]);
   // glide to the new view instead of jumping (instant when motion is reduced)
-  const to=new T.THREE.Vector3().fromArray(camFor(k,T.tgt));
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!T.cam.position.lengthSq()){T.ctl.target.copy(T.tgt);T.cam.position.copy(to);T.ctl.update();camGlide=null}
-  else camGlide={from:T.cam.position.clone(),to,t:0};
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!T.cam.position.lengthSq()){T.ctl.target.copy(T.tgt);T.cam.position.fromArray(camFor(k,T.tgt));T.ctl.update();camGlide=null}
+  else camGlide={from:T.cam.position.clone(),to:new T.THREE.Vector3().fromArray(camFor(k,T.ctl.target)),t:0};   // seen from the place it looks at now: both move on together
 }
 let camGlide=null,ghostOn=true,trailOn=true;
 $('gh3').addEventListener('click',()=>{ghostOn=!ghostOn;$('gh3').setAttribute('aria-pressed',ghostOn);setGhosts()});
 $('tr3').addEventListener('click',()=>{trailOn=!trailOn;$('tr3').setAttribute('aria-pressed',trailOn);setGhosts()});
-// key scenes as see-through bodies, and the hips' path
+// the key scenes as poses it left behind, and the way of the hips
 function setGhosts(){
-  if(!T||!data?.p3)return;const ks=(data.keys||[]).filter(k=>k.i>=0&&k.i<data.p3.length).slice(0,T.ghosts.length);
-  const kmI=keyMoment()?.i;
-  T.ghosts.forEach((g,j)=>{const k=ks[j];g.g.visible=ghostOn&&!!k;g.g.userData.i=k?k.i:undefined;if(k){g.set(data.p3[k.i]);g.g.children.forEach(m=>m.material.color.set(k.i===kmI?0xffd27a:0x8fb4ff))}});
-  const [a,b]=span(),pts=[];for(let i=0;i<data.p3.length;i++){const t=data.fr[i].t;if(t<a-1e-6||t>b+1e-6)continue;const R=data.p3[i].root;pts.push(new T.THREE.Vector3(R[0],R[1],R[2]))}
-  T.pathLine.geometry.dispose();T.pathLine.geometry=new T.THREE.BufferGeometry().setFromPoints(pts);T.pathLine.computeLineDistances();T.pathLine.visible=trailOn&&pts.length>1;
-  T.dots.forEach((d,j)=>{const k=ks[j];d.visible=trailOn&&!!k;if(k)d.position.fromArray(data.p3[k.i].root)});
+  if(!T||!data?.p3)return;const ks=(data.keys||[]).filter(k=>k.i>=0&&k.i<data.p3.length).slice(0,T.ghosts.length),km=keyMoment()?.i;
+  T.ghosts.forEach((g,j)=>{const k=ks[j];g.visible=ghostOn&&!!k;g.userData.i=k?.i;if(k){T.set.body.set(data.p3[k.i]);g.take();g.material.uniforms.uGhost.value=(data.ev==='mb'?.55:.85)*(k.i===km?1.25:1)}});   // a throw stays in one place: fainter, or they hide the body
+  // a jump: the way of the hips, a throw: the way of the ball. While the athlete stands still the dashes would pile up: only points 3 cm apart
+  const mb=data.ev==='mb',[a,b]=span(),pts=[],ts=[];for(let i=mb?Math.max(0,(data.keys[0]?.i||0)-Math.round(.2*fps)):0;i<data.p3.length;i++){const t=data.fr[i].t,R=mb?ballAt(data.p3[i],t):data.p3[i].root,q=pts[pts.length-1];if(t<a-1e-6||t>b+1e-6||q&&Math.hypot(R[0]-q[0],R[1]-q[1],R[2]-q[2])<.03)continue;pts.push(R);ts.push(t)}
+  if(T.trail){const m=T.trail.mesh;T.scene.remove(m);m.geometry.dispose();m.material.dispose();m.dispose();T.trail=null}
+  if(trailOn&&pts.length>1){const w=T.trail=T.L.dashes(T.set.C,pts,0,T.far);w.t=w.at.map(x=>{const i=Math.floor(x);return ts[i]+(ts[Math.min(ts.length-1,i+1)]-ts[i])*(x-i)});if(mb)w.mesh.renderOrder=4;T.scene.add(w.mesh)}      // the ball's way runs behind the body and the ball
+  T.bead.visible=trailOn&&!mb;
 }
 $('v3b').addEventListener('click',e=>{const b=e.target.closest('button');if(b)view(b.dataset.v)});
 $('spd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;spd3=+b.dataset.s;for(const x of $('spd').children)x.setAttribute('aria-pressed',x===b)});
@@ -3625,104 +3581,70 @@ function loop3(ts){
   else if(!v.paused)t3=v.currentTime;
   t3=Math.max(a,Math.min(b,t3));
   const {J,i}=posAt(t3);
-  T.pose(J);
-  // a ghost sitting where the body is now only doubles it: hide that one
-  if(ghostOn&&T.ghosts)T.ghosts.forEach((g,j)=>{const k=(data.keys||[])[j];if(k&&g.g.userData.i!==undefined)g.g.visible=Math.abs(data.fr[g.g.userData.i].t-t3)>.08});
-  if(data.ev==='mb'){const bp=ballAt(J,t3);T.props.ball.visible=true;T.props.ball.position.fromArray(bp)}
+  T.set.body.set(J);
+  // a pose left behind right where the body is now only doubles it: hide that one
+  if(ghostOn)for(const g of T.ghosts)if(g.userData.i!==undefined)g.visible=Math.abs(data.fr[g.userData.i].t-t3)>.08;
+  if(data.ev==='mb')T.ball.position.fromArray(ballAt(J,t3));
+  // the part of the way that is still to come is fainter
+  if(T.trail){const m=T.trail.mesh;T.trail.t.forEach((t,k)=>m.setColorAt(k,t<=t3?T.bright:T.faint));m.instanceColor.needsUpdate=true}
+  T.bead.position.fromArray(J.root);
+  // the tape runs out with the heel, and where the athlete has landed it says the record
+  if(T.lane){const q=T.lane,l=t3>=q.t-.01?q.D:Math.max(0,Math.min(q.D,(heel3(J,q.dir)-q.x0)*q.dir));T.tape.pull(l/q.one,q.x0,q.z,q.one);if(!q.fits)T.tape.strip.visible=false;T.label.visible=q.D>0&&t3>=q.t-.01}
   // follow the athlete smoothly
-  const nt=new T.THREE.Vector3(J.root[0],Math.max(.9,J.root[1]),J.root[2]);
+  const nt=new T.THREE.Vector3(J.root[0],Math.max(LOOK3,J.root[1]-.1),J.root[2]);
   const shift=nt.clone().sub(T.ctl.target).multiplyScalar(.12);
   T.ctl.target.add(shift);T.cam.position.add(shift);
   if(camGlide){camGlide.t=Math.min(1,camGlide.t+dt/.6);const e=1-Math.pow(1-camGlide.t,3);camGlide.from.add(shift);camGlide.to.add(shift);
     T.cam.position.lerpVectors(camGlide.from,camGlide.to,e);if(camGlide.t>=1)camGlide=null}
-  T.pool.position.set(J.root[0],.002,J.root[2]);
-  // where each foot meets the floor: a green ring while it stands, and a dashed drop line with an
-  // orange ring once it is off the floor
-  for(const [j,L] of [[0,'L'],[1,'R']]){const f=T.feet[j],a=J[L+'to'],h=J[L+'he'];if(!a||!h){f.ring.visible=f.line.visible=false;continue}
-    const x=(a[0]+h[0])/2,z=(a[2]+h[2])/2,lo=Math.min(a[1],h[1]),up=lo>.075;
-    f.ring.visible=true;f.ring.position.set(x,.004,z);
-    if(NEW){f.ring.position.y=.008;f.ring.scale.set(1,.46,1);f.ring.rotation.z=-Math.atan2(a[2]-h[2],a[0]-h[0])}f.ring.material.color.set(up?0xff6a3d:0x1db870);f.ring.material.opacity=up?.6:.9;
-    f.line.visible=up;if(up){f.line.geometry.setFromPoints([new T.THREE.Vector3(x,lo,z),new T.THREE.Vector3(x,0,z)]);f.line.computeLineDistances()}}
-  T.rim.position.set(T.ctl.target.x-3,2.5,T.ctl.target.z-4);T.rim.target.position.copy(T.ctl.target);
-  T.sun.position.set(T.ctl.target.x+2.5,5,T.ctl.target.z+3.5);T.sun.target.position.copy(T.ctl.target);
-  T.ctl.update();T.r.render(T.scene,T.cam);
+  T.ctl.update();T.cam.updateMatrixWorld();
+  // the dots move with the body, and are as large as in the 302 cm jump
+  const pr=T.r.getPixelRatio(),px=c3.height/pr/(2*Math.tan(T.cam.fov*Math.PI/360)*T.cam.position.distanceTo(T.ctl.target));T.v.fromArray(J.root).project(T.cam);
+  T.far.value=T.cam.position.distanceTo(T.ctl.target);T.dot.uAnchor.value.set((T.v.x*.5+.5)*c3.width,(T.v.y*.5+.5)*c3.height);T.dot.uCell.value=Math.max(2.6,Math.min(7.5,px*.0235))*pr;
+  T.r.render(T.scene,T.cam);
   $('t3').textContent=t3.toFixed(2)+'초';
   if(document.activeElement!==$('s3'))$('s3').value=Math.round((t3-a)/((b-a)||1)*1000);
   hud(i);
   anim=requestAnimationFrame(loop3);
 }
 v.addEventListener('seeked',()=>{if(data&&!play3)t3=v.currentTime});
-// a texture with a cm scale: long side = len metres (real), ticks every 10 cm, numbers every 50 cm
-function scaleTex(len,across,base){
-  const c=document.createElement('canvas'),L=1024;c.width=L;c.height=Math.round(L*across/len);
-  const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,c.width,c.height);
-  for(let cm=0;cm<=len*100+1e-6;cm+=10){const p=cm/(len*100)*L,big=cm%50===0;g.fillStyle=cm===0?'#ff6a3d':big?'rgba(255,255,255,.85)':'rgba(255,255,255,.4)';
-    const w=cm===0?6:big?3:2,lenT=(cm===0?1:big?.32:.16)*c.height;
-    g.fillRect(p-w/2,0,w,lenT);if(big&&cm){g.font='bold 22px sans-serif';g.fillText(String(cm),p+5,lenT+22)}}
-  const t=new T.THREE.CanvasTexture(c);t.colorSpace=T.THREE.SRGBColorSpace;t.anisotropy=4;return t;
+// the record at the end of the tape, in the lime of the tape
+function tag3(sp,txt){
+  const c=document.createElement('canvas'),g=c.getContext('2d'),F='900 72px "Pretendard Variable",Pretendard,sans-serif';g.font=F;const w=Math.ceil(g.measureText(txt).width)+28;c.width=w;c.height=96;
+  g.font=F;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=16;g.strokeStyle='#0D0E10';g.strokeText(txt,w/2,50);g.fillStyle='#C8F03C';g.fillText(txt,w/2,50);
+  sp.material.map?.dispose();const t=sp.material.map=new T.THREE.CanvasTexture(c);t.colorSpace=T.THREE.SRGBColorSpace;sp.material.needsUpdate=true;sp.scale.set(.18*w/96,.18,1);
 }
-// the jump mat as it lies in the gym: blue, a white edge, a line every 10 cm and a number every 50, readable from the side
-function matTex(len,across,dir){
-  const c=document.createElement('canvas'),L=2048,W=Math.round(L*across/len),g=c.getContext('2d'),u=L/(len*100);c.width=L;c.height=W;
-  g.fillStyle='#2E6DB4';g.fillRect(0,0,L,W);g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=2.2*u;g.strokeRect(3*u,3*u,L-6*u,W-6*u);
-  g.fillStyle='rgba(255,255,255,.9)';g.font=`800 ${11*u}px "Pretendard Variable",Pretendard,sans-serif`;g.textAlign='center';
-  for(let cm=10;cm<len*100-4;cm+=10){const x=(dir>0?cm:len*100-cm)*u,big=cm%50===0;g.fillRect(x-(big?.8:.4)*u,W-(big?17:10)*u,(big?1.6:.8)*u,(big?14:7)*u);if(big)g.fillText(String(cm),x,W-21*u)}
-  const t=new T.THREE.CanvasTexture(c);t.colorSpace=T.THREE.SRGBColorSpace;t.anisotropy=8;return t;
-}
-function tagSprite(sp,txt){
-  const c=document.createElement('canvas'),g=c.getContext('2d'),F='800 60px "Pretendard Variable",Pretendard,sans-serif';g.font=F;const w=Math.ceil(g.measureText(txt).width)+44;c.width=w;c.height=88;
-  g.fillStyle='#C8F03C';g.beginPath();g.roundRect(0,0,w,88,10);g.fill();g.fillStyle='#0D0E10';g.font=F;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,w/2,47);
-  sp.material.map?.dispose();const t=sp.material.map=new T.THREE.CanvasTexture(c);t.colorSpace=T.THREE.SRGBColorSpace;sp.material.needsUpdate=true;sp.scale.set(.13*w/88,.13,1);
-}
-// the start line at the tips of the shoes, the tape at the heel. The numbers on the mat follow the record the athlete typed
-// in: it was measured, the length in the picture is only worked out from the body
+// the back of the heel that is further back, along the jump
+const heel3=(J,dir)=>(dir>0?Math.min(J.Lhe[0],J.Rhe[0]):Math.max(J.Lhe[0],J.Rhe[0]))-dir*.027;
+// Long jump: the start line at the tips of the shoes, the tape to the heel. The numbers on the tape follow the record the
+// athlete typed in: it was measured, the length in the picture is only worked out from the body
 function setMat(again){
-  const {board,label,land}=T.props,d=data,P=d.p3,q=d.q3||1,dir=d.dir3||1,J0=P[0],m=d.land3,li=d.num?.li,far=(J,k)=>dir>0?Math.max(J['L'+k][0],J['R'+k][0]):Math.min(J['L'+k][0],J['R'+k][0]);
-  const x0=m?m.x0:far(J0,'to')+dir*.03,z0=(J0.Lto[2]+J0.Rto[2])/2,J1=li>=0&&li<P.length?P[li]:null,x1=!J1?NaN:(dir>0?Math.min(J1.Lhe[0],J1.Rhe[0]):Math.max(J1.Lhe[0],J1.Rhe[0]))-dir*.027;
-  const D=(x1-x0)*dir,rec=d.rec?.u==='cm'?d.rec.v:NaN,s=D/(rec/100),fits=s/q>.7&&s/q<1.4,one=fits?s:q;
-  board.material.map?.dispose();board.material.map=matTex(3.6,.9,dir);board.material.needsUpdate=true;
-  board.scale.set(one,1,1);board.rotation.set(-Math.PI/2,0,0);board.position.set(x0+dir*1.8*one,.003,z0);
-  // the page's font comes in pieces: print the mat and the tag again when the figures have arrived
+  const d=data,P=d.p3,q=d.q3||1,dir=d.dir3||1,J0=P[0],m=d.land3,seen=d.num?.li>=0&&d.num.li<P.length&&!d.num.open&&!d.num.shut,li=m?d.vis.air[1]:d.num?.li;
+  const x0=m?m.x0:(dir>0?Math.max(J0.Lto[0],J0.Rto[0]):Math.min(J0.Lto[0],J0.Rto[0]))+dir*.03,z0=(J0.Lto[2]+J0.Rto[2])/2,D=seen?Math.max(0,((m?m.x1:heel3(P[li],dir))-x0)*dir):0,rec=d.rec?.u==='cm'?d.rec.v:NaN,s=D/(rec/100),fits=s/q>.7&&s/q<1.4;
+  T.set.lay({x:x0,z:z0,dx:dir});T.tape.print(dir);T.lane={x0,dir,z:z0+.62,D,one:fits?s:q,fits,t:D>0?d.fr[li].t:Infinity};
+  if(D>0){tag3(T.label,fits?`${rec}cm`:'착지');T.label.position.set(x0+dir*D,-.2,z0+.63)}
+  // the page's font comes in pieces: print the tape and the record again when the figures have arrived
   const F='800 60px "Pretendard Variable"',X='0123456789cm착지';if(!again&&document.fonts?.check&&!document.fonts.check(F,X))document.fonts.load(F,X).then(()=>{if(data===d&&T)setMat(true)},()=>{});
-  land.visible=label.visible=D>0;
-  if(D>0){land.position.set(x1-dir*.015,.006,z0);land.scale.set(1,1,1.5);land.material.color.set(0xc8f03c);land.material.toneMapped=false;land.material.needsUpdate=true;
-    tagSprite(label,fits?`${rec}cm`:'착지');label.material.toneMapped=false;label.material.depthTest=true;label.position.set(x1,.07,z0+.78)}
-}
-function textSprite(sp,txt){
-  const c=document.createElement('canvas');c.width=256;c.height=96;const g=c.getContext('2d');
-  g.fillStyle='rgba(255,79,109,.95)';g.beginPath();g.roundRect(8,14,240,68,18);g.fill();g.fillStyle='#fff';g.font='800 44px sans-serif';g.textAlign='center';g.fillText(txt,128,64);
-  sp.material.map?.dispose();sp.material.map=new T.THREE.CanvasTexture(c);sp.material.needsUpdate=true;sp.scale.set(.5,.19,1);
 }
 function setProps(){
-  const {ball,board,label,land}=T.props,d=data,P=d.p3,ev=d.ev,q=d.q3||1;
-  ball.visible=ev==='mb';board.visible=ev==='lj';label.visible=land.visible=false;
-  d.ballFly=null;
-  $('n3m').classList.toggle('hidden',ev!=='lj');
-  if(ev==='lj'&&NEW)setMat();
-  else if(ev==='lj'){
-    // the board: the start line under the front toes before the jump, a cm scale along the jump,
-    // and the record where the rear heel came down
-    const dir=d.dir3||1,J0=P[0],fx=dir>0?Math.max(J0.Lto[0],J0.Rto[0]):Math.min(J0.Lto[0],J0.Rto[0]),z0=(J0.Lto[2]+J0.Rto[2])/2;
-    board.material.map?.dispose();board.material.map=scaleTex(3.6,.9,'#2f5d8a');board.material.needsUpdate=true;
-    board.scale.set(q,q,1);board.rotation.set(-Math.PI/2,0,dir>0?0:Math.PI);board.position.set(fx+dir*1.8*q,.003,z0);
-    const li=d.num?.li;
-    if(li>=0&&li<P.length){
-      const Jl=P[li],hx=dir>0?Math.min(Jl.Lhe[0],Jl.Rhe[0]):Math.max(Jl.Lhe[0],Jl.Rhe[0]);
-      land.position.set(hx,.006,z0);land.visible=true;textSprite(label,'착지');label.position.set(hx,.35,z0);label.visible=true;
-    }
-  }
-  if(ev==='mb'&&d.num?.i){
-    // The ball leaves the hands at release and flies the way the body faces (from the hips), lifted
-    // at the measured release angle. Taking the direction from two noisy hand points sent it sideways
-    // or backwards; the hands' own motion only decides which way is forward.
-    const ri=Math.max(0,Math.min(P.length-1,d.num.i.rel)),J=P[ri];
-    const hd=nm(sub(J.Lhip,J.Rhip));let fw=nm([-hd[2],0,hd[0]]);
-    const b0=Math.max(0,ri-Math.round(.25*fps)),h0=ballHold(P[b0]),h1=ballHold(J);
-    if((h1[0]-h0[0])*fw[0]+(h1[2]-h0[2])*fw[2]<0)fw=[-fw[0],0,-fw[2]];
+  const d=data,P=d.p3,lj=d.ev==='lj';T.ball.visible=!lj;T.label.visible=false;T.lane=null;T.tape.pull(0);d.ballFly=null;$('n3m').classList.toggle('hidden',!lj);$('n3t').textContent=lj?'엉덩이가':'공이';$('tr3').title=$('n3t').textContent+' 지나간 길';
+  if(lj){setMat();return}
+  // The ball leaves the hands at release and flies the way the body faces (from the hips), lifted
+  // at the measured release angle. Taking the direction from two noisy hand points sent it sideways
+  // or backwards. Filmed from the side, which of the hips is the near one is a guess: there the hands' motion
+  // decides which way is forward. Filmed from the front or from behind, the hips are seen side by side and the
+  // hands' depth is the guess.
+  const ri=Math.max(0,Math.min(P.length-1,d.num?.i?.rel??0)),J=P[ri],hd=nm(sub(J.Lhip,J.Rhip));let fw=nm([-hd[2],0,hd[0]]);
+  const b0=Math.max(0,ri-Math.round(.25*fps)),h0=ballHold(P[b0]),h1=ballHold(J);
+  const flat=Math.abs(fw[0])>.7;if(flat&&(h1[0]-h0[0])*fw[0]+(h1[2]-h0[2])*fw[2]<0)fw=[-fw[0],0,-fw[2]];
+  d.way=flat?[Math.sign(fw[0]),0,0]:fw;
+  if(d.num?.i){
     const ang=(Number.isFinite(d.num.relAng)?Math.max(15,Math.min(65,d.num.relAng)):40)*Math.PI/180;
     const sp=Number.isFinite(d.num.speed)?Math.max(6,Math.min(12,d.num.speed*1.6)):8.5;
     d.ballFly={t0:d.fr[ri].t,p0:h1,v:[fw[0]*Math.cos(ang)*sp,Math.sin(ang)*sp,fw[2]*Math.cos(ang)*sp]};
   }
+  // the mat lies the way of the throw, its line at the tips of the shoes
+  const c=[(J.Lto[0]+J.Rto[0])/2,(J.Lto[2]+J.Rto[2])/2],l=Math.max(...[J.Lto,J.Rto].map(q=>(q[0]-c[0])*fw[0]+(q[2]-c[1])*fw[2]))+.03;
+  T.set.lay({x:c[0]+fw[0]*l,z:c[1]+fw[2]*l,dx:fw[0],dz:fw[2],from:-1.5,to:1.5});
 }
 // the ball sits between the palms: past the wrists along the forearms
 function ballHold(J){
@@ -3744,7 +3666,7 @@ async function show3(){
   const d=data,t=await init3();if(!t||data!==d)return;
   setProps();setGhosts();
   t3=data.fr[data.keys[0]?.i||0].t;play3=false;$('p3').textContent='재생';
-  view('side');lastTs=0;
+  const w=d.way||[1,0,0];view(Math.abs(w[0])>.7?'side':w[2]>0?'front':'back');lastTs=0;   // as the clip was filmed
   {const m=keyMoment();$('km').hidden=!m;if(m)$('km').textContent=m.n}
   if(vis3&&!anim)anim=requestAnimationFrame(loop3);
 }
@@ -4433,6 +4355,7 @@ $('libDlg').addEventListener('click',async e=>{
 });
 libCount();
 if(location.hash==='#debug')window.__fbPayload=()=>fbPayload();
+if(location.hash==='#debug')window.__3d={get T(){return T},at(t){play3=false;t3=t}};
 if(location.hash==='#debug')window.__inject=async(fr,e,f)=>{v.pause();SPAN=null;v.loop=false;ev=e;drawEvs();fps=f;data=analyze(fr);await grabKeys();window.__pec=data;showResults();return {main:data.main,num:data.num,coach:data.coach,keys:data.keys.map(k=>[k.n,+data.fr[k.i].t.toFixed(2)])}};
 
 /* ---------- what the coach says ---------- */

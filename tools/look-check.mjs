@@ -14,7 +14,7 @@ const root=path.resolve(process.env.SITE||path.join(path.dirname(new URL(import.
 let bad=0;const tell=(n,miss)=>{if(miss.length)bad++;console.log(`${miss.length?'틀림':'맞음'}  ${n}${miss.length?'\n        '+[...new Set(miss)].slice(0,12).join('\n        '):''}`)};
 // nobody is ever found by this engine: the analyses here come from the fixtures' joints
 const STUB='export const FilesetResolver={forVisionTasks:async()=>({})};export const PoseLandmarker={createFromOptions:async()=>({detectForVideo:()=>({landmarks:[],worldLandmarks:[]}),detect:()=>({landmarks:[],worldLandmarks:[]}),close(){},setOptions:async()=>{}})};export class DrawingUtils{}';
-const types={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.wasm':'application/wasm','.mp4':'video/mp4','.woff2':'font/woff2'};
+const types={'.html':'text/html','.css':'text/css','.mjs':'text/javascript','.js':'text/javascript','.wasm':'application/wasm','.mp4':'video/mp4','.woff2':'font/woff2'};
 const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);if(u==='/vision_bundle.mjs'){r.writeHead(200,{'content-type':'text/javascript'});r.end(STUB);return}
   fs.readFile(path.join(root,u==='/'?'index.html':u),(e,d)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200,{'content-type':types[path.extname(u)]||(u==='/'?'text/html':'application/octet-stream')});r.end(d)})}).listen(0);
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});   // the 302 cm athlete is 3D

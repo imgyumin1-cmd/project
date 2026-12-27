@@ -33,7 +33,7 @@ const T=new Function(src+';return {SAY,FIT,FITS,PTS,HT_AVG,FRANK,ME_W,htGroup,me
 }
 
 // ---- the page ----
-const types={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.wasm':'application/wasm','.mp4':'video/mp4'};
+const types={'.html':'text/html','.css':'text/css','.mjs':'text/javascript','.js':'text/javascript','.wasm':'application/wasm','.mp4':'video/mp4'};
 const srv=http.createServer((q,r)=>{const f=path.join(root,q.url.split('?')[0]==='/'?'index.html':decodeURIComponent(q.url.split('?')[0]));
   fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200,{'content-type':types[path.extname(f)]||'application/octet-stream'});r.end(d)})}).listen(0);
 const b=await chromium.launch(),J=x=>typeof x==='string'?JSON.parse(x):x;
