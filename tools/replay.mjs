@@ -37,6 +37,9 @@ async function one(file){
   await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:60000});
   const fr=FR.map(([t,pp,ww,bad])=>({t,...(bad?{bad:1}:{}),p:pp?Array.from({length:pp.length/3},(_,i)=>({x:pp[3*i],y:pp[3*i+1],z:0,visibility:pp[3*i+2]})):null,w:ww?Array.from({length:ww.length/4},(_,i)=>({x:ww[4*i],y:ww[4*i+1],z:ww[4*i+2],visibility:ww[4*i+3]})):null}));
   const r=await p.evaluate(([fr,e,f])=>window.__inject(fr,e,f).catch(x=>({err:x.message})),[fr,P.ev,P.fps]);
+  // one and the same person from the squat to the landing? (long jump. The fixtures without _recheck are from before
+  // the close-up look: there the joints of one person jump about by as much)
+  const one=r.err||P.ev!=='lj'||P.truth&&!/_recheck/.test(file)?true:await p.evaluate(()=>window.__one(window.__cur()));
   await p.close();
   if(r.err){if(P.truth)bad++;say(A.err?`  지금도 결과를 못 냄: ${r.err}`:`\n# ${path.basename(file)} (${P.ev}): 지금은 결과를 못 냄: ${r.err} (그때 ${JSON.stringify(A.keys)})`);return said}
   const now=Object.fromEntries(r.keys),then=Object.fromEntries(A.keys||[]),want={...(F.keys||{}),...(P.truth?.keys||{})};
@@ -48,6 +51,7 @@ async function one(file){
   const C=r.coach||[],W={mid:'부족해요',bad:'꼭 고쳐요'},blame=st=>C.filter(c=>c.st===st).map(c=>c.id).sort();
   if(P.truth?.coach?.bad&&blame('bad').join()!==[...P.truth.coach.bad].sort().join())miss.push(`코치가 고치라고 한 것: ${blame('bad').join(', ')||'없음'} (맞는 답 ${P.truth.coach.bad.join(', ')||'없음'})`);
   for(const id of P.truth?.coach?.not||[])if(C.some(c=>c.id===id&&c.st!=='good'))miss.push(`코치가 "${id}"를 잘못 짚음`);
+  if(P.truth&&!one)miss.push('앉은 자세부터 착지까지 한 사람이 아니라고 나옴');
   if(P.truth&&miss.length)bad++;
   const row={file:path.basename(file),ev:P.ev,rec:F.val??null,then,now,want,coachThen:A.coach||null,coach:C.map(({id,st,why})=>({id,st,why})),miss,memo:F.memo||''};out.push(row);
   say(`\n# ${row.file} (${P.ev}, ${P.fps}fps)${P.truth?' [fixture]':''}`);
@@ -55,6 +59,7 @@ async function one(file){
   for(const n of new Set([...Object.keys(then),...Object.keys(now),...Object.keys(want)]))
     say(`  ${n.padEnd(18)} 그때 ${String(then[n]??'-').padStart(5)}  지금 ${String(now[n]??'-').padStart(5)}${want[n]!=null?`  맞는 값 ${want[n]}`:''}`);
   say(`  코치: ${C.filter(c=>c.st!=='good').map(c=>`${c.n} ${W[c.st]}(${c.why})`).join(', ')||'고칠 점 없음'}, 기준을 넘은 것 ${blame('good').length}개${C.some(c=>c.lv==='ok')?` (겨우 넘은 것: ${C.filter(c=>c.lv==='ok').map(c=>c.n).join(', ')})`:''}`);
+  if(!one)say('  앉은 자세부터 착지까지 한 사람이 아닌 것 같아요: 다른 사람과 섞였는지 영상으로 보세요');
   if(F.memo)say('  메모:',F.memo);
   if(miss.length)say('  틀림:',miss.join(' / '));
   return said;

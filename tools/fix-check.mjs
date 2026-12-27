@@ -137,6 +137,17 @@ const C={
   const pace=await p.evaluate(()=>{const d=window.__cur(),I=d.num.i,u=[];for(let i=I.to;i<I.la;i++)u.push((d.s.hipX[i+1]-d.s.hipX[i])/(d.s.t[i+1]-d.s.t[i]));u.sort((a,b)=>a-b);return Math.abs(u[u.length>>1])/d.sc.bodyPx});
   if(!(pace<.9))miss.push('시험의 카메라가 충분히 안 따라갔어요 '+pace.toFixed(2));
   c=await fix(p,[['도약 순간',+(k0['도약 순간']+.03).toFixed(3)]]);done(c,miss);near(c,{'도약 순간':k0['도약 순간']+.03,'착지':k0['착지']+.05},miss,.04);if(c.looks)miss.push('두 번째도 영상을 다시 볼 필요가 없어요');return p},
+ '처음 분석이 뛰는 동안 학생을 놓쳐도 스스로 따라가서 찾아요':async miss=>{
+  // not seen in the whole picture from the squat to the landing (a phone, 2026-12-27), or never again after the squat
+  let p;for(const blind of [[4.1,8],[4.1,5.15]]){if(p)await p.context().close();
+   p=await open(miss,{ev:'lj',blind});await p.click('#go');await p.waitForFunction(()=>/분석 완료|못했어요|못 찾|없어요/.test(document.getElementById('st').textContent)&&!document.getElementById('go').disabled,null,{timeout:150000}).catch(()=>miss.push('분석이 끝나지 않아요'));
+   const c=await card(p),m=[];if(!c.res||c.ask)m.push('결과 없이 물어봐요: '+(await p.textContent('#st')).slice(0,60));else{near(c,TRUE.lj,m);if(c.unseen)m.push(`떠 있는 ${c.air}장 가운데 ${c.unseen}장에서 몸을 못 찾았어요`);if(c.said<10)m.push(`코치 말이 ${c.said}개뿐이에요`)}
+   if(m.length)miss.push(`${blind.join('~')}초에 안 보임: ${m.join(', ')}`)}
+  // two people taken for one: until halfway through the push somebody who stands a quarter of a body height further back
+  const one=await p.evaluate(()=>{const d=window.__cur(),I=d.num.i,t=d.fr[Math.round((I.cr+I.to)/2)].t,x=.25*d.sc.bodyPx/document.getElementById('vid').videoWidth*Math.sign(d.s.hipX[I.la]-d.s.hipX[I.to]);
+    return [window.__one(d),window.__one({...d,fr:d.fr.map(f=>f.p&&f.t<t?{...f,p:f.p.map(q=>({...q,x:q.x-x}))}:f)})]});
+  if(!one[0])miss.push('한 사람의 점프인데 두 사람이라고 해요');if(one[1])miss.push('두 사람을 섞었는데 모르고 지나가요');
+  return p},
  '점프를 못 찾은 영상도 직접 골라서 분석해요':async miss=>{
   const p=await open(miss,{ev:'lj',blind:[2,8]});await p.click('#go');await p.waitForFunction(()=>/못했어요|못 찾|없어요/.test(document.getElementById('st').textContent)&&document.getElementById('load').classList.contains('hidden'),null,{timeout:150000}).catch(()=>miss.push('분석이 끝나지 않아요'));
   await p.waitForTimeout(500);if(await p.evaluate(()=>document.body.classList.contains('has-res')))miss.push('시험의 처음 분석이 결과를 냈어요');

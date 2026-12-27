@@ -31,7 +31,12 @@ const at=(F,t)=>F.reduce((a,b)=>Math.abs(b.t-t)<Math.abs(a.t-t)?b:a);
 // somebody of the fixture, k times as big, with the hips of the first picture at x,y
 const put=(F,t,k,x,y)=>{const f=at(F,t),o=F[0].p;const hx=(o[23].x+o[24].x)/2,hy=(o[23].y+o[24].y)/2;return {p:f.p.map(q=>({x:x+(q.x-hx)*k,y:y+(q.y-hy)*k,v:q.v})),w:f.w}};
 const SC=window.__scene,hid=t=>SC.hide&&t>SC.hide[0]&&t<SC.hide[1];
-const people=t=>[
+// next: the jumper is seen up to the squat and never again. Where they would land stands somebody else, seen in the
+// whole picture only from then on: two people, and no jump
+const land=at(LJ,5.2).p,away=(land[23].x+land[24].x-LJ[0].p[23].x-LJ[0].p[24].x)/2;
+// front: somebody stands in front of the jumper, who is hidden until the push, and lost again in the whole picture
+// before the landing. Followed back from the flight, the way leads over to the one in front
+const people=(t,whole)=>SC.front?[put(LJ,0,SC.k,SC.x,SC.y),...(t<4.35||whole&&t>4.8?[]:[put(LJ,t,SC.k,SC.x,SC.y)])]:SC.next?[...(t<4.1?[put(LJ,t,SC.k,SC.x,SC.y)]:[]),...(whole&&t<5.15?[]:[put(LJ,0,SC.k,SC.x+SC.next*away*SC.k,SC.y)])]:[
   // near the camera, big: one who stands there. For half a second the engine loses them and goes on with
   // another, who stands further back: the feet are higher up in the picture then, as in a jump
   t<3.6||t>4.12?put(LJ,0,1.05,250,430):put(LJ,0,1.02,370,372),
@@ -39,8 +44,8 @@ const people=t=>[
   put(LJ,0,.46,SC.x+30,SC.y-26),put(LJ,0,.44,SC.x+150,SC.y-30),
   ...(hid(t)?[]:[SC.ev==='mb'?put(MB,t,.24,SC.x,SC.y):put(LJ,t,.45,SC.x,SC.y)])];
 const swap=i=>i===0?0:i<=3?i+3:i<=6?i-3:i%2?i+1:i-1;
-function sees(cv,n){const M=cv.__map,k=Math.sqrt(Math.abs(M.a*M.d-M.b*M.c)),flip=M.a*M.d-M.b*M.c<0,out=[];window.__looks=(window.__looks||0)+1;
-  for(const q of people(cv.__t)){
+function sees(cv,n,whole){const M=cv.__map,k=Math.sqrt(Math.abs(M.a*M.d-M.b*M.c)),flip=M.a*M.d-M.b*M.c<0,out=[];window.__looks=(window.__looks||0)+1;
+  for(const q of people(cv.__t,whole)){
     let p=q.p.map(j=>({x:(M.a*j.x+M.c*j.y+M.e)/cv.width,y:(M.b*j.x+M.d*j.y+M.f)/cv.height,z:0,visibility:j.v})),w=q.w.map(j=>({x:(M.a*j.x+M.c*j.y)/k,y:(M.b*j.x+M.d*j.y)/k,z:j.z,visibility:j.v}));
     if(flip){p=p.map((_,i)=>p[swap(i)]);w=w.map((_,i)=>w[swap(i)])}
     const d=(a,b)=>Math.hypot(q.p[a].x-q.p[b].x,q.p[a].y-q.p[b].y)*k,tall=(d(11,23)+d(23,25)+d(25,27))/.78;
@@ -48,7 +53,7 @@ function sees(cv,n){const M=cv.__map,k=Math.sqrt(Math.abs(M.a*M.d-M.b*M.c)),flip
   out.sort((a,b)=>b.tall-a.tall).splice(n);return {landmarks:out.map(o=>o.p),worldLandmarks:out.map(o=>o.w)}}
 export class PoseLandmarker{
   static async createFromOptions(){return new PoseLandmarker()}
-  detectForVideo(cv){return sees(cv,3)} detect(cv){return sees(cv,2)}
+  detectForVideo(cv){return sees(cv,3,true)} detect(cv){return sees(cv,2)}
   async setOptions(){} close(){}
 }`;
 const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);
@@ -103,8 +108,9 @@ const crowd=async()=>{const o=await open(lj),R={};
   if(R.right.res){R.again=await o.go();await o.p.click('#pick');R.off=await o.state()}
   P0.push(o.posts.length);return R};
 const hidden=async()=>{const o=await open({...lj,hide:[4.2,4.85]});await o.p.click('#pick');return o.tap(3,lj.x,lj.y)};
+const nextTo=async()=>{const out=[];for(const w of [{next:1},{front:1}]){const o=await open({ev:'lj',...w,k:.8,x:330,y:400});out.push(await o.go());P0.push(o.posts.length);await o.p.context().close()}return out};
 const thrower=async()=>{const o=await open(mb),a=await o.go(),b=await o.tap(2.6,mb.x,mb.y);P0.push(o.posts.length);return {a,b}};
-const [C,H,M]=await Promise.all([crowd(),hidden(),thrower()]);
+const [C,H,M,N]=await Promise.all([crowd(),hidden(),thrower(),nextTo()]);
 // a participant: nobody found, a bystander tapped, then the jumper; then the analysis is deleted
 const sent=async()=>{const o=await open(lj,{on:true,age:true,asked:true,at:Date.parse('2027-01-02T09:00:00+09:00'),v:3}),R={},upto=async n=>{const end=Date.now()+20000;while(o.posts.filter(x=>x.action!=='count').length<n&&Date.now()<end)await o.p.waitForTimeout(200);await o.p.waitForTimeout(700);return o.posts.filter(x=>x.action!=='count').splice(0)};
   await o.go();R.none=await upto(2);R.note=(await o.state()).st;
@@ -122,6 +128,9 @@ check('그 학생의 도약과 착지예요 (4.43초, 5.00초)',Math.abs(C.right
 check('다시 분석해도 그 학생이고 결과가 같아요',C.again?.on==='true'&&C.again.keys===C.right.keys,`${C.again?.keys} / ${C.right.keys}`);
 check('「해제」를 누르면 선수 지정이 풀려요',C.off?.on==='false',JSON.stringify(C.off));
 check('뛰는 동안 가려진 학생은 코칭하지 않고 솔직하게 알려요',/누른 학생이 뛰는 모습을/.test(H.st)&&!H.res&&H.ask,`${H.st} (결과 화면 ${H.res}, ${H.keys})`);
+{const no=q=>/찾지 못했어요/.test(q.st)&&!q.res&&q.ask,say=a=>JSON.stringify(a.map(q=>[q.st.slice(0,40),q.res,q.keys]));
+check('뛰다가 안 보이게 된 학생을, 착지할 자리에 서 있던 다른 사람과 이어 붙이지 않아요',no(N[0]),say(N.slice(0,1)));
+check('앞에 선 사람에게 가려졌다가 뛰어나온 학생을, 그 앞사람과 이어 붙이지 않아요',no(N[1]),say(N.slice(1)))}
 check('메디신볼: 던지는 사람이 안 보이면 눌러 달라고 해요',/던지는 동작을 찾지 못했어요/.test(M.a.st)&&M.a.ask&&/던지는 학생을 눌러 주세요/.test(M.a.hint)&&!M.a.res,`${M.a.st} ${M.a.hint}`);
 check('메디신볼: 누른 학생의 공 놓는 순간이 맞아요 (3.68초)',/분석 완료/.test(M.b.st)&&Math.abs(M.b.to-3.683)<.07&&Math.abs(M.b.x-mb.x)<120,JSON.stringify(M.b));
 {const [d,c]=S.none,id=d?.id,brief=JSON.stringify([S.none,S.other,S.res].map(a=>a.map(x=>[x.action,x.kind,x.id?.slice(0,4),x.auto?.err?.slice(0,20),x.fr?.length])));

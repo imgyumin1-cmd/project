@@ -1877,8 +1877,9 @@ async function personAt(x,y){
 }
 // ts: the moments to look at; from: where the person is at one moment. way: where they are all along, from an
 // earlier and coarser look. Without it they are followed forwards and backwards from there, each time until
-// they have been out of sight for half a second.
-async function follow(ts,from,way){
+// they have been out of sight for half a second. close: for somebody whom nobody has pointed at. In a crowd the way
+// may lead over to somebody else, so they have to be nearer to where they should be, and are given up sooner.
+async function follow(ts,from,way,close){
   const L=await imgModel(),out=ts.map(t=>({t,p:null,w:null}));if(!L)return out;
   const known=way?.filter(f=>f.p).map(f=>({...bodyOf(f),t:f.t}));let n=0;
   const walk=async ids=>{
@@ -1890,12 +1891,12 @@ async function follow(ts,from,way){
         if(Math.min(Math.abs(q.t-t),Math.abs(o.t-t))>.5)continue;   // lost by then
         x=o.x+(q.x-o.x)*u;y=o.y+(q.y-o.y)*u;room=.45;
       }else{
-        if(g>.5)return;
+        if(g>(close?.3:.5))return;
         // on at the speed of the last tenth of a second. From one picture to the next that is hardly .05 of
         // the height off, even in the push and at the landing; the longer out of sight, the less sure
         const b=seen.filter(k=>Math.abs(k.t-a.t)>=.07).pop();
         if(b){x+=(a.x-b.x)/(a.t-b.t)*(t-a.t);y+=(a.y-b.y)/(a.t-b.t)*(t-a.t)}
-        room=.15+.8*g;
+        room=.15+(close?.5:.8)*g;
       }
       const h=med(hs.slice(-9));let best=null;
       await seek(t);
@@ -1914,6 +1915,40 @@ async function follow(ts,from,way){
   if(known)await walk(ids);else{await walk(ids.slice(k));await walk(ids.slice(0,k).reverse())}
   if(location.hash==='#debug')console.log(`FOLLOW ${out.filter(f=>f.p).length}/${out.length}`,out.map(f=>f.p?'#':'_').join(''));
   return out;
+}
+// A body that goes fast is blurred, and a phone can lose the jumper from the squat to the landing (2026-12-27). Then
+// somebody goes out of sight (a), and within the time of a jump somebody of the same size is seen a jump's length
+// away (b), or nobody any more. fr: everybody seen in the look at the whole picture; the likeliest first.
+function lostFound(fr){
+  const all=fr.flatMap(f=>(f.c||(f.p?[f]:[])).map(c=>({...bodyOf(c),t:f.t}))),out=[],end=fr.length?fr[fr.length-1].t:0;
+  const off=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y)/Math.max(a.h,b.h),at=(a,from,to)=>all.filter(b=>b.t>a.t+from&&b.t<=a.t+to&&off(a,b)<.45);
+  const gone=all.filter(a=>!at(a,.001,.35).length),come=all.filter(b=>!at(b,-.351,-.001).length);
+  for(const a of gone){let one=false;
+    for(const b of come){const g=b.t-a.t,d=off(a,b),z=Math.abs(Math.log(b.h/a.h));
+      if(g>.25&&g<=1.4&&d>=.5&&d<=.5+3*g&&z<.35){one=true;out.push({a,b,cost:z+.5*Math.abs(d-1.5)})}}
+    // never seen again: after the others, whoever had been there the most in the two seconds before first
+    if(!one&&a.t<end-.5&&!at(a,.35,1.4).length)out.push({a,b:null,cost:3-new Set(at(a,-2,.001).map(b=>b.t)).size/fr.filter(f=>f.t>a.t-2&&f.t<=a.t).length})}
+  return out.sort((x,y)=>x.cost-y.cost);
+}
+// Do they jump? They are followed close up from where they were lost, to where they were seen again if they were. Only
+// a way without a long gap and without a step that nobody can take counts. null: they do not
+async function wayOn(a,b,t1){
+  const ts=stepTimes(a.t,b?b.t:Math.min(a.t+1.4,t1),20).filter(t=>t>a.t+.02&&(!b||t<b.t-.02)),pic=q=>({t:q.t,p:q.c.p,w:q.c.w||null}),A=pic(a),B=b?[pic(b)]:[];
+  const ok=(f,g)=>{const x=bodyOf(f),y=bodyOf(g),d=g.t-f.t;return d<=.31&&Math.hypot(y.x-x.x,y.y-x.y)<=(.2+3*d)*Math.max(x.h,y.h)};
+  let w=await follow(ts,a,null,true);const way=()=>[A,...w.filter(f=>f.p),...B],goes=()=>way().every((f,i,q)=>!i||ok(q[i-1],f));
+  if(!goes()){
+    if(!b||w.length&&w[w.length-1].p)return null;   // they went somewhere else, or never moved
+    const q=await follow(ts,b,null,true);w=w.map((f,i)=>f.p?f:q[i]);if(!goes())return null}
+  const q=way();return q[q.length-1].t-a.t>=.4&&runPace(q)>=RUN?q:null;
+}
+// Is it one and the same person from the squat to the landing? From one picture to the next nobody's hips get further
+// than 3 body heights a second, nor the shoulders than 5. In 44 analyses of 11 jumps they were never more than .03 of
+// the height further on; where two people had been taken for one it was .13 and .29 (2026-12-27). Only for pictures
+// that were looked at once more close up: before that the joints jump about by as much.
+function onePerson(d){
+  const I=d.num.i,a=d.fr[I.cr].t-.4,b=d.fr[I.la].t+.15,W=v.videoWidth,H=v.videoHeight;
+  const q=d.fr.filter(f=>f.p&&f.t>=a&&f.t<=b).map(f=>({...bodyOf(f),t:f.t,X:(f.p[11].x+f.p[12].x)/2*W,Y:(f.p[11].y+f.p[12].y)/2*H})),h=med(q.map(k=>k.h));
+  return q.every((k,i)=>{const o=q[i-1]||k,g=k.t-o.t;return Math.hypot(k.x-o.x,k.y-o.y)<=(.08+3*g)*h&&Math.hypot(k.X-o.X,k.Y-o.Y)<=(.08+5*g)*h});
 }
 // trunk, thigh, shank, upper arm, forearm: [left from, to, right from, to], and how much each counts
 const BONE=[[11,23,12,24],[23,25,24,26],[25,27,26,28],[11,13,12,14],[13,15,14,16]],BONEW=[1,1.2,1.2,.5,.5];
@@ -2116,6 +2151,7 @@ async function run0(){
   const P={fast:{sk:[100,3,8],d:30},fine:{sk:[180,4,12],d:60},max:{sk:[300,6,15],d:240}}[Q];
   if(location.hash==='#debug')console.log(`PLAN fps ${(+VFPS).toFixed(2)}, pace ${(PER*1000).toFixed(0)} ms`);
   // both passes over what the model is shown: the whole picture, or the part of it round one person
+  const raw=[],LOSTAT='놓친 학생을 따라가며 다시 보는 중';   // raw: everybody seen, look by look
   let fr=null,err=null,seen=null,far=[],later=false,askT=t0+Math.min(.3,dur/4);const tapped=!!(roi||tap);
   // One person's pictures of the action: every one once more, close up and turned where the body lies flat;
   // then the analysis. false: there is no jump or throw in them.
@@ -2136,11 +2172,15 @@ async function run0(){
     }catch(e){console.warn(e);data=null;err=err||e;seen=seen||f1;return false}
   };
   // long jump, the athlete pointed at in the video: they and nobody else are followed close up
-  const lookAt=async who=>{
-    const a0=Math.max(t0,who.t-10),b0=Math.min(t1,who.t+10);   // the jump is looked for here
-    PH.a=0;PH.b=.45;PH.lab='1단계: 누른 학생을 따라가는 중';
+  // (path: found by the page itself, with the way through the jump that it has gone along with them)
+  const lookAt=async(who,path)=>{
+    const a0=Math.max(t0,who.t-(path?2.2:10)),b0=Math.min(t1,who.t+(path?3:10));   // the jump is looked for here
+    PH.a=path?.4:0;PH.b=.45;PH.lab=path?LOSTAT:'1단계: 누른 학생을 따라가는 중';let way;
+    if(path){const e=path[path.length-1];
+      way=[...await follow(stepTimes(a0,who.t,12).filter(t=>t<who.t-.02),who),...path,...await follow(stepTimes(e.t,b0,12).filter(t=>t>e.t+.02),{...bodyOf(e),t:e.t})]}
     // (they may have been pointed at outside the stretch that is analysed)
-    const way=(await follow(stepTimes(Math.min(a0,who.t),Math.max(b0,who.t),12),who)).filter(f=>f.t>=a0&&f.t<=b0),w=runPace(way,true)>=RUN&&actionWindow(way,a0,b0);
+    else way=(await follow(stepTimes(Math.min(a0,who.t),Math.max(b0,who.t),12),who)).filter(f=>f.t>=a0&&f.t<=b0);
+    const w=runPace(way,true)>=RUN&&actionWindow(way,a0,b0);
     if(!w){err=new Error(NOJUMP);return}
     PH.a=.45;PH.b=.8;PH.lab='2단계: 동작 구간 정밀 분석';
     const f1=await follow(stepTimes(w[0],w[1],P.d),who,way),on=f1.map(f=>!!f.p);
@@ -2151,7 +2191,7 @@ async function run0(){
   // pass 1: skim the whole clip to find the jump/throw (for the likeliest athlete first, then the others)
   if(dur>4.5&&!all){
     PH.a=zoom?.45:0;PH.b=zoom?.6:.45;PH.lab=zoom?'작게 나온 선수를 확대해서 찾는 중':'1단계: 동작 찾는 중';
-    const coarse=await collect(t0,t1,clamp(P.sk[0]/dur,P.sk[1],P.sk[2]),true);
+    const coarse=await collect(t0,t1,clamp(P.sk[0]/dur,P.sk[1],P.sk[2]),true);raw.push(coarse);
     for(let k=0;k<3;k++){const ck=pickAthlete(snapFr(coarse),k);if(!ck)break;const ww=actionWindow(ck,t0,t1);
       if(ww&&!wins.some(x=>Math.abs(x[0]-ww[0])<.5)){ww.run=ev!=='lj'||runPace(ck)>=RUN;wins.push(ww)}}
     // and the next best stretch of the first person, if none of these turns out to be a jump or throw
@@ -2172,7 +2212,7 @@ async function run0(){
     const w=wins[wi],[a,b]=w||[t0,t1],short=b-a<=4.5;
     PH.a=zoom?.6:w?.45:0;PH.b=.8;PH.lab=wi?'다른 구간 다시 보는 중':w?'2단계: 동작 구간 정밀 분석':'분석 중';
     // no jump or throw found in a long clip: all of it, 30 frames a second, taken while it plays
-    const frames=await collect(a,b,short?P.d:30,short);if(!roi&&!far.length)far=farPeople(frames);
+    const frames=await collect(a,b,short?P.d:30,short);raw.push(frames);if(!roi&&!far.length)far=farPeople(frames);
     for(let k=0;k<3;k++){
       const fk=pickAthlete(snapFr(frames),k);if(!fk)break;
       // de-duplicate identical media times (low-fps sources)
@@ -2188,6 +2228,17 @@ async function run0(){
   }
   };
   if(tap&&ev==='lj')await lookAt(tap);else await look(false);
+  // nobody jumps, as far as the whole picture shows. It may have lost the jumper in the blur: whoever goes out of sight
+  // is followed close up from there (three of them at most, or a crowd takes for ever)
+  if(!fr&&ev==='lj'&&!tapped){
+    const first=err,done=[];PH.a=.35;PH.b=.4;PH.lab=LOSTAT;
+    for(const q of raw.flatMap(lostFound).sort((x,y)=>x.cost-y.cost)){
+      if(fr||done.length>2)break;
+      if(done.some(d=>Math.abs(d.a.t-q.a.t)<.2&&(q.b?d.b&&Math.abs(d.b.t-q.b.t)<.2:1)&&Math.hypot(d.a.x-q.a.x,d.a.y-q.a.y)<.4*q.a.h))continue;
+      done.push(q);const path=await wayOn(q.a,q.b,t1);if(location.hash==='#debug')console.log('FOLLOW lost',q.a.t.toFixed(2),'found',q.b?.t.toFixed(2),!!path);
+      if(path)await lookAt(q.a,path);
+      if(fr&&!onePerson(data)){if(location.hash==='#debug')console.log('FOLLOW two people');fr=data=null}}
+    if(!fr)err=first||err}
   // a throw is often filmed from where the ball lands: zoom in on the small people, as if tapped
   if(ev==='mb'&&!tapped)for(const g of far){if(fr)break;setRoi(g.x/v.videoWidth,g.y/v.videoHeight);if(location.hash==='#debug')console.log('ZOOM',Math.round(g.x),Math.round(g.y),'n'+g.n);await look(false)}
   if(!fr&&!tapped&&roi)setRoi(null);
@@ -4579,7 +4630,7 @@ $('libDlg').addEventListener('click',async e=>{
 });
 libCount();
 if(location.hash==='#debug')window.__fbPayload=()=>fbPayload();
-if(location.hash==='#debug')window.__cur=()=>data;
+if(location.hash==='#debug'){window.__cur=()=>data;window.__one=onePerson}
 if(location.hash==='#debug')window.__3d={get T(){return T},at(t){play3=false;t3=t}};
 if(location.hash==='#debug')window.__inject=async(fr,e,f)=>{v.pause();SPAN=null;KEYFIX=null;v.loop=false;ev=e;drawEvs();fps=f;data=analyze(fr);await grabKeys();window.__pec=data;showResults();return {main:data.main,num:data.num,coach:data.coach,keys:data.keys.map(k=>[k.n,+data.fr[k.i].t.toFixed(2)])}};
 
