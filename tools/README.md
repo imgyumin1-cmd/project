@@ -61,7 +61,6 @@
 5. 운영자 구글 계정에 2단계 인증을 켜 둘 것 (처리방침의 안전 조치에 적혀 있음)
 
 `Code.gs`를 바꾸면 `VERSION`을 하나 올리고 `node tools/apps-script/Code.test.mjs`로 확인합니다 (Drive·메일 등을 흉내 낸 시험).
-node tools/clip-worker.build.mjs                                   # 참여자 영상을 만드는 lib/clip-worker.js 다시 만들기 (방법은 tools/clip-worker.src.mjs 맨 위)
 예전에 만든 Firebase 프로젝트는 쓰지 않습니다. Firestore 규칙은 `allow read, write: if false;`로 막아 둡니다.
 
 ## 3. 도구
@@ -84,6 +83,10 @@ node tools/zoom-check.mjs                                         # 멀리서 �
 node tools/follow-check.mjs                                       # 사람이 많은 영상: 서 있는 사람들을 보고 뛰었다고 지어내지 않는지, 못 찾으면 「뛰는 학생을 눌러 주세요」라고 묻는지, 누른 학생만 따라가서 도약과 착지를 맞히는지, 누른 사람이 안 뛰거나 가려져 있으면 솔직하게 말하는지, 참여자의 결과 없는 분석이 까닭과 영상을 보내고 같은 영상을 두 번 보내지 않는지 점검 (가짜 자세 엔진)
 node tools/analyze-video.mjs <clip.mp4> <ev>                       # 드라이브 영상으로 자세 인식부터 전부 다시 (시간 + t0 = 원본 기준)
 node tools/apps-script/Code.test.mjs                              # 저장소 코드 시험
+node tools/jump-check.mjs                                         # 스크롤로 보는 302cm 점프 점검: 가까이 가기 전에는 아무것도 안 받는지, 여섯 단계마다 제 말이 화면 안에 나오는지, 거리가 302cm에서 끝나는지, 단계 줄·화살표 키·「동작 줄이기」, 안 보일 때 쉬고 메모리를 돌려주는지, 3D가 안 되는 기기에 그림이 나오는지, 주소에 ?new가 없으면 전혀 안 보이는지
+node tools/body-check.mjs [분석 자료…]                             # 결과의 3D 몸 점검: 몸 기울기가 영상과 같은지(가장 낮은 자세, 도약, 착지), 엉덩이가 튀지 않는지, 발과 손이 바닥을 뚫지 않는지, 뛰기 전에 발이 안 미끄러지는지, athlete.js를 못 받으면 예전 마네킹이 나오는지
+node tools/clip-worker.build.mjs                                  # 참여자 영상을 만드는 lib/clip-worker.js 다시 만들기 (방법은 tools/clip-worker.src.mjs 맨 위)
+python3 tools/jump302/export.py                                   # 302cm 점프 동작(jump302.js) 다시 만들기 (numpy, scipy 필요)
 ```
 
 피드백은 Google Drive 도구(커넥터)로 받습니다: 폴더 안 `feedback` 폴더에서 마지막 보고서 날짜 뒤에 만들어진 파일을 찾아
@@ -158,3 +161,24 @@ node tools/apps-script/Code.test.mjs                              # 저장소 �
 | `fold` 몸 접기 | `open` 안 접힘, `high` 접었는데 상체가 높음 | | |
 | `reach` 발 뻗기 | `under` 몸 밑에 떨어짐 | | |
 | `hand` 뒤로 짚기 | `touch` 손·엉덩이가 뒤에 닿음 | | |
+
+## 7. 302cm 점프와 결과의 3D 몸 (`leap.js`, `athlete.js`, `jump302.js`)
+
+**아직 모두에게 켜지 않았습니다.** 주소 끝에 `?new`를 붙인 사람에게만 보입니다. 모두에게 켜려면 `index.html`에서
+
+1. 머리 부분의 한 줄짜리 스크립트(`?new`를 보고 `new`를 붙이는 것)와 `html:not(.new) .nw{…}`, `html.new .od{…}`를 지우고 (`html.new #p3`는 `#p3`로), 글자에서 `nw`를 떼고 `od`가 붙은 옛 문장을 지웁니다.
+2. `const NEW=…`와 `NEW`가 거짓일 때의 옛 길(제멀 매트 그림 `scaleTex` 등)을 정리합니다.
+3. `sw.js`의 `CORE`에 `./athlete.js?v=1`, `./leap.js?v=1`, `./jump302.js?v=1`을 넣습니다 (`VERSION`은 그대로).
+4. 모든 점검을 다시 돌립니다. `jump-check.mjs`의 `?new` 점검은 저절로 빠집니다.
+
+이 파일들을 고치면 불러오는 곳의 `?v=1`도 하나 올립니다. 한 번 받은 기기는 같은 주소를 다시 받지 않습니다.
+
+- **302cm 점프 (`leap.js`)**: 화면은 제자리에 있고, 내리는 만큼 동작이 진행됩니다. `BEATS`는 여섯 단계가 스크롤의 어디쯤(`p`)에서 동작의 몇 초(`t`)인지입니다. 단계마다 동작이 잠깐 멈춰서 읽을 시간이 있습니다.
+  화면의 말은 `index.html`의 `#jump`에 있고, 코치 말(`SAY`)과 같은 내용입니다.
+- **동작 (`jump302.js`)**: 운영자의 302cm 영상에서 사이트가 찾은 관절(`tools/jump302/joints.json`)로 만들었습니다. 팔과 종아리가 너무 빨라 흐린 장면은 눈으로 보고 고쳤습니다(`motion.py`).
+  그림의 각도, 바닥에 붙은 발끝, 공중에서 몸의 중심이 그리는 진짜 포물선, 302cm에 닿은 뒤꿈치가 한꺼번에 맞는 동작을 계산합니다(`fit.py`). 메디신볼도 기록을 아는 좋은 영상이 있으면 같은 방법으로 만들 수 있습니다.
+- **몸 (`athlete.js`)**: 누구의 영상이든 같은 체형입니다. 관절 위치만 주면 몸, 옷, 신발 모양을 그때그때 만듭니다.
+- **결과의 3D (`side3()`)**: 옆에서 찍은 영상은 팔다리의 기울기를 영상에서 그대로 가져오고, 발은 바닥에, 공중에서는 몸의 중심을 던진 공처럼 움직입니다. 옆이 아니면 예전 방법에 신발만 바닥에 맞춥니다(`shoes3()`).
+  매트의 숫자는 학생이 넣은 기록에 맞춥니다(`setMat()`). 옆에서 찍은 멀리뛰기 분석 13개로 재 보니 몸 기울기 오차가 도약 때 23~30°에서 0~5°로, 착지 때 9~24°에서 0~4°로 줄었습니다 (메디신볼은 카메라가 비스듬해서 5~12°).
+
+화면을 짤 때 [Scrolltide AI Studio](https://github.com/scrolltide/ai-studio-skill)와 [Antialgorithm](https://github.com/mankidev/antialgorithm)의 안내(둘 다 MIT)를 읽고 따랐습니다. 코드는 가져오지 않았습니다.

@@ -742,7 +742,80 @@ button:active:not(:disabled){transform:scale(.97)}
   button,.keys figure img,.drop,.adv summary::after{transition:none!important}
   button:active:not(:disabled){transform:none!important}
 }
+
+/* new parts, not yet switched on for everyone: they show only with ?new in the address */
+html:not(.new) .nw{display:none!important}
+html.new .od{display:none}
+html.new #p3{min-width:96px}
+/* the way down to it, inside the first paragraph: tall enough for a thumb without pushing the lines apart */
+.lead .lnk{display:inline;min-height:0;padding:13px 2px;font-size:inherit;white-space:nowrap}
+/* the 302 cm jump that moves with the scroll: a tall section with one screen that stays put (leap.js draws it) */
+.jump{width:100vw;margin:44px 0 0 calc(50% - 50vw);height:620vh;height:620svh;position:relative;background:var(--bg)}
+.jump-st{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;contain:paint}
+.jump-st canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab;outline-offset:-4px}
+.jump-st canvas.grab{cursor:grabbing}
+.jump-w b{
+  position:absolute;left:0;top:calc(70px + 3svh);white-space:nowrap;visibility:hidden;
+  font-size:min(37vw,31svh);line-height:1.08;font-weight:900;letter-spacing:-.05em;color:#2E6DB4;will-change:transform;
+}
+.jump-w b:last-child{color:var(--lime);font-size:min(50vw,36svh);letter-spacing:-.06em}
+.jump-h{position:absolute;left:0;right:0;top:0;padding:calc(70px + 3.4svh) clamp(18px,4vw,64px) 0;pointer-events:none}
+.jump-h h2{margin:0;font-size:clamp(35px,min(10.4vw,8.4svh),92px);line-height:1.1;font-weight:900;letter-spacing:-.045em}
+.jump-n{
+  position:absolute;left:0;top:0;margin-top:5px;font-size:21px;font-weight:900;letter-spacing:-.03em;line-height:1.1;color:var(--lime);
+  font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;visibility:hidden;
+}
+.jump-f{position:absolute;left:0;right:0;bottom:0;padding:0 clamp(18px,4vw,64px) max(10px,env(safe-area-inset-bottom));pointer-events:none}
+.jump-c{list-style:none;margin:0;padding:0;display:grid}
+.jump-c li,.jump-i{
+  grid-area:1/1;align-self:end;opacity:0;max-width:27em;margin:0 0 8px;font-size:17.5px;line-height:1.5;font-weight:600;color:var(--ink);
+  word-break:keep-all;text-wrap:balance;
+}
+.jump-i{position:absolute;bottom:calc(44px + max(10px,env(safe-area-inset-bottom)))}
+.jump-c li.on,.jump:not(.go) .jump-i{opacity:1;transition:opacity .22s}
+.jump-c b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.jump-c li button{pointer-events:auto;margin-top:12px}
+.jump-c li:not(.on) button{visibility:hidden}
+.jump-b{display:flex;gap:2px;margin:0 -7px;pointer-events:auto}
+.jump-b button{
+  background:none;border:0;min-width:0;min-height:44px;padding:0 7px;font-size:16.5px;font-weight:800;letter-spacing:-.02em;color:#8A8E97;
+  transition:color .18s;white-space:nowrap;
+}
+.jump-b button:hover{color:var(--ink)}
+.jump-b .past{color:var(--ink)}
+.jump-b .on{color:var(--lime)}
+@media(max-width:350px){.jump-b{gap:0}.jump-b button{font-size:15.5px;padding:0 6px}.jump-c li,.jump-i{font-size:16.5px}}
+@media(min-width:540px) and (min-aspect-ratio:1/1){
+  .jump-f{display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:center;gap:12px 40px;padding-bottom:max(18px,env(safe-area-inset-bottom))}
+  .jump-c li,.jump-i{font-size:19px;margin:0;align-self:center}.jump-c{flex:1;order:-1}
+  .jump-i{position:static;order:-1}.jump.go .jump-i{display:none}.jump:not(.go) .jump-c{display:none}
+  .jump-c li:last-child{display:flex;align-items:center;gap:22px;max-width:none}.jump-c li br{display:none}.jump-c li button{margin:0}
+  .jump-b{order:0;margin:0 -10px;flex:none}.jump-b button{font-size:19px;padding:0 10px}
+  .jump-h h2{font-size:clamp(35px,min(8vw,13svh),128px)}
+  .jump-n{font-size:30px}
+  .jump-w b{font-size:min(30vw,44svh);top:calc(70px - 1svh)}
+  .jump-w b:last-child{font-size:min(38vw,56svh)}
+}
+@media(min-width:540px) and (min-aspect-ratio:1/1) and (max-height:480px){
+  .jump-w b:last-child{font-size:min(38vw,42svh)}
+  .jump-c li,.jump-i{font-size:15.5px;line-height:1.4}.jump-f{gap:8px 24px;padding-bottom:max(2px,env(safe-area-inset-bottom))}
+  .jump-b{margin:0 -7px}.jump-b button{font-size:16px;padding:0 7px}.jump-n{font-size:20px;margin-top:1px}
+}
+@media(max-height:300px){.jump-b{display:none}}
+/* a device without 3D: one picture and the same words, laid out as an ordinary list */
+.jump.still,.jump.still .jump-st{height:auto;position:relative;overflow:visible}
+.jump.still{scroll-margin-top:88px}
+.jump.still :is(canvas,.jump-w,.jump-b,.jump-n,.jump-i){display:none!important}
+.jump.still :is(.jump-h,.jump-f){position:static;display:block;padding:0 clamp(18px,4vw,64px) 24px}
+.jump.still img{display:block;width:100%;max-width:1100px;height:auto;margin:0 0 24px}
+.jump.still .jump-c{display:block!important;max-width:34em}
+.jump.still .jump-c li{display:block;opacity:1;max-width:none;margin:0 0 16px}
+.jump.still .jump-c b{position:static;width:auto;height:auto;clip-path:none;display:block;font-size:24px;letter-spacing:-.03em;line-height:1.3;color:#5B96DA}
+.jump.still .jump-c li:last-child b{color:var(--lime)}
+.jump.still .jump-c li button{visibility:visible;margin-top:12px}.jump.still .jump-c li br{display:inline}
+@media(prefers-reduced-motion:reduce){.jump-c li.on,.jump:not(.go) .jump-i,.jump-b button{transition:none}}
 </style>
+<script>if(/[?&]new\b/.test(location.search))document.documentElement.classList.add('new')</script>
 </head>
 <body>
 <nav><div class="wrap">
@@ -758,8 +831,8 @@ button:active:not(:disabled){transform:scale(.97)}
   </g>
 </svg><span><b>리프</b><small>체대입시 실기 동작 코치</small></span></a>
 <span class="cached hidden" id="cached">다음부터 바로 열려요</span>
-<div class="nl"><a href="#top" class="on">동작 분석</a><a href="#secMet" class="nr">코치가 본 동작</a><a href="#sec3d" class="nr">3D 자세</a><a href="#secCoach" class="nr">AI 코치</a><button type="button" id="navLib">나의 기록 보관소</button></div>
-<div class="mw"><button type="button" class="libb" id="menuBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>메뉴</button><div class="menu hidden" id="menu" role="menu"><button type="button" role="menuitem" id="libBtn"><b>라이브러리</b><span id="libN"></span><small>저장된 영상과 분석을 종목별로 봐요</small></button><button type="button" role="menuitem" id="newBtn"><b>새 영상 분석</b><small>지금 화면을 비우고 새로 올려요</small></button><button type="button" role="menuitem" data-how><b>촬영 방법</b><small>어디서 몇 초를 찍는지 그림으로 봐요</small></button><button type="button" role="menuitem" id="instM" class="hidden"><b>홈 화면에 추가</b><small>다음부터 앱처럼 바로 열려요</small></button></div></div>
+<div class="nl"><a href="#top" class="on">동작 분석</a><a href="#jump" class="pre nw">302cm 점프</a><a href="#secMet" class="nr">코치가 본 동작</a><a href="#sec3d" class="nr">3D 자세</a><a href="#secCoach" class="nr">AI 코치</a><button type="button" id="navLib">나의 기록 보관소</button></div>
+<div class="mw"><button type="button" class="libb" id="menuBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>메뉴</button><div class="menu hidden" id="menu" role="menu"><button type="button" role="menuitem" id="libBtn"><b>라이브러리</b><span id="libN"></span><small>저장된 영상과 분석을 종목별로 봐요</small></button><button type="button" role="menuitem" id="newBtn"><b>새 영상 분석</b><small>지금 화면을 비우고 새로 올려요</small></button><button type="button" role="menuitem" id="jumpBtn" class="pre nw"><b>302cm 점프</b><small>멀리 뛴 실제 동작을 넘겨 가며 봐요</small></button><button type="button" role="menuitem" data-how><b>촬영 방법</b><small>어디서 몇 초를 찍는지 그림으로 봐요</small></button><button type="button" role="menuitem" id="instM" class="hidden"><b>홈 화면에 추가</b><small>다음부터 앱처럼 바로 열려요</small></button></div></div>
 <button type="button" class="inst hidden" id="inst">홈 화면에 추가</button>
 <button type="button" class="cta" id="ctaUp" aria-label="영상 올리기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>영상 올리기</span></button>
 </div></nav>
@@ -804,7 +877,7 @@ button:active:not(:disabled){transform:scale(.97)}
 </svg>
 <main class="wrap" id="top">
 <div class="ttl" id="resTop"><h1 id="pgT">실기 종목 분석: 제자리멀리뛰기</h1><span class="pill" id="pgPill">영상 대기 중</span></div>
-<p class="lead">어제보다 한 뼘 더 멀리. 옆에서 찍은 영상을 올리면 실기 선생님이 옆에서 봐 주듯이, 고칠 점을 성별과 키에 맞춰 냉정하게 말해 줘요.</p>
+<p class="lead">어제보다 한 뼘 더 멀리. 옆에서 찍은 영상을 올리면 실기 선생님이 옆에서 봐 주듯이, 고칠 점을 성별과 키에 맞춰 냉정하게 말해 줘요. <a class="lnk pre nw" href="#jump">302cm를 뛴 동작 보기</a></p>
 <div class="dash">
  <div class="col">
   <div class="evs o2" id="evs" role="group" aria-label="종목"></div>
@@ -983,7 +1056,8 @@ button:active:not(:disabled){transform:scale(.97)}
         <div class="v3p"><button type="button" id="p3">재생</button><button type="button" id="km" hidden>공 놓는 순간</button><input type="range" id="s3" min="0" max="1000" value="0" aria-label="3D 재생 위치"><span id="t3">0.00초</span></div>
       </div>
     </div>
-    <p class="note">누구의 영상이든 같은 체형의 마네킹으로 보여 줘요. 관절이 꺾이는 방향만 영상에서 가져와서 자세를 서로 비교하기 쉬워요. 끌어서 돌려 보고, 두 손가락으로 확대할 수 있어요. 카메라 한 대로 깊이를 추정한 3D라 카메라를 향하는 앞뒤 방향은 오차가 클 수 있어요. 바닥은 처음 서 있는 자세로 영상 속 바닥을 3D 평면으로 세운 거예요. 발 밑 고리가 초록색이면 바닥에 닿은 것, 주황색 점선이면 떠 있는 높이예요. 제멀판 눈금은 cm예요.</p>
+    <p class="note nw">누구의 영상이든 같은 체형의 사람으로 보여 줘서 자세만 서로 비교하기 쉬워요. 몸의 기울기와 팔다리 각도, 발이 뜬 높이는 영상에 맞췄어요. 끌어서 돌려 보고, 두 손가락으로 확대할 수 있어요. 카메라 한 대로 찍은 영상이라 팔다리가 옆으로 벌어진 정도는 어림한 거예요. 발 둘레가 초록색이면 바닥에 닿은 것, 주황색 점선이면 떠 있는 높이예요.<span id="n3m"> 제멀 매트의 숫자는 직접 넣은 기록에 맞췄어요.</span></p>
+    <p class="note od">누구의 영상이든 같은 체형의 마네킹으로 보여 줘요. 관절이 꺾이는 방향만 영상에서 가져와서 자세를 서로 비교하기 쉬워요. 끌어서 돌려 보고, 두 손가락으로 확대할 수 있어요. 카메라 한 대로 깊이를 추정한 3D라 카메라를 향하는 앞뒤 방향은 오차가 클 수 있어요. 바닥은 처음 서 있는 자세로 영상 속 바닥을 3D 평면으로 세운 거예요. 발 밑 고리가 초록색이면 바닥에 닿은 것, 주황색 점선이면 떠 있는 높이예요. 제멀판 눈금은 cm예요.</p>
   </section>
   <section class="card sec" id="secCoach">
     <h2>AI 코치에게 더 물어보기</h2>
@@ -1036,6 +1110,27 @@ button:active:not(:disabled){transform:scale(.97)}
 </section>
 
 <footer>코치 말은 영상에서 자세를 인식해서 판단한 거예요. 찍은 방향과 화질에 따라 틀릴 수 있으니 학원 선생님 지도와 함께 참고해 주세요. · <a href="privacy.html">개인정보 처리방침</a></footer>
+
+<section class="jump pre nw" id="jump" aria-labelledby="jumpT">
+ <div class="jump-st">
+  <div class="jump-w" aria-hidden="true"><b>앉고</b><b>밀고</b><b>당기고</b><b>접고</b><b>뻗으면</b><b>302</b></div>
+  <canvas tabindex="0" role="img" aria-label="302cm를 뛴 선수의 3D 동작. 아래로 내리면 동작이 진행되고, 왼쪽과 오른쪽 화살표 키로 돌려 볼 수 있어요."></canvas>
+  <div class="jump-h"><h2 id="jumpT">302cm를 뛴<br>실제 동작</h2></div>
+  <span class="jump-n" aria-hidden="true"></span>
+  <div class="jump-f">
+   <p class="jump-i">아래로 내리면 뛰고, 옆으로 밀면 돌아가요.</p>
+   <ol class="jump-c">
+    <li><b>앉고</b> 엉덩이가 무릎 높이에 가까워질 때까지 앉았다가, 내려가자마자 바로 튀어 올라와요.</li>
+    <li><b>밀고</b> 발끝이 떨어질 때까지 바닥을 쭉 밀어서 몸을 한&nbsp;줄로 만들어요.</li>
+    <li><b>당기고</b> 몸이 쭉 펴졌다 싶으면 바로 뒤꿈치를 엉덩이 쪽으로 붙이고, 무릎을 가슴으로 끌어당겨요.</li>
+    <li><b>접고</b> 가슴을 허벅지 쪽으로 눌러 넣고, 고개도 같이 숙여요.</li>
+    <li><b>뻗으면</b> 떨어지기 직전에 무릎을 펴면서 뒤꿈치를 멀리 던져요.</li>
+    <li><b>302</b> 출발선부터 뒤꿈치가 닿은 곳까지 302cm예요.<br><button type="button" class="cta" id="jumpUp">내 영상 올리기</button></li>
+   </ol>
+   <div class="jump-b" role="group" aria-label="동작 순서"><button type="button">앉고</button><button type="button">밀고</button><button type="button">당기고</button><button type="button">접고</button><button type="button">뻗으면</button><button type="button">302</button></div>
+  </div>
+ </div>
+</section>
 </main>
 
 <script src="config.js"></script>
@@ -2507,7 +2602,7 @@ function anJump(r){
     if(location.hash==='#debug')console.log('PHASES floor',r.num.floorCheck,near(to-Math.round(.12*fps),to)?.toFixed(1),near(la+1,la+1+Math.round(.12*fps))?.toFixed(1),mx.toFixed(1),'tilt',floor.tilt.toFixed(1),c.slice(Math.max(0,to-6),Math.min(n,la+8)).map(x=>Number.isFinite(x)?Math.round(x):'-').join(','));
   }
   r.marks=[{i:to,n:'도약'},{i:la,n:'착지'}];
-  r.vis={traj:true,base,air:[to,la]};
+  r.vis={traj:true,base,air:[to,la],tt:[tTo,tLa]};
   if(est)r.main.cav+=' 발 위치가 잘 안 보여서 도약과 착지 순간을 엉덩이 움직임으로 추정했어요.';
   r.num.sym=med(s.knee.slice(Math.max(0,to-Math.round(.4*fps)),to).map((k,i)=>Math.abs(k-s.knee2[Math.max(0,to-Math.round(.4*fps))+i])));
   r.mets.push(['좌우 무릎 각도 차이',r0(r.num.sym),'°','도약 직전 평균, 반대쪽 다리는 가려져서 추정']);
@@ -2917,6 +3012,7 @@ function drawPose(p,idx,ctx=oc,W=ov.width,H=ov.height,at={x:0,y:0,w:W,h:H}){
 // so joint angles are kept while body shape never changes.
 const BL={pel:.11,torso:.50,sh:.19,neck:.08,head:.11,ua:.29,fa:.26,th:.44,shin:.42,foot:.20,heel:.07};
 const STD_NOSE_HEEL=1.56;
+const NEW=document.documentElement.classList.contains('new');      // the parts that are not switched on for everyone yet
 const c3=$('c3');
 let T=null,t3=0,play3=false,spd3=.5,anim=null,lastTs=0,viewKey='side';
 function nm(v){const l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l]}
@@ -3007,6 +3103,135 @@ function clean3(fr,knee){
   }
   return out;
 }
+// The same body, moved the way the picture shows it: for a clip filmed from the side. The picture is what really happened, so
+// every limb gets the slope it has there; the 3D guess only says how far a limb points out of the picture, and only as far as
+// it does in a two-footed jump or an overhead throw. Both halves of the body move as a pair, the shoes stand flat on the floor,
+// and from the start line to the landing the body's centre flies the path of a thrown ball.
+const SOLE3={ank:.088,heel:-.077,ball:.125,toe:.21};       // the sole of the shoe in athlete.js, from under the ankle (m)
+const WT3={root:.16,neck:.3,head:.08,Lkn:.1,Rkn:.1,Lan:.045,Ran:.045,Lel:.025,Rel:.025,Lwr:.02,Rwr:.02};
+function com3(J){let x=0,y=0,w=0;for(const k in WT3){x+=J[k][0]*WT3[k];y+=J[k][1]*WT3[k];w+=WT3[k]}return [x/w,y/w]}
+function side3(d,P,W,near,k,upr){
+  const n=P.length,s=d.s,ok=Number.isFinite,VW=s.W,VH=s.H,o=near==='L'?0:1,DEG=Math.PI/180,jump=d.ev==='lj',air=jump?d.vis?.air:null;
+  const cl=(x,a,b)=>Math.min(b,Math.max(a,x)),step=(x,a,b)=>{const u=cl((x-a)/(b-a),0,1);return u*u*(3-2*u)};
+  const wrap=x=>{while(x>Math.PI)x-=2*Math.PI;while(x<-Math.PI)x+=2*Math.PI;return x};
+  if(!(VW>0)||jump&&!air)return null;
+  // which way the athlete goes (jump) or the toes point (throw), and whether that is across the picture at all
+  const go=jump?(s.hipX[air[1]]-s.hipX[air[0]])/d.sc.bodyPx:med(W.map(q=>q?.p?(q.p[31+o].x-q.p[29+o].x)*VW:NaN))/d.sc.bodyPx;
+  if(!(Math.abs(go)>(jump?.45:.05)))return null;
+  const f=Math.sign(go);
+  const J0=P[0],lat=nm(sub(near==='L'?J0.Lhip:J0.Rhip,near==='L'?J0.Rhip:J0.Lhip)),fwd=[-lat[2],0,lat[0]],sg=Math.sign(fwd[0])===f?1:-1;
+  if(Math.abs(fwd[0])<.55)return null;                               // filmed from the front or the back
+  const mid=(p,js)=>{let x=0,y=0;for(const j of js){x+=p[j].x*VW;y-=p[j].y*VH}return [x/js.length,y/js.length]};
+  const m3=(a,b,c)=>Math.max(Math.min(a,b),Math.min(Math.max(a,b),c));
+  const even=a=>{const b=a.map((x,i)=>i&&i<n-1?m3(a[i-1],x,a[i+1]):x);return b.map((x,i)=>i&&i<n-1?(b[i-1]+2*x+b[i+1])/4:x)};
+  // the slope of a limb over time: 0 = straight up, positive = leaning the way the athlete goes. Where the limb points at the
+  // camera (it looks short) the 3D guess fills in
+  const S=near,own={tr:['root','neck'],ua:[S+'sh',S+'el'],fa:[S+'el',S+'wr'],th:[S+'hip',S+'kn'],sn:[S+'kn',S+'an']};
+  const slope=(A,B,nm3)=>{
+    const L=W.map(q=>{if(!q?.p)return null;const a=mid(q.p,A),b=mid(q.p,B);return [f*(b[0]-a[0]),b[1]-a[1]]});
+    const top=pct(L.map(v=>v?Math.hypot(v[0],v[1]):NaN),.9)||1;let last=null;
+    const a=L.map((v,i)=>{if(!v)return last;let x=Math.atan2(v[0],v[1]);
+      if(nm3){const g=sub(P[i][nm3[1]],P[i][nm3[0]]),y=Math.atan2(sg*(g[0]*fwd[0]+g[2]*fwd[2]),g[1]),w=step(Math.hypot(v[0],v[1])/top,.2,.5);x=y+wrap(x-y)*w}
+      return last=last==null?x:last+wrap(x-last)});
+    const first=a.find(x=>x!=null);return even(a.map(x=>x??first));
+  };
+  // how far a limb points out of the picture, away from the body's middle (sine of the angle)
+  const out3=(b,lo,hi)=>even(P.map(J=>{const g=nm(sub(J[own[b][1]],J[own[b][0]]));return cl(g[0]*lat[0]+g[2]*lat[2],lo,hi)}));
+  const A={tr:slope([23,24],[11,12],own.tr),hd:slope([11,12],[7,8]),ua:slope([11+o],[13+o],own.ua),fa:slope([13+o],[15+o],own.fa),th:slope([23+o],[25+o],own.th),sn:slope([25+o],[27+o],own.sn),so:slope([29+o],[31+o])};
+  if(A.tr[0]===undefined)return null;
+  const O={ua:out3('ua',-.1,.42),fa:out3('fa',-.55,.25),th:out3('th',-.02,.2),sn:out3('sn',-.1,.08)};
+  // the camera is rarely level: standing still, the shoulders are over the ankles, a touch in front of them
+  const st=upr.filter(i=>W[i]?.p&&(!air||i<air[0]));
+  const tilt=st.length>=3?cl(med(st.map(i=>{const a=mid(W[i].p,[27+o]),b=mid(W[i].p,[11,12]);return Math.atan2(f*(b[0]-a[0]),b[1]-a[1])}))-2*DEG,-12*DEG,12*DEG):0;
+  // a well bent leg: the ankle goes where the picture has it, seen from the hip, and the knee bends to suit. The slopes of
+  // thigh and shin alone let the feet hang some 10 cm too low in the air, for in a fast move the limbs look shorter than they
+  // are. A nearly straight leg goes by the slopes: there a few cm would already bend the knee a lot
+  const legs=W.map(q=>{if(!q?.p)return null;const h=mid(q.p,[23+o]),n=mid(q.p,[25+o]),a=mid(q.p,[27+o]);return {t:Math.hypot(n[0]-h[0],n[1]-h[1]),s:Math.hypot(a[0]-n[0],a[1]-n[1]),x:f*(a[0]-h[0]),y:a[1]-h[1]}});
+  const legM=(BL.th+BL.shin)/(pct(legs.map(l=>l?l.t:NaN),.9)+pct(legs.map(l=>l?l.s:NaN),.9)),bt=[],bs=[];
+  legs.forEach((l,i)=>{
+    let x=0,y=0;if(l){
+      const D=cl(Math.hypot(l.x,l.y)*legM,.25,BL.th+BL.shin-.002),a=Math.acos(cl((BL.th**2+D*D-BL.shin**2)/(2*BL.th*D),-1,1)),b=Math.acos(cl((BL.shin**2+D*D-BL.th**2)/(2*BL.shin*D),-1,1));
+      const to=Math.atan2(l.x,l.y),w=step(a+b,45*DEG,85*DEG);
+      x=cl(wrap(to-a-A.th[i]),-25*DEG,25*DEG)*w;y=cl(wrap(to+b-A.sn[i]),-25*DEG,25*DEG)*w}
+    else if(i){x=bt[i-1];y=bs[i-1]}
+    bt.push(x);bs.push(y)});
+  even(bt).forEach((x,i)=>A.th[i]+=x);even(bs).forEach((x,i)=>A.sn[i]+=x);
+  // the foot: how far the toes point down. Flat is what it shows while the athlete stands
+  const rel=jump?air[0]:d.num?.i?.rel??n-1,pit=A.so.map(x=>x-Math.PI/2),flat0=pct(pit.slice(0,Math.max(3,jump?(d.num?.i?.cr??rel):rel)),.2);
+  const flat=Math.abs(flat0)<30*DEG?flat0:tilt;
+  const inAir=i=>!!air&&i>air[0]&&i<air[1];
+  const H=P.map((_,i)=>{
+    const D=(b,z)=>{const a=A[b][i]-tilt,m=Math.sqrt(1-z*z);return [f*Math.sin(a)*m,Math.cos(a)*m,z]};
+    // the hands hold the ball until it is let go
+    let ua=O.ua[i],fa=O.fa[i];
+    if(jump){const down=step(-(BL.ua*Math.cos(A.ua[i]-tilt)+BL.fa*Math.cos(A.fa[i]-tilt))/(BL.ua+BL.fa),-.2,.4);     // 0 = arms up or forward, 1 = hanging
+      ua=Math.max(ua,.12*down);fa=Math.max(fa,(.04-BL.sh-BL.ua*ua)/(BL.fa+.18),-.3+.38*down)}
+    else{const w=1-step(i-rel,0,.3*fps),hold=cl((.125-BL.sh-BL.ua*ua)/BL.fa,-.6,.3);fa=fa*(1-w)+hold*w}
+    const tr=D('tr',0),up=nm([tr[0]*.35+D('hd',0)[0],tr[1]*.35+D('hd',0)[1],0]);
+    // the foot moves about the ankle: pointed 60 deg at most, pulled up 50 (counted from square to the shin)
+    let p=wrap(pit[i]-flat);if(!inAir(i))p*=step(Math.abs(p),5*DEG,14*DEG);{const sq=A.sn[i]-tilt-Math.PI;p=wrap(sq+cl(wrap(p-sq),-50*DEG,60*DEG))}
+    // pushing off, the shoe bends at the ball and straightens again as the last of the toes leaves the floor
+    const toes=(air&&i>=air[1]?0:cl(p,0,52*DEG))*(air?cl((air[0]+.6-i)/3,0,1):1);
+    const fw=[f*Math.cos(p),-Math.sin(p),0],u0=[f*Math.sin(p),Math.cos(p),0],J={root:[0,0,0]};
+    J.neck=add(J.root,tr,BL.torso);J.head=add(J.neck,up,BL.neck+BL.head);
+    for(const [q,z] of [['R',f],['L',-f]]){                           // facing right, the right side is the one nearer to us
+      const Z=v=>[v[0],v[1],v[2]*z];
+      J[q+'hip']=[0,0,z*BL.pel];J[q+'sh']=[J.neck[0],J.neck[1],z*BL.sh];
+      J[q+'el']=add(J[q+'sh'],Z(D('ua',ua)),BL.ua);J[q+'wr']=add(J[q+'el'],Z(D('fa',fa)),BL.fa);
+      J[q+'kn']=add(J[q+'hip'],Z(D('th',O.th[i])),BL.th);J[q+'an']=add(J[q+'kn'],Z(D('sn',O.sn[i])),BL.shin);
+    }
+    J.sole=fw;J.toes=[toes,0,0];
+    // the shoe: heel, ball and tip of the sole, the front part bent up by `toes`
+    const an=J.Ran,b=add(an,u0,-SOLE3.ank),tp=p-toes,td=[f*Math.cos(tp),-Math.sin(tp),0],ball=add(b,fw,SOLE3.ball),heel=add(b,fw,SOLE3.heel),tip=add(ball,td,SOLE3.toe-SOLE3.ball);
+    for(const q of ['R','L']){const z=J[q+'an'][2],at=(o,v,x,u)=>{const w=add(add(o,v,x),[f*u[0],u[1],0],.045);w[2]=z;return w};
+      J[q+'to']=at(ball,td,.055,[Math.sin(tp),Math.cos(tp)]);J[q+'he']=at(heel,fw,.027,[Math.sin(p),Math.cos(p)])}
+    return {J,ball,heel,tip,low:Math.min(ball[1],heel[1],tip[1])};
+  });
+  // where the body is: the front of the shoes stays put until they leave the floor, the heels stay where they land
+  const X=new Array(n).fill(0),Y=H.map(h=>-h.low),i0=air?air[0]:n,i1=air?air[1]:n,x0=H[0].ball[0];
+  const slide=!jump&&d.num?.step>=12,up=!jump&&d.num?.lift>=5&&d.toeUp?d.toeUp:null;
+  for(let i=0;i<n;i++){if(i<=i0)X[i]=slide?(s.hipX[i]-s.hipX[0])*k:x0-H[i].ball[0];if(up&&ok(up[i])&&up[i]*k>.03)Y[i]+=up[i]*k}
+  let land=null;
+  if(air){
+    X[i1]=X[i0]+(s.hipX[i1]-s.hipX[i0])*k;const xl=X[i1]+H[i1].heel[0];
+    const hx=even(W.map(q=>q?.p?q.p[29+o].x*VW:NaN).map((x,i,a)=>ok(x)?x:a.slice(0,i).findLast(ok)??a.find(ok)));
+    for(let i=i1;i<n;i++){const go=f*(hx[i]-hx[i1])*k;X[i]=xl-H[i].heel[0]+f*Math.max(0,Math.min(go-.05,.6))}      // a slide on after the landing
+    // in the air: the centre flies the path of a thrown ball from the last touch to the first
+    const [ta,tb]=d.vis.tt||[s.t[i0],s.t[i1]],T=tb-ta,G=9.81*(d.sc.cmPx>0?cl(k/(d.sc.cmPx/100),.7,1.4):1),c0=com3(H[i0].J),c1=com3(H[i1].J),a=[c0[0]+X[i0],c0[1]+Y[i0]],b=[c1[0]+X[i1],c1[1]+Y[i1]];
+    const need=new Array(n).fill(0);
+    for(let i=i0+1;i<i1;i++){const u=cl((s.t[i]-ta)/T,0,1),c=com3(H[i].J);
+      X[i]=a[0]+(b[0]-a[0])*u-c[0];Y[i]=a[1]+(b[1]-a[1])*u+.5*G*T*T*u*(1-u)-c[1];need[i]=Math.max(0,.012-(Y[i]+H[i].low))}
+    // never through the floor: lifted a little where the path runs too low for the pose, and evenly, not in one jerk
+    for(let i=i0+1;i<i1;i++){let m=0;for(let j=-3;j<=3;j++)m=Math.max(m,(need[i+j]||0)*(1-Math.abs(j)/4));Y[i]+=m}
+    // the feet touch down in the middle of a stride of the camera: the step onto the floor is shared by the frames around it
+    for(let q=0;q<2;q++){const w=[i1-1,i1,i1+1].filter(i=>i>0&&i<n-1).map(i=>[i,(X[i-1]+2*X[i]+X[i+1])/4]);for(const [i,x] of w)X[i]=x}
+    land={x0:H[0].tip[0]+X[0],x1:xl};
+  }
+  // the hands never go through the floor: where they would, the arms open to the sides, which looks the same from the side
+  const arm=(h,i,q,a)=>{
+    const J=h.J,S=J[q+'sh'],E=J[q+'el'],W=J[q+'wr'],z=Math.sign(S[2]),c=Math.cos(a),n=Math.sin(a),turn=(A,B)=>{const y=B[1]-A[1],o=(B[2]-A[2])*z;return [B[0]-A[0],y*c+o*n,(o*c-y*n)*z]};
+    const u=turn(S,E),w=turn(E,W),el=add(S,u,1),wr=add(el,w,1);return {el,wr,low:Math.min(el[1]-.05,wr[1]-.035,wr[1]+w[1]/BL.fa*.18-.015)+Y[i]};
+  };
+  const open=H.map((h,i)=>{if(arm(h,i,'R',0).low>=0)return 0;let a=0,b=1.45;for(let q=0;q<9;q++){const m=(a+b)/2;if(arm(h,i,'R',m).low<0)a=m;else b=m}return b});
+  H.forEach((h,i)=>{let a=0;for(let j=-3;j<=3;j++)a=Math.max(a,(open[i+j]||0)*(1-Math.abs(j)/4));if(a>0)while(a<1.45&&arm(h,i,'R',a).low<0)a+=.04;if(a>0)for(const q of ['R','L']){const r=arm(h,i,q,a);h.J[q+'el']=r.el;h.J[q+'wr']=r.wr}});
+  const p3=H.map((h,i)=>{const o={};for(const q in h.J)o[q]=q==='sole'||q==='toes'?h.J[q]:[h.J[q][0]+X[i],h.J[q][1]+Y[i],h.J[q][2]];return o});
+  return p3.every(J=>Object.values(J).every(a=>a.every(ok)))?{f,land,p3}:null;      // a number missing somewhere: the older way
+}
+// A clip not filmed from the side: seen from there a flat foot seems to point down. What the feet show while the athlete stands
+// counts as flat, and the soles of the shoes, not the joints, stand on the floor.
+function shoes3(p3,till){
+  const DEG=Math.PI/180,cl=(x,a,b)=>Math.min(b,Math.max(a,x)),lift=p3.map(J=>Math.max(0,Math.min(...['Lto','Rto','Lhe','Rhe'].map(k=>J[k][1]))-.045)),low=p3.map(()=>Infinity);
+  for(const q of ['L','R']){
+    const v=p3.map(J=>nm(sub(J[q+'to'],J[q+'he']))),pit=v.map(w=>Math.asin(cl(-w[1],-1,1))),flat=cl(pct(pit.slice(0,Math.max(3,till)),.25),-40*DEG,40*DEG);
+    let hx=1,hz=0;
+    p3.forEach((J,i)=>{const l=Math.hypot(v[i][0],v[i][2]);if(l>.3){hx=v[i][0]/l;hz=v[i][2]/l}
+      let p=pit[i]-flat;{const u=cl((Math.abs(p)-6*DEG)/(10*DEG),0,1);p*=u*u*(3-2*u)}
+      const c=Math.cos(p),n=Math.sin(p),fw=[hx*c,-n,hz*c],up=[hx*n,c,hz*n],A=J[q+'an'];
+      J[q+'to']=add(add(A,fw,.18),up,-.043);J[q+'he']=add(add(A,fw,-.05),up,-.043);
+      for(const x of [SOLE3.heel,SOLE3.toe])low[i]=Math.min(low[i],A[1]-up[1]*SOLE3.ank+fw[1]*x)});
+  }
+  p3.forEach((J,i)=>{for(const k in J)J[k]=[J[k][0],J[k][1]+lift[i]-low[i],J[k][2]]});
+}
 function prep3(){
   const d=data,s=d.s,fr=d.fr,n=fr.length,ok=Number.isFinite;
   const k=STD_NOSE_HEEL/((d.sc.bodyPx||1)*.89);
@@ -3058,6 +3283,8 @@ function prep3(){
       P[i]=o;
     }
   }
+  if(NEW){const q=side3(d,P,W,near,k,upr);if(q){d.p3=q.p3;d.land3=q.land;d.dir3=q.f;d.q3=d.sc.cmPx>0?k/(d.sc.cmPx/100):1;return}}
+  d.land3=null;
   const FOOT_R=.045;
   const air=jump?d.vis?.air:null,inAir=i=>!!air&&i>air[0]&&i<air[1];
   // Standing on the floor, a shin never lies flatter than ~60° from upright (deepest squat, heels up).
@@ -3136,6 +3363,7 @@ function prep3(){
     const o={};for(const key in J)o[key]=[J[key][0]+RX2[i],J[key][1]+ry,J[key][2]+RZ2[i]];
     return o;
   });
+  if(NEW)shoes3(d.p3,(air?air[0]:d.num?.i?.rel)??n);
   d.dir3=Math.sign(s.hipX[n-1]-s.hipX[0])||1;
   // mannequin metres per real metre: the mannequin is one standard size, the props are drawn to it
   d.q3=d.sc.cmPx>0?k/(d.sc.cmPx/100):1;
@@ -3174,6 +3402,9 @@ async function init3(){
     const UP=new THREE.Vector3(0,1,0);
     const mk=(geo,m=skin)=>{const o=new THREE.Mesh(geo,m);o.castShadow=true;scene.add(o);return o};
     const seg=(a,b,rad,len)=>({a,b,m:mk(new THREE.CapsuleGeometry(rad,len,6,14))});
+    // the athlete (athlete.js): the same body for everyone. Where that file cannot be had, the plain mannequin below stands in
+    const A3=NEW?await import('./athlete.js?v=1').catch(e=>{console.warn(e);return null}):null;
+    if(A3)skin.visible=jointM.visible=false;
     const segs=[
       seg('Lhip','Rhip',.085,BL.pel*2),seg('root','neck',.125,BL.torso-.08),seg('Lsh','Rsh',.065,BL.sh*2),
       seg('Lsh','Lel',.047,BL.ua),seg('Lel','Lwr',.04,BL.fa),seg('Rsh','Rel',.047,BL.ua),seg('Rel','Rwr',.04,BL.fa),
@@ -3195,11 +3426,38 @@ async function init3(){
     // the hips' path through the clip, with dots at the key scenes
     const pathLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineDashedMaterial({color:0x8fb4ff,dashSize:.05,gapSize:.04,transparent:true,opacity:.7}));scene.add(pathLine);
     const dotM=new THREE.MeshBasicMaterial({color:0xffd27a}),dots=[0,1,2,3,4,5].map(()=>{const o=new THREE.Mesh(new THREE.SphereGeometry(.025,10,8),dotM);scene.add(o);return o});
-    function pose(J){
+    let pose=function(J){
       for(const g of segs){va.fromArray(J[g.a]);vb.fromArray(J[g.b]);g.m.position.copy(va).add(vb).multiplyScalar(.5);vd.copy(vb).sub(va).normalize();g.m.quaternion.setFromUnitVectors(UP,vd)}
       head.position.fromArray(J.head);
       for(const h of hands)h.m.position.fromArray(J[h.k]);
       for(const j of joints)j.m.position.fromArray(J[j.k]);
+    }
+    if(A3){
+      const man=A3.makeAthlete(THREE,{seg:18,step:.016}),G=man.geometry;
+      c3.setAttribute('aria-label','3D 사람 애니메이션. 끌어서 돌려 볼 수 있어요');
+      // skin, shirt, shorts, socks, shoes, soles, hair: decided for every dot of the picture, so the hems stay sharp
+      const cols=[0xd3d6dc,0x4a4f5a,0xf1f2f4,0xf1f2f4,0xc8f03c,0xe9ebee,0x24262b].map(c=>new THREE.Color(c));
+      const cloth=new THREE.MeshStandardMaterial({roughness:.72,metalness:0});
+      cloth.onBeforeCompile=s=>{
+        s.uniforms.uCols={value:cols};
+        s.vertexShader='attribute float tube;attribute vec3 ring;varying float vTube;varying vec3 vRing;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvTube=tube;vRing=ring;');
+        s.fragmentShader='uniform vec3 uCols[7];varying float vTube;varying vec3 vRing;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+        {float k=floor(vTube+.5);int p=0;
+        if(k==${A3.TUBE.shirt}.)p=1;else if(k==${A3.TUBE.hips}.||k==${A3.TUBE.hole}.)p=2;
+        else if(k==${A3.TUBE.shoe}.)p=vRing.z<-.35?5:4;
+        else if(k==${A3.TUBE.leg}.&&vRing.x>${A3.SOCK.toFixed(3)})p=3;
+        else if(k==${A3.TUBE.head}.&&vRing.x>.03+.035*vRing.y-.035*max(0.,-vRing.y))p=6;
+        for(int i=0;i<7;i++)if(i==p)diffuseColor.rgb=uCols[i];}`)};
+      const body=new THREE.Mesh(G,cloth);body.castShadow=body.receiveShadow=true;body.frustumCulled=false;scene.add(body);
+      pose=J=>man.set(J);
+      ghosts.forEach(g=>{
+        const c=new THREE.BufferGeometry(),o=new THREE.Mesh(c,g.g.children[0].material);o.frustumCulled=false;
+        for(const a of ['position','normal'])c.setAttribute(a,G.attributes[a].clone());c.setIndex(G.index);
+        // only its front is seen: the first drawing marks what is nearest, the second one paints it
+        const near=new THREE.Mesh(c,new THREE.MeshBasicMaterial({colorWrite:false,transparent:true}));near.frustumCulled=false;near.renderOrder=1;o.renderOrder=2;o.material.depthFunc=THREE.LessEqualDepth;
+        g.g.clear();g.g.add(near,o);
+        g.set=J=>{man.set(J);for(const a of ['position','normal']){c.attributes[a].array.set(G.attributes[a].array);c.attributes[a].needsUpdate=true}};
+      });
     }
     const ro=new ResizeObserver(()=>{const w=c3.clientWidth,h=c3.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()});ro.observe(c3);
     // event props: the ball (medicine ball)
@@ -3208,7 +3466,7 @@ async function init3(){
     const board=new THREE.Mesh(new THREE.PlaneGeometry(3.6,.9),new THREE.MeshStandardMaterial({roughness:.9,transparent:true}));board.rotation.x=-Math.PI/2;board.receiveShadow=true;scene.add(board);
     const label=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthTest:false}));scene.add(label);
     const land=mk(new THREE.BoxGeometry(.03,.006,.6),new THREE.MeshBasicMaterial({color:0xff4f6d}));land.castShadow=false;
-    const feet=[0,1].map(()=>{const ring=new THREE.Mesh(new THREE.RingGeometry(.07,.095,32),new THREE.MeshBasicMaterial({color:0x1db870,transparent:true,opacity:.9,depthWrite:false}));ring.rotation.x=-Math.PI/2;scene.add(ring);
+    const feet=[0,1].map(()=>{const ring=new THREE.Mesh(NEW?new THREE.RingGeometry(.185,.2,48):new THREE.RingGeometry(.07,.095,32),new THREE.MeshBasicMaterial({color:0x1db870,transparent:true,opacity:.9,depthWrite:false}));ring.rotation.x=-Math.PI/2;scene.add(ring);
       const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineDashedMaterial({color:0xff6a3d,dashSize:.03,gapSize:.025}));scene.add(line);return {ring,line}});
     for(const o of [ball,board,label,land])o.visible=false;
     T={THREE,r,scene,cam,ctl,pose,sun,rim,pool,ghosts,pathLine,dots,feet,tgt:new THREE.Vector3(0,.9,0),props:{ball,board,label,land}};
@@ -3235,7 +3493,7 @@ function posAt(t){
     q[c]=.5*(2*p1+(-p0+p2)*f+(2*p0-5*p1+4*p2-p3)*f2+(-p0+3*p1-3*p2+p3)*f3)}o[k]=q}
   // never through the floor
   let lo=Infinity;for(const k of ['Lto','Rto','Lhe','Rhe','Lan','Ran'])if(o[k])lo=Math.min(lo,o[k][1]);
-  if(lo<0)for(const k in o)o[k][1]-=lo;
+  if(lo<0)for(const k in o)if(k!=='sole'&&k!=='toes')o[k][1]-=lo;
   return {J:o,i:f<.5?i:j};
 }
 function camFor(key,tg){
@@ -3314,7 +3572,8 @@ function loop3(ts){
   // orange ring once it is off the floor
   for(const [j,L] of [[0,'L'],[1,'R']]){const f=T.feet[j],a=J[L+'to'],h=J[L+'he'];if(!a||!h){f.ring.visible=f.line.visible=false;continue}
     const x=(a[0]+h[0])/2,z=(a[2]+h[2])/2,lo=Math.min(a[1],h[1]),up=lo>.075;
-    f.ring.visible=true;f.ring.position.set(x,.004,z);f.ring.material.color.set(up?0xff6a3d:0x1db870);f.ring.material.opacity=up?.6:.9;
+    f.ring.visible=true;f.ring.position.set(x,.004,z);
+    if(NEW){f.ring.position.y=.008;f.ring.scale.set(1,.46,1);f.ring.rotation.z=-Math.atan2(a[2]-h[2],a[0]-h[0])}f.ring.material.color.set(up?0xff6a3d:0x1db870);f.ring.material.opacity=up?.6:.9;
     f.line.visible=up;if(up){f.line.geometry.setFromPoints([new T.THREE.Vector3(x,lo,z),new T.THREE.Vector3(x,0,z)]);f.line.computeLineDistances()}}
   T.rim.position.set(T.ctl.target.x-3,2.5,T.ctl.target.z-4);T.rim.target.position.copy(T.ctl.target);
   T.sun.position.set(T.ctl.target.x+2.5,5,T.ctl.target.z+3.5);T.sun.target.position.copy(T.ctl.target);
@@ -3334,6 +3593,33 @@ function scaleTex(len,across,base){
     g.fillRect(p-w/2,0,w,lenT);if(big&&cm){g.font='bold 22px sans-serif';g.fillText(String(cm),p+5,lenT+22)}}
   const t=new T.THREE.CanvasTexture(c);t.colorSpace=T.THREE.SRGBColorSpace;t.anisotropy=4;return t;
 }
+// the jump mat as it lies in the gym: blue, a white edge, a line every 10 cm and a number every 50, readable from the side
+function matTex(len,across,dir){
+  const c=document.createElement('canvas'),L=2048,W=Math.round(L*across/len),g=c.getContext('2d'),u=L/(len*100);c.width=L;c.height=W;
+  g.fillStyle='#2E6DB4';g.fillRect(0,0,L,W);g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=2.2*u;g.strokeRect(3*u,3*u,L-6*u,W-6*u);
+  g.fillStyle='rgba(255,255,255,.9)';g.font=`800 ${11*u}px "Pretendard Variable",Pretendard,sans-serif`;g.textAlign='center';
+  for(let cm=10;cm<len*100-4;cm+=10){const x=(dir>0?cm:len*100-cm)*u,big=cm%50===0;g.fillRect(x-(big?.8:.4)*u,W-(big?17:10)*u,(big?1.6:.8)*u,(big?14:7)*u);if(big)g.fillText(String(cm),x,W-21*u)}
+  const t=new T.THREE.CanvasTexture(c);t.colorSpace=T.THREE.SRGBColorSpace;t.anisotropy=8;return t;
+}
+function tagSprite(sp,txt){
+  const c=document.createElement('canvas'),g=c.getContext('2d'),F='800 60px "Pretendard Variable",Pretendard,sans-serif';g.font=F;const w=Math.ceil(g.measureText(txt).width)+44;c.width=w;c.height=88;
+  g.fillStyle='#C8F03C';g.beginPath();g.roundRect(0,0,w,88,10);g.fill();g.fillStyle='#0D0E10';g.font=F;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,w/2,47);
+  sp.material.map?.dispose();const t=sp.material.map=new T.THREE.CanvasTexture(c);t.colorSpace=T.THREE.SRGBColorSpace;sp.material.needsUpdate=true;sp.scale.set(.13*w/88,.13,1);
+}
+// the start line at the tips of the shoes, the tape at the heel. The numbers on the mat follow the record the athlete typed
+// in: it was measured, the length in the picture is only worked out from the body
+function setMat(again){
+  const {board,label,land}=T.props,d=data,P=d.p3,q=d.q3||1,dir=d.dir3||1,J0=P[0],m=d.land3,li=d.num?.li,far=(J,k)=>dir>0?Math.max(J['L'+k][0],J['R'+k][0]):Math.min(J['L'+k][0],J['R'+k][0]);
+  const x0=m?m.x0:far(J0,'to')+dir*.03,z0=(J0.Lto[2]+J0.Rto[2])/2,J1=li>=0&&li<P.length?P[li]:null,x1=!J1?NaN:(dir>0?Math.min(J1.Lhe[0],J1.Rhe[0]):Math.max(J1.Lhe[0],J1.Rhe[0]))-dir*.027;
+  const D=(x1-x0)*dir,rec=d.rec?.u==='cm'?d.rec.v:NaN,s=D/(rec/100),fits=s/q>.7&&s/q<1.4,one=fits?s:q;
+  board.material.map?.dispose();board.material.map=matTex(3.6,.9,dir);board.material.needsUpdate=true;
+  board.scale.set(one,1,1);board.rotation.set(-Math.PI/2,0,0);board.position.set(x0+dir*1.8*one,.003,z0);
+  // the page's font comes in pieces: print the mat and the tag again when the figures have arrived
+  const F='800 60px "Pretendard Variable"',X='0123456789cm착지';if(!again&&document.fonts?.check&&!document.fonts.check(F,X))document.fonts.load(F,X).then(()=>{if(data===d&&T)setMat(true)},()=>{});
+  land.visible=label.visible=D>0;
+  if(D>0){land.position.set(x1-dir*.015,.006,z0);land.scale.set(1,1,1.5);land.material.color.set(0xc8f03c);land.material.toneMapped=false;land.material.needsUpdate=true;
+    tagSprite(label,fits?`${rec}cm`:'착지');label.material.toneMapped=false;label.material.depthTest=true;label.position.set(x1,.07,z0+.78)}
+}
 function textSprite(sp,txt){
   const c=document.createElement('canvas');c.width=256;c.height=96;const g=c.getContext('2d');
   g.fillStyle='rgba(255,79,109,.95)';g.beginPath();g.roundRect(8,14,240,68,18);g.fill();g.fillStyle='#fff';g.font='800 44px sans-serif';g.textAlign='center';g.fillText(txt,128,64);
@@ -3343,7 +3629,9 @@ function setProps(){
   const {ball,board,label,land}=T.props,d=data,P=d.p3,ev=d.ev,q=d.q3||1;
   ball.visible=ev==='mb';board.visible=ev==='lj';label.visible=land.visible=false;
   d.ballFly=null;
-  if(ev==='lj'){
+  $('n3m').classList.toggle('hidden',ev!=='lj');
+  if(ev==='lj'&&NEW)setMat();
+  else if(ev==='lj'){
     // the board: the start line under the front toes before the jump, a cm scale along the jump,
     // and the record where the rear heel came down
     const dir=d.dir3||1,J0=P[0],fx=dir>0?Math.max(J0.Lto[0],J0.Rto[0]):Math.min(J0.Lto[0],J0.Rto[0]),z0=(J0.Lto[2]+J0.Rto[2])/2;
@@ -4062,7 +4350,7 @@ $('libDlg').addEventListener('click',async e=>{
 });
 libCount();
 if(location.hash==='#debug')window.__fbPayload=()=>fbPayload();
-if(location.hash==='#debug')window.__inject=async(fr,e,f)=>{v.pause();SPAN=null;v.loop=false;ev=e;drawEvs();fps=f;data=analyze(fr);await grabKeys();showResults();return {main:data.main,num:data.num,coach:data.coach,keys:data.keys.map(k=>[k.n,+data.fr[k.i].t.toFixed(2)])}};
+if(location.hash==='#debug')window.__inject=async(fr,e,f)=>{v.pause();SPAN=null;v.loop=false;ev=e;drawEvs();fps=f;data=analyze(fr);await grabKeys();window.__pec=data;showResults();return {main:data.main,num:data.num,coach:data.coach,keys:data.keys.map(k=>[k.n,+data.fr[k.i].t.toFixed(2)])}};
 
 /* ---------- what the coach says ---------- */
 // The result is told the way an entrance-exam coach tells a student: for each thing a coach looks at,
@@ -4602,6 +4890,25 @@ function md(box,text){
     if(/^([-*•]|\d+[.)])\s/.test(l)){if(!ul){ul=document.createElement('ul');box.appendChild(ul)}el=document.createElement('li');inline(el,l.replace(/^([-*•]|\d+[.)])\s*/,''));ul.appendChild(el);continue}
     ul=null;el=document.createElement('p');inline(el,l);box.appendChild(el);
   }
+}
+/* ---------- the 302 cm jump that moves with the scroll ---------- */
+{
+  const sec=$('jump'),nav=document.querySelector('.nl [href="#jump"]'),top0=document.querySelector('.nl [href="#top"]');
+  // its code comes only when someone gets near it. While an analysis runs it neither loads nor draws: the phone has one job then
+  let near=false,asked=false;
+  const load=()=>{
+    if(asked||!near)return;if(busyRun){setTimeout(load,1500);return}asked=true;
+    import('./leap.js?v=1').then(m=>{const j=m.start(sec,{busy:()=>busyRun});if(location.hash==='#debug')window.__jump=j}).catch(e=>{
+      console.warn('302 cm jump:',e);sec.classList.add('still');
+      const i=new Image();i.width=1500;i.height=760;i.alt='앉고, 밀고, 당기고, 접고, 뻗는 자세가 차례로 이어지고 302cm에 착지한 모습';i.src='jump302.webp';sec.querySelector('.jump-f').prepend(i)});
+  };
+  new IntersectionObserver(es=>{near=es[es.length-1].isIntersecting;load()},{rootMargin:'40% 0px'}).observe(sec);
+  // the menu bar says where you are
+  new IntersectionObserver(es=>{const here=es[es.length-1].isIntersecting;top0.classList.toggle('on',!here);nav.classList.toggle('on',here)},{rootMargin:'-49% 0px -50% 0px'}).observe(sec);
+  $('jumpUp').addEventListener('click',()=>$('ctaUp').click());
+  // a video chosen from down here: back up to where it is analysed (or to the message that says why not)
+  $('file').addEventListener('change',()=>{if(sec.offsetHeight&&sec.getBoundingClientRect().top<innerHeight/2)$('stage').scrollIntoView({block:'center',behavior:'auto'})});
+  $('jumpBtn').addEventListener('click',()=>{menuSet(false);sec.scrollIntoView()});
 }
 /* ---------- app install + offline cache ---------- */
 {

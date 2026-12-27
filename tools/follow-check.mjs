@@ -84,6 +84,8 @@ async function open(scene,share){
     // to a moment of the video, then a real tap on a place in it (in video pixels)
     tap:async(t,x,y)=>{await wipe();
       await p.evaluate(t=>new Promise(r=>{const v=document.getElementById('vid');v.loop=false;v.pause();v.addEventListener('seeked',r,{once:true});v.currentTime=t}),t);
+      // the page may still be gliding to the video: a tap counts where the finger lands, so wait until it stands still
+      await p.evaluate(()=>new Promise(r=>{const v=document.getElementById('vid');let y=NaN,n=0;const f=()=>{const t=v.getBoundingClientRect().top;n=t===y?n+1:0;y=t;n<12?requestAnimationFrame(f):r()};f()}));
       const q=await p.evaluate(([x,y])=>{const r=document.getElementById('vid').getBoundingClientRect();return [r.left+r.width*x/1280,r.top+r.height*y/720]},[x,y]);
       await p.mouse.click(...q);return done()}};
 }
