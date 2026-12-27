@@ -99,9 +99,13 @@ const C={
   const at=await p.waitForFunction(()=>{const v=document.getElementById('vid');return v.paused&&v.currentTime>5.1?v.currentTime:0},null,{timeout:20000}).then(h=>h.jsonValue()).catch(()=>0);if(!(at>5.1&&at<5.6))miss.push(`고친 뒤 다시 보여 주지 않아요 (${at}초)`);
   const w=await way(p);if(!(w.n>60&&w.part>.35))miss.push(`궤적이 착지까지 안 그려져요 (${w.n}칸 가운데 ${(w.part*100).toFixed(0)}%)`);
   if(process.env.SHOT)await p.screenshot({path:process.env.SHOT});
-  // another scene on top of it: from the pictures there are, and both stay
+  // another scene on top of it: from the pictures there are, and both stay. (And another setting is changed
+  // in the very moment in which the correction is being saved: neither may undo the other)
+  await p.evaluate(()=>{const s=document.getElementById('fbSt'),o=new MutationObserver(()=>{if(!/다시 분석했어요/.test(s.innerText))return;o.disconnect();const r=document.getElementById('sex');r.value='여';r.dispatchEvent(new Event('change',{bubbles:true}))});o.observe(s,{childList:true,characterData:true,subtree:true})});
   const d=await fix(p,[['착지',5.03]]);done(d,miss);near(d,{'도약 순간':4.43,'착지':5.03},miss,.035);if(d.looks)miss.push('두 번째는 영상을 다시 볼 필요가 없어요');if(d.kept.sort().join()!=='도약 순간,착지')miss.push('고침 표시: '+d.kept);
   // saved: opened again from the library, it is the corrected one, and the way back is still there
+  const kept=()=>p.evaluate(()=>new Promise(res=>{const q=indexedDB.open('pec-lib');q.onsuccess=()=>{const g=q.result.transaction('items').objectStore('items').getAll();g.onsuccess=()=>{q.result.close();res(g.result.map(x=>[Object.keys(x.fix||{}).sort().join(),x.who?.sex]).join('|'))}}}));
+  let was='';for(let i=0;i<50&&was!=='도약 순간,착지,여';i++){was=await kept();await p.waitForTimeout(100)}if(was!=='도약 순간,착지,여')miss.push('라이브러리에 저장된 것: '+was);
   await p.reload();await p.waitForFunction(()=>/준비 완료/.test(document.getElementById('st').textContent),null,{timeout:60000});
   if(!await p.evaluate(()=>document.getElementById('fbBox').classList.contains('hidden')))miss.push('영상이 없는데 고치기 칸이 보여요');
   await p.click('#menuBtn');await p.click('#libBtn');await p.click('#libL [data-open]');await p.waitForFunction(()=>/불러왔어요|않았어요|못했어요/.test(document.getElementById('st').textContent),null,{timeout:60000});

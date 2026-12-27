@@ -4537,9 +4537,10 @@ async function libPut(){
 const libPatch=()=>libSet({});
 async function libSet(more){
   if(!data||!curLib)return;
-  const p={rec:data.rec||null,who:{sex:$('sex').value,ht:$('ht').value},top:coachSum(data).head,...more},id=curLib;
-  await libJob;
-  try{const it=await libTx('readonly',s=>s.get(id));if(it)await libTx('readwrite',s=>s.put({...it,...p}))}catch{}
+  const p={rec:data.rec||null,who:{sex:$('sex').value,ht:$('ht').value},top:coachSum(data).head,...more},id=curLib,before=libJob;
+  // one after the other: two changes at the same time would each write over what the other has changed
+  return libJob=(async()=>{try{await before}catch{}
+    try{const it=await libTx('readonly',s=>s.get(id));if(it)await libTx('readwrite',s=>s.put({...it,...p}))}catch{}})();
 }
 // Scenes fixed by hand: the saved analysis becomes the new one. The first stays with it, to go back to. (Until
 // 2026-12-27 a fixed one was not saved: opened again, the clip showed the wrong scenes as before.)
