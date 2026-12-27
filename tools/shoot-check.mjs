@@ -7,7 +7,7 @@
 import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';import os from 'os';import {execFileSync} from 'child_process';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const root=path.resolve(process.env.SITE||path.join(path.dirname(new URL(import.meta.url).pathname),'..'));
-const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'shootcheck-')),blank=d=>{const f=path.join(tmp,`blank${d}.mp4`);execFileSync('ffmpeg',['-loglevel','error','-y','-f','lavfi','-i',`color=c=gray:s=640x360:r=30:d=${d}`,'-preset','ultrafast','-pix_fmt','yuv420p',f]);return f};
+const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'shootcheck-')),blank=d=>{const f=path.join(tmp,`blank${d}.mp4`);execFileSync('ffmpeg',['-loglevel','error','-y','-f','lavfi','-i',`color=c=gray:s=640x360:r=30:d=${d}`,'-preset','ultrafast','-g','5','-pix_fmt','yuv420p',f]);return f};
 const CLIP=blank(2),LONG=blank(41);
 const STUB=`export class PoseLandmarker{static async createFromOptions(){return new PoseLandmarker()}
   detectForVideo(){return {landmarks:[],worldLandmarks:[]}} detect(){return {landmarks:[],worldLandmarks:[]}} async setOptions(){} close(){}}`;

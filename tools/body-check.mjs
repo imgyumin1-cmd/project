@@ -31,7 +31,7 @@ const PAIR=j=>j===0?0:j<4?j+3:j<7?j-3:j%2?j+1:j-1;
 // one analysis on an open page
 async function feed(p,file,{rec,flip,cut,stray,turn}={}){
   const S=JSON.parse(fs.readFileSync(file,'utf8')),A=J(S.auto),FR=J(S.fr),ev=S.ev||'lj',dur=Math.ceil(FR[FR.length-1][0]+1),vid=path.join(tmp,`${path.basename(file)}_${jobs++}.mp4`);
-  execFileSync('ffmpeg',['-loglevel','error','-y','-f','lavfi','-i',`color=c=gray:s=${Math.round(A.vw/2)*2}x${Math.round(A.vh/2)*2}:r=10:d=${dur}`,'-preset','ultrafast','-pix_fmt','yuv420p',vid]);
+  execFileSync('ffmpeg',['-loglevel','error','-y','-f','lavfi','-i',`color=c=gray:s=${Math.round(A.vw/2)*2}x${Math.round(A.vh/2)*2}:r=10:d=${dur}`,'-preset','ultrafast','-g','5','-pix_fmt','yuv420p',vid]);
   await p.click(`#evs button[data-ev="${ev}"]`);await p.fill('#rec',rec||{lj:'250',mb:'10'}[ev]);await p.selectOption('#sex','남');await p.fill('#ht','175');
   await p.setInputFiles('#file',vid);await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:60000});
   const o=flip?PAIR:i=>i,X=x=>flip?1-x:x,k=flip?-1:1;

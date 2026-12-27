@@ -38,7 +38,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(root,q.url.split('?')[0]==
   fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200,{'content-type':types[path.extname(f)]||'application/octet-stream'});r.end(d)})}).listen(0);
 const b=await chromium.launch(),J=x=>typeof x==='string'?JSON.parse(x):x;
 const load=f=>{const P=J(fs.readFileSync(path.join(root,'tests/fixtures',f),'utf8')),A=J(P.auto),FR=J(P.fr),vid=path.join(tmp,`${P.ev}.mp4`);
-  if(!fs.existsSync(vid))execFileSync('ffmpeg',['-loglevel','error','-y','-f','lavfi','-i',`color=c=gray:s=${Math.round(A.vw/2)*2}x${Math.round(A.vh/2)*2}:r=30:d=${Math.ceil(FR.at(-1)[0]+1)}`,'-pix_fmt','yuv420p',vid]);
+  if(!fs.existsSync(vid))execFileSync('ffmpeg',['-loglevel','error','-y','-f','lavfi','-i',`color=c=gray:s=${Math.round(A.vw/2)*2}x${Math.round(A.vh/2)*2}:r=30:d=${Math.ceil(FR.at(-1)[0]+1)}`,'-g','5','-pix_fmt','yuv420p',vid]);
   const ends=[FR.find(f=>f[1]),FR.findLast(f=>f[1])].map(f=>f[1][3*23]);
   return {ev:P.ev,fps:P.fps,vid,W:A.vw,H:A.vh,dir:Math.sign(ends[1]-ends[0]),fr:FR.map(([t,p,w,u])=>({t,...(u?{bad:1}:{}),p:p&&Array.from({length:33},(_,i)=>({x:p[3*i],y:p[3*i+1],z:0,visibility:p[3*i+2]})),w:w&&Array.from({length:33},(_,i)=>({x:w[4*i],y:w[4*i+1],z:w[4*i+2],visibility:w[4*i+3]}))}))}};
 const F={lj:load('lj_302cm_side_recheck.json'),mb:load('mb_side_recheck.json')};
@@ -109,7 +109,7 @@ const cases={
   return p},
  '바꾸면 바로 다시 말하고, 적던 것은 남아요':async miss=>{
   const p=await open(miss);await video(p,F.lj);await who(p,{rec:284,sex:'남',ht:173});await analyse(p,F.lj);
-  await p.fill('#fbMemo','착지가 늦어요');const a=await read(p);if(!/38점 만점에 38점/.test(a.frank))miss.push('284cm 남자가 만점이 아니에요: '+a.frank);
+  await p.click('#fbBox summary');await p.fill('#fbMemo','착지가 늦어요');const a=await read(p);if(!/38점 만점에 38점/.test(a.frank))miss.push('284cm 남자가 만점이 아니에요: '+a.frank);
   await who(p,{rec:283});const c=await read(p);if(!/37점/.test(c.frank)||!/1cm 모자라요/.test(c.frank))miss.push('283cm: '+c.frank);
   await who(p,{sex:'여'});const d=await read(p);if(!/38점 만점에 38점/.test(d.frank)||!/52cm 넘었어요/.test(d.frank))miss.push('283cm 여자: '+d.frank);
   await who(p,{ht:150});const e=await read(p);if(!e.fit.includes('키가 작은 편'))miss.push('키를 바꿔도 설명이 그대로예요');

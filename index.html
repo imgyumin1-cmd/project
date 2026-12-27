@@ -296,7 +296,7 @@ dialog#joinDlg[open]{display:flex;flex-direction:column}
 .col{display:grid;gap:14px;align-content:start}.col>.sec{margin:0}
 @media(max-width:1120px){
   .dash{display:flex;flex-direction:column;align-items:stretch;gap:14px}.col{display:contents}
-  .o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}.o5{order:5}.o6{order:6}.o7{order:7}.o8{order:8}.o9{order:9}.o10{order:10}
+  .o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}.o5{order:5}.o6{order:6}.o7{order:7}.o8{order:8}.o9{order:9}
   body.has-res .o2{order:11}body.has-res .o3{order:12}
 }
 body:not(.has-res) .rs{display:none!important}
@@ -454,7 +454,17 @@ dialog#howDlg{
 .nums h3{font-size:16px;margin:22px 0 10px}
 
 /* stage & halftone empty drop zone */
-.stc{padding:10px}
+.stc{padding:10px;scroll-margin-top:72px}
+.stc.fixing{--vidh:44vh}
+/* while scenes are being fixed the video stays in sight and they scroll under it (not while something is typed: the
+   keyboard of a phone leaves too little room) */
+.stc.fixing:not(:has(textarea:focus,input:not([type=range]):not([type=checkbox]):focus)) .stage{position:sticky;top:var(--hd,61px);z-index:3}
+@media(max-width:1120px){
+  .stc.fixing{--vidh:36vh}
+  /* the buttons that fixing a scene does not need make way */
+  .stc.fixing :is(#rate,#other,#pick){display:none}
+}
+@media(max-width:374px){.stc.fixing .ctrl button{padding:0 8px}}
 .stage{
   background:#090A0C;border-radius:10px;overflow:hidden;position:relative;
   min-height:380px;display:grid;border:1px solid var(--line);
@@ -667,22 +677,45 @@ dialog#seeDlg[open]{display:grid;grid-template:"p h" auto "p r" auto "p t" minma
 .keys figcaption{display:flex;justify-content:space-between;gap:6px;font-size:13px;font-weight:800;margin-top:8px;color:var(--ink)}
 .keys figcaption span{font-weight:600;color:var(--mut);margin-left:6px;font-variant-numeric:tabular-nums}
 
-/* feedback correction card */
-.fbc{padding:16px}
-.fbk{display:grid;gap:6px;margin:10px 0 4px}
-.fbk div{
-  display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;
-  font-size:14px;padding:6px 0;border-bottom:1px dashed var(--line2);
+/* "분석이 틀렸나요?": folded up right under the video, so that the scenes are picked with the video in sight */
+.fbc{margin-top:8px;border:1px solid var(--line2);border-radius:var(--tape-r);background:var(--sf2)}
+.fbc>:not(summary){margin-left:12px;margin-right:12px}
+.fbc summary{
+  cursor:pointer;min-height:48px;padding:4px 14px;display:flex;align-items:center;gap:0 10px;
+  list-style:none;font-size:15px;color:var(--ink);
 }
-.fbk b{font-variant-numeric:tabular-nums;color:var(--mut);font-weight:700}
+.fbc summary::-webkit-details-marker{display:none}
+.fbc summary b{font-weight:800;min-width:0}
+.fbc summary span{margin-left:auto;flex:none;font-weight:700;font-size:14px;color:var(--lime)}
+.fbc summary::after{
+  content:"";width:8px;height:8px;margin-right:3px;flex:none;
+  border-right:2px solid var(--lime);border-bottom:2px solid var(--lime);
+  transform:rotate(45deg) translateY(-2px);transition:transform .2s;
+}
+.fbc[open] summary::after{transform:rotate(-135deg)}
+.fbc[open]{padding-bottom:14px}
+.fbc .note{margin-top:0}
+#fbSt:empty,#fbSs:empty{display:none}
+#fbSt{margin-top:0;margin-bottom:12px;padding:10px 12px;border-radius:8px;background:var(--sf)}
+.fbc .go,.fbc .btn2{width:calc(100% - 24px)}
+.fbk{display:grid;margin:6px 0 10px}
+.fbk>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px dashed var(--line2)}
+.fbk b{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mut);font-weight:700;white-space:nowrap}
 .fbk b.fixd,.fbk b.kept{color:var(--good)}
 .fbk b.kept::after{content:' 고침';font-size:11px;font-weight:900;color:var(--good)}
 .fbc .chg{margin-top:8px;font-size:13.5px;line-height:1.55;color:var(--mut)}.fbc .chg li{margin:2px 0}
 .fbk button{
-  border:1px solid var(--line2);background:var(--sf2);color:var(--ink);
+  border:1px solid var(--line2);background:var(--sf);color:var(--ink);
   border-radius:var(--tape-r);min-height:44px;padding:0 12px;font-size:13px;font-weight:700;white-space:nowrap;
 }
 .fbk button:hover{border-color:var(--ink)}
+.fbk .fba{
+  display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;width:100%;min-width:0;padding:4px 0;
+  border:0;background:none;font-size:14px;font-weight:600;text-align:left;white-space:normal;
+}
+.fbk .fba:hover span{text-decoration:underline;text-underline-offset:3px}
+#fbShare{margin-top:18px;padding-top:4px;border-top:1px solid var(--line2)}
+#fbShare .btn2{width:100%}
 .fbl{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
 .fbc textarea{margin-top:10px;min-height:64px}
 .fbc .terms{font-size:12.5px;line-height:1.55;margin-top:10px}
@@ -1034,6 +1067,23 @@ button:active:not(:disabled){transform:scale(.97)}
       <span class="t" id="tm">0.00s</span>
       <input type="range" id="seek" min="0" max="1000" value="0" aria-label="재생 위치">
     </div>
+    <details class="fbc hidden" id="fbBox">
+      <summary><b id="fbT">분석이 틀렸나요?</b><span id="fbTo">장면 고치기</span></summary>
+      <div class="st" id="fbSt" role="status"></div>
+      <p class="note" id="fbHow"></p>
+      <div class="fbk" id="fbKeys"></div>
+      <button type="button" class="go" id="fbApply">고친 장면으로 다시 분석</button>
+      <button type="button" class="btn2 hidden" id="fbUndo">고친 것 모두 취소하고 처음 분석으로</button>
+      <div id="fbShare" class="hidden">
+      <p class="cap">고친 내용 보내기 <small>모두의 분석이 더 정확해져요</small></p>
+      <label class="fbl" for="fbVal" id="fbValL">실제 값</label>
+      <input id="fbVal" type="number" inputmode="decimal" step="any" placeholder="잰 기록이 있으면 적어 주세요">
+      <textarea id="fbMemo" maxlength="400" aria-label="무엇이 틀렸는지" placeholder="무엇이 틀렸는지 (이름, 학교 같은 개인정보는 쓰지 마세요)"></textarea>
+      <p class="note" id="fbJoinN"></p>
+      <button type="button" class="btn2 fbs" id="fbSend">고친 내용 보내기</button>
+      <p class="st" id="fbSs" role="status"></p>
+      </div>
+    </details>
     <input type="file" id="file" accept="video/*" class="hidden">
   </div>
   <section class="card sec rs hidden o6" id="secCtr">
@@ -1049,7 +1099,7 @@ button:active:not(:disabled){transform:scale(.97)}
     <p>키에 따른 방법은 연구로 다 확인된 게 아니라, 체대입시 강사들의 지도와 몸의 원리로 정리한 거예요. 평균 키는 교육부 2025년 학생 건강검사 표본통계의 고1 평균이에요 (남 173.0cm, 여 161.3cm).</p>
    </details>
   </section>
-  <div class="card keyc rs o8"><p class="cap">핵심 장면 <small>누르면 영상이 그 순간으로 가요</small></p><div class="keys" id="keys"></div></div>
+  <div class="card keyc rs o8"><p class="cap">핵심 장면 <small>누르면 영상이 그 순간으로 가요</small> <button type="button" class="lnk" data-fix>틀렸으면 고치기</button></p><div class="keys" id="keys"></div></div>
   <section class="card sec rs o9" id="secMet">
    <h2>코치가 본 동작 <small class="h2s">앞에서부터 순서대로 봤어요</small></h2>
    <div class="steps" id="steps"></div>
@@ -1086,23 +1136,6 @@ button:active:not(:disabled){transform:scale(.97)}
     <div class="bar"><i id="pb"></i></div>
     <p class="st" id="st" aria-live="polite">자세 인식 모델을 불러오는 중…</p>
     <button type="button" class="lnk hidden" id="stHow" data-how>촬영 방법 보기</button>
-  </div>
-  <div class="card fbc rs o10 hidden" id="fbBox">
-    <p class="cap">분석이 틀렸나요? <small>장면을 고치면 그 순간으로 다시 분석해요</small></p>
-    <p class="note" style="margin-top:0">영상을 맞는 순간에 멈추고, 그 장면 옆의 「지금 화면」을 누르세요.</p>
-    <div class="fbk" id="fbKeys"></div>
-    <p class="note" id="fbHow">고친 장면으로 동작을 다시 봐요.</p>
-    <button type="button" class="go" id="fbApply" style="margin-top:6px">고친 장면으로 다시 분석</button>
-    <button type="button" class="btn2 hidden" id="fbUndo" style="margin-top:6px">고친 것 모두 취소하고 처음 분석으로</button>
-    <div id="fbShare" class="hidden">
-    <p class="cap" style="margin-top:16px">고친 내용 보내기 <small>모두의 분석이 더 정확해져요</small></p>
-    <label class="fbl" for="fbVal" id="fbValL">실제 값</label>
-    <input id="fbVal" type="number" inputmode="decimal" step="any" placeholder="잰 기록이 있으면 적어 주세요">
-    <textarea id="fbMemo" maxlength="400" placeholder="무엇이 틀렸는지 (이름, 학교 같은 개인정보는 쓰지 마세요)"></textarea>
-    <p class="note" id="fbJoinN"></p>
-    <button type="button" class="btn2 fbs" id="fbSend">고친 내용 보내기</button>
-    </div>
-    <p class="st" id="fbSt" role="status"></p>
   </div>
  </div>
 </div>
@@ -1266,7 +1299,7 @@ function askNeed(){
 $('evs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busyRun)return;const was=ev;ev=b.dataset.ev;drawEvs();recNew();saveProf();if(was===ev)return;pickOff();setRoi(null);if(data)newSession()});
 // after switching events the finished analysis stays in the library and the page starts fresh
 function newSession(msg){
-  data=null;KEYFIX=null;curFile=null;curLib=null;pendingLib=null;$('rec').value='';pickOff();setRoi(null);
+  data=null;KEYFIX=null;curFile=null;curLib=null;pendingLib=null;fbHand=false;$('fbBox').open=false;fbDraw();$('rec').value='';pickOff();setRoi(null);
   setRes(false);v.pause();v.removeAttribute('src');v.load();
   if(url){URL.revokeObjectURL(url);url=null}
   vidReady=false;vidLoaded=false;upd();clear();
@@ -1321,7 +1354,7 @@ function openFile(f,keep){CROP=null;barsTried=0;
   showLoad('영상 불러오는 중',`${(f.size/1048576).toFixed(1)}MB`);
   clearInterval(ldTimer);const t0=performance.now();
   ldTimer=setInterval(()=>{if(vidLoaded||!loadOn){clearInterval(ldTimer);return}const sec=Math.round((performance.now()-t0)/1000);$('ldS').textContent=`${(f.size/1048576).toFixed(1)}MB, ${sec}초째`+(sec>=6?'. 고화질(4K, HEVC) 영상은 오래 걸릴 수 있어요':'')},1000);
-  v.src=url;vidReady=false;upd();data=null;setRes(false);seeFree();
+  v.src=url;vidReady=false;upd();data=null;setRes(false);seeFree();fbHand=false;$('fbBox').open=false;fbDraw();
   st('영상을 불러오는 중이에요…');
 }
 let vidLoaded=false;
@@ -1365,7 +1398,7 @@ function findBars(){
 }
 function fitPlayer(){const w=v.videoWidth,h=v.videoHeight;if(!w||!h)return;const P=$('player').style,I=$('pin').style;
   const c=CROP||{x:0,y:0,w,h};
-  P.aspectRatio=c.w+' / '+c.h;P.width=`min(100%, calc(70vh * ${(c.w/c.h).toFixed(4)}))`;P.margin='0 auto';
+  P.aspectRatio=c.w+' / '+c.h;P.width=`min(100%, calc(var(--vidh,70vh) * ${(c.w/c.h).toFixed(4)}))`;P.margin='0 auto';
   // the full picture, scaled so the cropped part fills the box (margins in % follow the box width)
   I.width=(w/c.w*100)+'%';I.setProperty('--var',w+' / '+h);I.marginLeft=(-c.x/c.w*100)+'%';I.marginTop=(-c.y/c.w*100)+'%'}
 let barsTried=0;
@@ -1547,11 +1580,20 @@ function farPeople(fr){
     if(g){g.n++;g.x+=(x-g.x)/g.n;g.y+=(y-g.y)/g.n}else out.push({x,y,n:1})}
   return out.filter(g=>g.n>=3).sort((a,b)=>b.n-a.n).slice(0,2);
 }
+// Is this one and the same person in two pictures? In a long jump nobody gets further than half the body height,
+// and 4 heights a second on top (the best fly at about 2.5). On 2026-12-27 a jumper had walked out of the picture,
+// a heap of balls on the other side was taken for the next person, and the "leap" across to it for the jump.
+const sameOne=(f,g)=>{const a=bodyOf(f),b=bodyOf(g);return Math.hypot(b.x-a.x,b.y-a.y)<=(.5+4*Math.abs(g.t-f.t))*Math.max(a.h,b.h)};
 function pickAthlete(fr,k=0){
   // standing events: a pose with the hips above the shoulders is the detector flipping a small, far-away body
   const flip=p=>ev==='mb'&&(p[23].y+p[24].y)/2<(p[11].y+p[12].y)/2&&(p[27].y+p[28].y)/2<(p[23].y+p[24].y)/2;
   for(const f of fr){if(f.c)f.c=f.c.filter(c=>!flip(c.p));if(f.p&&flip(f.p)){f.p=null;f.w=null}}
-  if(!fr.some(f=>f.c)){if(k>0)return null;for(const f of fr)delete f.c;return fr}
+  if(!fr.some(f=>f.c)){
+    // one person at a time, but not always the same one: told apart below
+    const q=ev==='lj'?fr.filter(f=>f.p):[];
+    if(q.some((f,i)=>i&&!sameOne(q[i-1],f)))for(const f of q)f.c=[{p:f.p,w:f.w}];
+    else{if(k>0)return null;for(const f of fr)delete f.c;return fr}
+  }
   const W=v.videoWidth||1,H=v.videoHeight||1;
   const hc=p=>[(p[23].x+p[24].x)/2*W,(p[23].y+p[24].y)/2*H];
   const sz=p=>Math.max(20,Math.hypot((p[11].x-p[23].x)*W,(p[11].y-p[23].y)*H)+Math.hypot((p[23].x-p[27].x)*W,(p[23].y-p[27].y)*H));
@@ -1643,7 +1685,8 @@ function actionWindow(fr,t0,t1,not){
     // the jump = the 0.7 s stretch in which the hips travel furthest (one jerky sample, such as an
     // arm swing confusing the pose, cannot win this)
     let best=-1,bi=-1;
-    for(let i=0;i<ok.length;i++){let j=i;while(j+1<ok.length&&ok[j+1].t<=ok[i].t+.7)j++;const d=Math.abs(hx[j]-hx[i]);if(j>i&&d>best&&!seen(ok[i].t)){best=d;bi=i}}
+    const one=ok.map((f,i)=>!i||sameOne(ok[i-1],f));
+    for(let i=0;i<ok.length;i++){let j=i;while(j+1<ok.length&&ok[j+1].t<=ok[i].t+.7&&one[j+1])j++;const d=Math.abs(hx[j]-hx[i]);if(j>i&&d>best&&!seen(ok[i].t)){best=d;bi=i}}
     c=bi;
     return c<0?null:[Math.max(t0,ok[c].t-2.0),Math.min(t1,ok[c].t+1.4)];
   }
@@ -2047,6 +2090,7 @@ async function run(){
   if(!await joinAsk()){st('참여할지 고르면 분석을 시작해요. 「영상 분석하기」를 다시 눌러 주세요.');return}
   pickOff();busyRun=true;awake(1);v.loop=false;v.pause();showLoad('분석 준비 중');let ask=null;
   try{ask=await run0()}finally{busyRun=false;awake(-1);hideLoad()}
+  if(!data)fbDraw();
   if(ask){await seek(ask.t);pickOn(true)}
 }
 async function run0(){
@@ -2055,7 +2099,7 @@ async function run0(){
   const t0=Math.max(0,+$('from').value||0),t1=Math.min(v.duration,+$('to').value||v.duration);
   if(t1-t0<0.3){st('분석 구간이 너무 짧아요.');upd();return}
   SPAN=[t0,t1];
-  data=null;KEYFIX=null;clear();PH.start=performance.now();
+  data=null;KEYFIX=null;fbHand=false;clear();PH.start=performance.now();
   // Which frames are analysed depends only on the video (its length and frame rate), never on how
   // fast the phone is at that moment, so the same video gives the same result on every run. The plan
   // used to shrink on a slow, hot or busy phone, and the result changed from run to run.
@@ -2155,7 +2199,7 @@ async function run0(){
     if(tap)askT=tap.t;
     st(ask&&tapped?LOST[ev]:m,ask);pb(0);failShare(m,seen,askT).catch(e=>console.log('share',e?.message));
     if(ask&&tapped)setRoi(null);
-    upd();return ask?{t:askT}:null}
+    fbHand=true;upd();return ask?{t:askT}:null}
   if(loadOn)setLoad(1,'결과 정리 중');
   st('핵심 장면 정리 중…');
   await grabKeys();
@@ -2227,6 +2271,24 @@ let RELFIX=null;
 // moments the athlete fixed by hand in the "분석이 틀렸나요?" card ({scene name: seconds}); the
 // analysis then takes them as given. Cleared with a new clip.
 let KEYFIX=null;
+// The scenes of each event, one after the other, and when each can be: at the earliest, usually and at the latest, in
+// seconds from the moment the feet leave the floor (or the ball the hands)
+const SCN={lj:['가장 낮은 자세 (밀기 직전)','도약 순간','최고점','착지','착지 후 버티기'],mb:['준비 (가장 낮은 자세)','팔꿈치 가장 굽힘','공 놓는 순간','팔로스루']};
+const SCT={'가장 낮은 자세 (밀기 직전)':[-1.5,-.25,-.02],'도약 순간':[0,0,0],'최고점':[.04,.22,.7],'착지':[.15,.5,1.2],'착지 후 버티기':[.17,.68,2.4],
+  '준비 (가장 낮은 자세)':[-2.5,-.35,-.02],'팔꿈치 가장 굽힘':[-1.5,-.12,0],'공 놓는 순간':[0,0,0],'팔로스루':[.02,.45,1.5]};
+// How long after scene a scene b can be: [at least, at most]. (A throw's squat and its bent elbows come in any order.)
+function scnGap(a,b){
+  const L=SCN[ev],i=L.indexOf(a),j=L.indexOf(b);if(i>j){const [x,y]=scnGap(b,a);return [-y,-x]}
+  const lo=SCT[b][0]-SCT[a][2],hi=SCT[b][2]-SCT[a][0];return ev==='mb'&&i+j===1?[lo,hi]:[Math.max(lo,a==='팔꿈치 가장 굽힘'?0:.02),hi];
+}
+// Where a scene can be, in seconds of the clip, going by the ones fixed by hand; null when none are
+function fixRoom(name){
+  let lo=-Infinity,hi=Infinity;
+  for(const [n,t] of Object.entries(KEYFIX||{})){if(n===name||!SCT[n])continue;const [a,b]=scnGap(n,name);lo=Math.max(lo,t+a);hi=Math.min(hi,t+b)}
+  return lo>-Infinity?[lo,hi]:null;
+}
+// the frame nearest to i that lies in there
+const inRoom=(t,i,q)=>{if(!q)return i;while(i<t.length-1&&t[i]<q[0])i++;while(i>0&&t[i]>q[1])i--;return i};
 const nearI=(t,x)=>{let b=0;for(let i=1;i<t.length;i++)if(Math.abs(t[i]-x)<Math.abs(t[b]-x))b=i;return b};
 const bcv=document.createElement('canvas'),bcx=bcv.getContext('2d',{willReadFrequently:true});
 function hsv(R,G,B){const mx=Math.max(R,G,B),mn=Math.min(R,G,B),d=mx-mn;let h=0;if(d){h=mx===R?((G-B)/d)%6:mx===G?(B-R)/d+2:(R-G)/d+4;h*=60;if(h<0)h+=360}return [h,mx?d/mx:0,mx/255]}
@@ -2350,8 +2412,8 @@ function bodyCentre(p,W,H){
 // Speeds are in body heights per second. {to, la} are the first frame in the air and the first one
 // down, tTo and tLa the moments between frames, S how well it fits (a clean jump scores about 3).
 // open: the clip ends in the air. An edge fixed by hand (fTo, fLa) is taken as it is, and the other
-// one is found to go with it.
-function jumpEdges(fr,W,H,B,fTo=-1,fLa=-1){
+// one is found to go with it. room: where the two can be, going by any scene fixed by hand (fixRoom).
+function jumpEdges(fr,W,H,B,fTo=-1,fLa=-1,room=null){
   const n=fr.length,t=fr.map(f=>f.t),ok=Number.isFinite,no=why=>({to:-1,la:-1,S:-9,why});
   if(!(B>0)||n<12)return no('short');
   const at=(i0,i1)=>[Math.max(0,i0),Math.min(n-1,i1)];
@@ -2378,12 +2440,12 @@ function jumpEdges(fr,W,H,B,fTo=-1,fLa=-1){
   const w=t.map((_,i)=>{const [i0,i1]=at(i-1,i+1);return (t[i1]-t[i0])/2||0}),G=9.81/(H_GUESS/100);
   const peak=(i,s)=>{let m=0;for(let k=0;k<n;k++)if(ok(vy[k])&&Math.abs(t[k]-t[i])<=.12)m=Math.max(m,s*vy[k]);return m>.3&&ok(vy[i])?.35*Math.max(0,s*vy[i]/m):0};
   let best=-Infinity,E=null;
-  const Tmin=fTo>=0||fLa>=0?.15:.28,Tmax=fTo>=0||fLa>=0?1:.82;
-  for(let i=2;i<n-1;i++){
-    if(fTo>=0&&i!==fTo)continue;
+  const Tmin=room?.15:.28,Tmax=room?1.2:.82,out=(x,q)=>!!q&&(x<q[0]||x>q[1]);
+  for(let i=room?1:2;i<n-1;i++){
+    if(fTo>=0?i!==fTo:room&&out(t[i],room[0]))continue;
     let s0=0;for(let k=i-1;k>=0&&t[i]-t[k]<=.3;k--)s0+=w[k]*S0[k];
     for(let j=i+1;j<n;j++){
-      const T=t[j]-t[i];if(fLa>=0&&j!==fLa||T<Tmin)continue;if(T>Tmax)break;
+      const T=t[j]-t[i];if(fLa>=0?j!==fLa:room&&out(t[j],room[1])||T<Tmin)continue;if(T>Tmax)break;
       const open=j===n-1;let s1=0,s2=0,z2=0;
       for(let k=i;k<j;k++)s1-=w[k]*S1[k];
       for(let k=j;k<n&&t[k]-t[j]<=.2;k++){s2+=w[k]*S2[k];z2+=w[k]}
@@ -2474,13 +2536,16 @@ function flight(s,sc,fr){
     for(let i=0;i<n;){if(air[i]){let j=i;while(j+1<n&&air[j+1])j++;if(j-i+1>=minRun&&i>0)runs.push([i,j+1]);i=j+1}else i++}
   }
   let to=-1,la=-1,est=false,open=false,tE=null;
-  // moments fixed by hand are taken as they are
-  const fix=['도약 순간','착지'].map(k=>KEYFIX?.[k]!=null?Math.max(1,nearI(s.t,KEYFIX[k])):-1),byHand=fix.some(i=>i>0);
-  const E=fr?jumpEdges(fr,s.W,s.H,sc.bodyPx,...fix):{S:-9};
+  // Moments fixed by hand are taken as they are. A fixed squat, top or landing bend says where the flight is: until
+  // 2026-12-27 one that did not go with the flight found by itself was dropped without a word.
+  const byHand=SCN.lj.some(k=>KEYFIX?.[k]!=null),fix=['도약 순간','착지'].map(k=>KEYFIX?.[k]!=null?Math.max(1,nearI(s.t,KEYFIX[k])):-1);
+  const room=byHand?['도약 순간','착지'].map(fixRoom):null;
+  const E=fr?jumpEdges(fr,s.W,s.H,sc.bodyPx,...fix,room):{S:-9};
   if(fix[0]>0&&fix[1]>fix[0]){[to,la]=fix;tE=[s.t[to],s.t[la]]}
   else if(E.S>=1.5||byHand&&E.to>0){
     // the frame nearest to each moment
     to=Math.max(1,nearI(s.t,E.tTo));la=Math.min(n-1,Math.max(to+2,nearI(s.t,E.tLa)));tE=[E.tTo,E.tLa];open=E.open;
+    if(byHand){if(fix[0]<0)to=Math.max(1,inRoom(s.t,to,room[0]));if(fix[1]<0)la=Math.max(to+1,inRoom(s.t,la,room[1]));tE=[[tE[0],to],[tE[1],la]].map(([x,i])=>Math.abs(x-s.t[i])<.6/fps?x:s.t[i])}
     // The floor where the athlete lands often sits higher in the picture than at the take-off line
     // (further from the camera, or on a thicker mat): the floor line goes through both spots.
     const Y=med(s.footLow.slice(la,la+3)),xa=s.hipX[to],xb=s.hipX[la];
@@ -2513,7 +2578,9 @@ function flight(s,sc,fr){
   // Nor somebody who only seems to: where the page loses one person in a crowd and goes on with another
   // who stands behind, the feet are suddenly higher up too. But in the air the hips fly on, all the way: in
   // eleven jumps by 1.5 to 2.1 body heights a second, there by .05 (2026-12-26).
-  if(!byHand&&flyPace(s.hipX,s.t,to,la)<.35*sc.bodyPx)throw new Error(NOJUMP);
+  // Where no flight fits well (est), it has to be as fast as a jump and last a quarter of a second: walking out of the
+  // picture was once taken for the jump, .2 s long, at .7 body heights a second (2026-12-27).
+  if(!byHand&&(flyPace(s.hipX,s.t,to,la)<(est?RUN:.35)*sc.bodyPx||est&&s.t[la]-s.t[to]<.25))throw new Error(NOJUMP);
   // The two moments themselves must have been seen. In nine jumps with the jumper hidden for .2 s, by somebody
   // in front or by blur, the take-off was read .10 to .15 s too early and the landing off by as much, and what
   // the coach said of them was wrong. It was then unclear for .25 s and more whether the feet were down, in jumps
@@ -2829,10 +2896,12 @@ function anBall(r){
   // are fast too, but the hands are going down then.
   // The legs drive the throw, so with a clear knee bend the release comes after its deepest point.
   // This also rules out jitter on small, far-away athletes before the wind-up.
-  const kS=smooth(s.knee,1),k0=argmin(kS,0,n),from=ok(kS[k0])&&kS[k0]<150?k0:2;
+  // Scenes fixed by hand say where it can be.
+  const room=fixRoom('공 놓는 순간'),in_=i=>!room||s.t[i]>=room[0]&&s.t[i]<=room[1];
+  const kS=smooth(s.knee,1),k0=argmin(kS,0,n),from=!room&&ok(kS[k0])&&kS[k0]<150?k0:2;
   let rel=-1,bv=-Infinity;
-  for(let pass=0;pass<2&&rel<0;pass++)for(let i=pass?2:Math.max(2,from);i<n-2;i++){if(!(s.wrTop[i]<s.shY[i])||!(s.wrTop[i+1]<s.wrTop[i-1]))continue;if(sp[i]>bv){bv=sp[i];rel=i}}
-  if(rel<0)rel=argmax(sp,2,n-2);
+  for(let pass=0;pass<2&&rel<0;pass++)for(let i=pass?2:Math.max(2,from);i<n-2;i++){if(!in_(i)||!(s.wrTop[i]<s.shY[i])||!(s.wrTop[i+1]<s.wrTop[i-1]))continue;if(sp[i]>bv){bv=sp[i];rel=i}}
+  if(rel<0)rel=argmax(sp.map((x,i)=>in_(i)?x:NaN),2,n-2);
   if(rel<0)throw new Error(NOTHROW);
   // never coach somebody who is not throwing: the next person in the picture is tried then
   if(!KEYFIX&&!RELFIX){let up=0;for(let i=Math.max(0,rel-Math.round(fps));i<=Math.min(n-1,rel+Math.round(.3*fps));i++)if(fr[i].p&&handsUp(fr[i].p))up++;if(up<2||armTravel(fr.slice(Math.max(0,rel-Math.round(.4*fps)),rel+Math.round(.4*fps)))<.5)throw new Error(NOTHROW)}
@@ -2963,7 +3032,7 @@ function calUI(){
   $('calNow').textContent=c?(c.src==='mat'?'제멀판 눈금 기준이 저장돼 있어요.':'실제 기록 기준이 저장돼 있어요.'):'';
   $('calDel').classList.toggle('hidden',!c);
 }
-function recalc(){if(!data)return;const bl=data.ball,ba=data.ballAuto;if(bl?.rel!=null)RELFIX={i:bl.rel,ang:bl.ang,hand:bl.hand};try{data=analyzeCut(data.frFull||data.fr)}finally{RELFIX=null}if(bl)data.ball=bl;if(ba)data.ballAuto=ba;try{seeList()}catch(e){console.warn('see',e)}showResults(true);seeAgain()}
+function recalc(){if(!data)return;const bl=data.ball,ba=data.ballAuto,first=data.first;if(bl?.rel!=null)RELFIX={i:bl.rel,ang:bl.ang,hand:bl.hand};try{data=analyzeCut(data.frFull||data.fr)}finally{RELFIX=null}if(bl)data.ball=bl;if(ba)data.ballAuto=ba;if(first)data.first=first;try{seeList()}catch(e){console.warn('see',e)}showResults(true);seeAgain()}
 // height typed in after the analysis: the record is worked out again right away
 $('calRec').addEventListener('click',()=>{
   const cm=parseFloat($('calCm').value);
@@ -2983,14 +3052,14 @@ $('calMat').addEventListener('click',()=>{
 });
 // The athlete is pointed at in the video, and the analysis starts with them. The page asks for it by itself
 // where it finds nobody jumping or throwing.
-let pickMode=false,pickBusy=false;
+let pickMode=false,pickBusy=false,pickFor=null;   // pickFor: what goes on with the one pointed at, instead of a new analysis
 const pickSay=(b,m,how)=>{const h=$('tapH');h.textContent='';const e=document.createElement('b');e.textContent=b;h.append(e,m||'');
   if(how){const a=$('stHow').cloneNode(true);a.removeAttribute('id');a.classList.remove('hidden');h.append(document.createElement('br'),a)}};
 // The words stand above the video, not in its box: that has the shape of the video, and they pushed the
 // lower part of the picture out of it.
-function pickOn(how){pickMode=true;tapPts=null;v.loop=false;v.pause();$('player').classList.add('tap','pick');$('tapH').classList.remove('hidden');
+function pickOn(how,then=null){pickMode=true;pickFor=then;tapPts=null;v.loop=false;v.pause();$('player').classList.add('tap','pick');$('tapH').classList.remove('hidden');
   pickSay(`${ev==='lj'?'뛰는':'던지는'} 학생을 눌러 주세요`,'안 보이면 아래 막대로 영상을 옮긴 다음 눌러요',how);$('stage').scrollIntoView({block:'center',behavior:'smooth'})}
-function pickOff(){if(pickMode){$('player').classList.remove('tap','pick');$('tapH').classList.add('hidden')}pickMode=false}
+function pickOff(){if(pickMode){$('player').classList.remove('tap','pick');$('tapH').classList.add('hidden')}pickMode=false;pickFor=null}
 $('pick').addEventListener('click',()=>{
   if(!vidReady||busyRun)return;
   if(roi||tap){setRoi(null);clear();st('선수 지정을 풀었어요. 화면 전체에서 찾아요.');return}
@@ -3000,19 +3069,19 @@ $('pick').addEventListener('click',()=>{
 async function pickAt(q){
   if(pickBusy||busyRun||!(q.x>=0&&q.y>=0&&q.x<=v.videoWidth&&q.y<=v.videoHeight))return;
   if(!modelReady){pickSay('분석 준비가 아직 안 끝났어요','잠시 뒤 다시 눌러 주세요');return}
-  pickBusy=true;v.pause();pickSay('누른 학생을 찾는 중…');
+  const then=pickFor;let b=null,t=0;pickBusy=true;v.pause();pickSay('누른 학생을 찾는 중…');
   try{
-    const t=v.currentTime,src=v.src,near=await imgModel(),b=near&&await personAt(q.x,q.y);
+    const src=v.src,near=await imgModel();t=v.currentTime;b=near&&await personAt(q.x,q.y);
     if(!pickMode||v.src!==src)return;   // another video, or the button again, meanwhile
-    if(v.currentTime!==t){pickOn();return}   // another moment of it: what was tapped is not on show any more
+    if(v.currentTime!==t){pickOn(false,then);return}   // another moment of it: what was tapped is not on show any more
     if(near&&!b){pickSay('여기서는 사람을 못 찾았어요','학생의 몸 가운데를 눌러 주세요. 가려져 있으면 영상을 조금 옮겨 봐요');return}
     pickOff();
     // (on a device that cannot hold the close-up model, the part of the picture round the tap is looked at)
-    if(near&&ev==='lj'){setRoi(null);tap={t,x:b.x,y:b.y,h:b.h};pickUI()}else setRoi((b||q).x/v.videoWidth,(b||q).y/v.videoHeight);
+    if(then&&ev!=='lj');else if(near&&ev==='lj'){setRoi(null);tap={t,x:b.x,y:b.y,h:b.h};pickUI()}else setRoi((b||q).x/v.videoWidth,(b||q).y/v.videoHeight);
     // shown for a moment, so a wrong one is seen at once
     if(b)drawPose(b.c.p);st('이 학생만 보면서 분석할게요.');await new Promise(r=>setTimeout(r,700));
   }finally{pickBusy=false}
-  if(roi||tap)run();
+  if(then)then({...b,t});else if(roi||tap)run();
 }
 $('player').addEventListener('click',e=>{
   if(pickMode){pickAt(vidXY(e));return}
@@ -3791,7 +3860,8 @@ function showResults(again){
   $('coachBtn').disabled=false;$('coachBtn').textContent='AI 코치에게 자세한 피드백 받기';
   if(!again||!anaId){if(again||!goesOn())newAna();tried=null}
   fbDraw();$('fbSend').disabled=false;
-  if(!again){addHist();libSave();autoShare();countRun()}
+  // (scenes picked by hand are not what the page found: they go only with 「고친 내용 보내기」)
+  if(!again){addHist();libSave();if(!KEYFIX)autoShare();countRun()}
   calUI();
   if(!again)$('resTop').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 }
@@ -3804,42 +3874,111 @@ const FB_VER='2026-12-27.1';
 let fbFix={},fbAsked={},anaId=null,clipSent=null,sendKey=null;
 const fbReady=()=>!!CLIP_URL;
 function fbOn(){return fbReady()||location.hash==='#debug'}
+let fbHand=false;   // the page found no jump or throw in this clip: the scenes can be picked by hand
 function fbDraw(){
-  const d=data;$('fbBox').classList.toggle('hidden',!d);if(!d)return;
-  $('fbShare').classList.toggle('hidden',!fbOn());
-  {const how={lj:'모든 장면을 고칠 수 있어요. 고친 장면은 그대로 쓰고, 나머지 장면과 고칠 점을 그 장면에 맞춰 다시 찾아요.',mb:'모든 장면을 고칠 수 있어요. 고친 장면은 그대로 쓰고, 고칠 점을 그 장면에 맞춰 다시 봐요.'}[d.ev];
-   $('fbHow').textContent=how}
-  $('fbUndo').classList.toggle('hidden',!(KEYFIX&&Object.keys(KEYFIX).length));
-  fbFix={};$('fbSt').textContent='';if(!fbDraw.keep){fbAsked={};$('fbVal').value='';$('fbMemo').value='';}fbDraw.keep=false;joinShow();
+  const d=data,box=$('fbBox');box.classList.toggle('hidden',!d&&!fbHand);if(!d&&!fbHand)return;
+  $('fbT').textContent=d?'분석이 틀렸나요?':ev==='lj'?'뛰는 순간을 직접 골라도 돼요':'던지는 순간을 직접 골라도 돼요';$('fbTo').textContent=d?'장면 고치기':'장면 고르기';
+  $('fbApply').textContent=d?'고친 장면으로 다시 분석':'고른 장면으로 분석하기';$('fbShare').classList.toggle('hidden',!d||!fbOn());
+  if(!d){
+    fbFix={};fbAsked={};$('fbSt').textContent='';$('fbUndo').classList.add('hidden');
+    $('fbHow').textContent=`영상을 ${ev==='lj'?'발이 바닥에서 떨어지는':'공이 손에서 떨어지는'} 순간에 멈추고, 「${ev==='lj'?'도약 순간':'공 놓는 순간'}」 옆의 「지금 화면」을 누르세요. 이거 하나만 골라도 나머지는 거기에 맞춰 찾아요.`;
+    $('fbKeys').innerHTML=SCN[ev].map((n,j)=>fbRow(n,j,'고르기 전','')).join('');return}
+  $('fbHow').textContent='영상을 맞는 순간에 멈추고, 그 장면 옆의 「지금 화면」을 누르세요. 틀린 장면만 고치면 나머지는 거기에 맞춰 다시 찾아요.';
+  $('fbUndo').classList.toggle('hidden',!(d.first&&KEYFIX&&Object.keys(KEYFIX).length));
+  fbFix={};$('fbSt').textContent=$('fbSs').textContent='';if(!fbDraw.keep){fbAsked={};$('fbVal').value='';$('fbMemo').value='';}fbDraw.keep=false;joinShow();
   $('fbValL').textContent=`실제로 잰 기록 (${REC[d.ev][0]}, 선택)`;
-  $('fbKeys').innerHTML=d.keys.map((k,j)=>`<div><span>${esc(k.n)}</span><b id="fbT${j}"${KEYFIX?.[k.n]!=null?' class="kept"':''}>${d.fr[k.i].t.toFixed(2)}초</b><button type="button" data-j="${j}">지금 화면</button></div>`).join('');
+  $('fbKeys').innerHTML=d.keys.map((k,j)=>fbRow(k.n,j,d.fr[k.i].t.toFixed(2)+'초',KEYFIX?.[k.n]!=null?'kept':'')).join('');
 }
-// the athlete knows the moment better: analyse again with the scenes fixed by hand
-// A scene fixed outside the stretch that was analysed (the landing found far too early, so the clip was
-// cut before the real one): run the pose on that part of the video too and join it on, keeping the
-// person nearest the athlete next to it in time.
-async function extendFr(full,times){
-  const a0=full[0].t,b0=full[full.length-1].t,gap=1.5/fps,lo=Math.max(0,+$('from').value||0),hi=Math.min(v.duration||Infinity,+$('to').value||Infinity);
-  const tA=Math.max(lo,Math.min(...times)-.6),tB=Math.min(hi,Math.max(...times)+.6),segs=[];
-  if(Math.min(...times)<a0-gap&&tA<a0-gap)segs.push([tA,a0-1/fps,true]);
-  if(Math.max(...times)>b0+gap&&tB>b0+gap)segs.push([b0+1/fps,tB,false]);
-  if(!segs.length)return full;
-  const W=v.videoWidth,H=v.videoHeight,hc=p=>[(p[23].x+p[24].x)/2*W,(p[23].y+p[24].y)/2*H];
-  let out=full.slice();
-  for(const [x,y,before] of segs){
-    PH.a=0;PH.b=1;PH.lab='고친 장면 근처 분석 중';PH.start=performance.now();
-    const end=before?out.find(f=>f.p):[...out].reverse().find(f=>f.p);
-    // the athlete was pointed at: they are followed on from there
-    if(tap&&ev==='lj'&&end){const nf=await follow(stepTimes(x,y,fps),{...bodyOf(end),t:end.t});out=before?[...nf,...out]:[...out,...nf];continue}
-    const nf=await seekCollect(x,y,fps,0);
-    let ref=end?.p||null;
-    for(const f of before?nf.slice().reverse():nf){
-      const cs=f.c||(f.p?[{p:f.p,w:f.w}]:[]);let best=null,bd=Infinity;
-      for(const c of cs){const a=hc(c.p),b=ref?hc(ref):a,d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d<bd){bd=d;best=c}}
-      f.p=best?.p||null;f.w=best?.w||null;delete f.c;if(best)ref=best.p}
-    out=before?[...nf,...out]:[...out,...nf];
+const fbRow=(n,j,t,c)=>`<div><button type="button" class="fba" data-at="${j}"><span>${esc(n)}</span><b id="fbT${j}" class="${c}">${t}</b></button><button type="button" data-j="${j}" aria-label="${esc(n)}: 지금 화면으로 고르기">지금 화면</button></div>`;
+/* ---- the athlete knows the moment better: analysed again with the scenes fixed by hand ----
+   The first analysis may have looked at another part of the clip, or found nobody all through the jump. Then its
+   pictures hold nothing to analyse again (2026-12-27: a jumper lost from the squat to the landing, the walk out of the
+   picture taken for the jump; whatever was fixed, the flight stayed empty). So unless the athlete was seen well all
+   through the movement the fixed scenes speak of, the video round them is looked at once more: the athlete is looked
+   for close up, followed picture by picture, and analysed from there. */
+// two fixed scenes that cannot both be right: why, in words ('' when they can)
+function fixClash(a,ta,b,tb){
+  if(SCN[ev].indexOf(a)>SCN[ev].indexOf(b))return fixClash(b,tb,a,ta);
+  const [lo,hi]=scnGap(a,b),q=(n,t)=>`「${n}」(${t.toFixed(2)}초)`;
+  if(tb-ta<lo-.001)return `${q(a,ta)}보다 ${q(b,tb)}가 뒤에 와야 해요. 둘 중 틀린 쪽을 다시 골라 주세요.`;
+  return tb-ta>hi?`${q(a,ta)}와 ${q(b,tb)}가 너무 멀리 떨어져 있어요. 한 번 ${ev==='lj'?'뛴':'던진'} 동작 안에서 골라 주세요. 슬로모션 영상은 제대로 분석이 안 돼요.`:'';
+}
+// when the feet left the floor (or the ball the hands), going by the fixed scene that says it best
+const fixAt=q=>{const [n,t]=Object.entries(q).sort((a,b)=>Math.abs(SCT[a[0]][1])-Math.abs(SCT[b[0]][1]))[0];return t-SCT[n][1]};
+// somebody throws at about t: the hands come over the head and go round fast (as in anBall)
+const throwsAt=(fr,t)=>{const q=fr.filter(f=>f.p&&f.t>=t-1&&f.t<=t+.3);return q.filter(f=>handsUp(f.p)).length>1&&armTravel(q.filter(f=>Math.abs(f.t-t)<=.4))>=.5};
+// How well the movement the fixed scenes speak of was seen. sure: the share of its pictures that show the athlete for
+// sure. ok: all fixed scenes are in it, nobody was lost for more than a quarter of a second, and they do jump or throw.
+// d0: the analysis before. A jump that was there already counts as one, even where it hardly gets on in the picture:
+// a camera that goes along with the jumper hides how they fly
+function fixSeen(d,fixes,d0){
+  const t=d.s.t,I=d.num.i,K=keyTimes(d),lj=d.ev==='lj',a=Math.max(0,lj?t[I.to]-.5:t[I.rel]-.7),b=Math.min((v.duration||1e9)-.05,lj?t[I.la]+.25:t[I.rel]+.25);
+  const w=d.fr.filter(f=>f.t>=a&&f.t<=b),q=w.filter(f=>f.p&&!f.bad).map(f=>f.t),sure=q.length/Math.max(1,w.length);
+  const N=Object.entries(fixes),used=N.filter(([n,x])=>Math.abs(K[n]-x)<=1.5/fps+.005).length,seen=sure>=.75&&![a,...q,b].some((x,k,c)=>k&&x-c[k-1]>.25+1/fps);
+  const at=d=>d.s.t[lj?d.num.i.to:d.num.i.rel],go=(lj?flyPace(d.s.hipX,t,I.to,I.la)>=RUN*d.sc.bodyPx:throwsAt(d.fr,at(d)))||!!d0&&Math.abs(at(d)-at(d0))<=.4;
+  // (a take-off long after a crouch that was fixed may be another one: worth a new look)
+  return {sure,used,seen,go,ok:seen&&go&&used===N.length&&Math.abs(at(d)-fixAt(fixes))<=.6};
+}
+// everybody who can be made out at one moment: in the whole picture or, near, in one part of it after the other
+async function peopleAt(L,t,near){
+  const C=CROP||{x:0,y:0,w:v.videoWidth,h:v.videoHeight},out=[];await seek(t);
+  const look=(x,y,S)=>{for(const c of cropDetect(L,x,y,S,0)){const b={...bodyOf(c),t};if(b.see<.4)continue;
+    const j=out.findIndex(o=>Math.hypot(o.x-b.x,o.y-b.y)<.4*Math.max(o.h,b.h));if(j<0)out.push(b);else if(b.see>out[j].see)out[j]=b}};
+  if(!near)look(C.x+C.w/2,C.y+C.h/2,Math.max(C.w,C.h));
+  else{const S=.66*Math.min(C.w,C.h),at=(o,l)=>{const n=Math.ceil((l-S)/(.6*S))+1;return Array.from({length:n},(_,i)=>o+S/2+(l-S)*i/(n-1))};
+    for(const y of at(C.y,C.h))for(const x of at(C.x,C.w))look(x,y,S)}
+  return out;
+}
+// Who jumps (or throws) at about T: whoever is seen just before, after or during it is followed for a moment, and the
+// first who flies forward (or swings the hands over the head) is the one. Only one who can be seen at all: that one
+async function fixWho(L,T){
+  const lj=ev==='lj',D=v.duration-.02,ts=stepTimes(Math.max(0,T-(lj?.6:.9)),Math.min(D,T+(lj?1:.4)),12),seen=[];let n=0;
+  const moves=w=>{if(!lj)return throwsAt(w,T)?1:0;const q=w.map(f=>({...bodyOf(f),t:f.t})),a=q.filter(b=>b.t<=T-.05).pop(),b=q.find(b=>b.t>=T+.4);
+    return Math.max(runPace(w,true)/RUN,a&&b?Math.abs(b.x-a.x)/Math.max(a.h,b.h)/.8:0)};
+  for(const near of [false,true])for(const dt of lj?[-.35,-.9,.75,-.1,.25]:[-.35,-.8,0,.35]){
+    const t=T+dt;if(t<0||t>D||n>=8)continue;
+    PH.lab=near?'작게 나온 학생을 찾는 중':'고친 장면에서 학생을 찾는 중';
+    for(const q of await peopleAt(L,t,near)){
+      // somebody who was followed already
+      if(seen.some(s=>s.w.some(f=>{const b=bodyOf(f);return Math.abs(f.t-t)<.05&&Math.hypot(b.x-q.x,b.y-q.y)<.4*q.h})))continue;
+      const w=[...(await follow(ts,q)).filter(f=>f.p),{t,p:q.c.p,w:q.c.w}].sort((a,b)=>a.t-b.t);n++;seen.push({q,w,go:moves(w)});
+    }
+    const best=seen.sort((a,b)=>b.go-a.go)[0];if(best?.go>=1)return best.q;
   }
-  pb(0);return out;
+  return seen.length===1?seen[0].q:null;
+}
+// The pictures round the fixed scenes, looked at again; null when nobody is found there. who: the athlete was pointed at
+async function fixLook(fixes,who){
+  const T=fixAt(fixes),ts=Object.values(fixes),D=v.duration,lj=ev==='lj';
+  const a=Math.max(0,Math.min(T-(lj?2:1.2),Math.min(...ts)-.6)),b=Math.min(D,Math.max(T+(lj?1.3:1.2),Math.max(...ts)+.6));
+  if(!VFPS)VFPS=await fileFps(curFile)||await nativeFps();
+  const L=await imgModel();PH.start=performance.now();let fr;
+  if(L){
+    // whoever was pointed at before is the one, if they can be followed to there
+    let q=who||(lj?tap:null),way=null;
+    const go=async()=>{PH.a=.12;PH.b=.25;PH.lab='학생을 따라가는 중';way=await follow(stepTimes(Math.min(a,q.t),Math.max(b,q.t),12),q)};
+    if(q){await go();if(!who&&!way.some(f=>f.p&&Math.abs(f.t-T)<.4))q=null}
+    if(!q){PH.a=0;PH.b=.12;q=await fixWho(L,T);if(!q)return null;await go()}
+    PH.a=.25;PH.b=.55;PH.lab='고친 장면 근처를 한 장씩 보는 중';fr=await follow(stepTimes(a,b,60),q,way);
+  }else{   // a phone that cannot hold the close-up model
+    PH.a=0;PH.b=.95;PH.lab='고친 장면 근처를 다시 보는 중';fr=pickAthlete(await seekCollect(a,b,60,0),0)}
+  // from the first picture with the athlete to the last one, and never without a fixed scene
+  const on=fr.filter(f=>f.p);if(on.length<8)return null;
+  const lo=Math.min(on[0].t,...ts)-.02,hi=Math.max(on[on.length-1].t,...ts)+.02;fr=fr.filter(f=>f.t>=lo&&f.t<=hi);
+  PH.a=.55;PH.b=.95;PH.lab='자세 다시 확인';try{fr=await refinePose(fr)}catch(e){console.warn('REFINE failed',e)}
+  // what comes long after it (walking off, coming nearer) is left out, as in the first analysis
+  if(lj){const end=Math.max(fr[stableEnd(fr)].t,...ts.map(t=>t+.5));fr=fr.filter(f=>f.t<=end+.001)}
+  return fr;
+}
+// The analysis of these pictures with the scenes fixed by hand. ball: the release the page found in the same pictures
+async function fixRun(fr,fixes,ball){
+  KEYFIX=fixes;if(ev!=='mb')return analyzeCut(fr);
+  const T=fixes['공 놓는 순간'],room=fixRoom('공 놓는 순간'),t=fr.map(f=>f.t),fits=b=>b?.rel!=null&&inRoom(t,b.rel,room)===b.rel;
+  const go=b=>{if(b)RELFIX={i:b.rel,ang:b.ang,hand:b.hand};try{return analyzeCut(fr)}finally{RELFIX=null}};
+  let bl=T!=null?{rel:nearI(t,T),ang:NaN,n:0,hand:true}:fits(ball)?ball:null,d=go(bl);
+  if(!bl&&!d.num.tiny){let bt=null;try{bt=await ballTrack(d)}catch(e){console.warn(e)}
+    if(fits(bt)&&Math.abs(bt.shift)<=Math.round(.25*fps)){bl=ball={rel:bt.rel,ang:bt.ang,n:bt.n};d=go(bl)}}
+  if(bl)d.ball=bl;if(ball)d.ballAuto=ball;return d;
 }
 // where each scene has to be, to tell why a fixed scene could not be used: [after, before]
 const FIXNEED={'가장 낮은 자세 (밀기 직전)':['','도약 순간'],'도약 순간':['','착지'],'최고점':['도약 순간','착지'],'착지':['도약 순간',''],'착지 후 버티기':['착지',''],
@@ -3857,50 +3996,100 @@ function fixReport(d0,d1,fixes){
     const w=[A,B].filter(Boolean).join(', ');
     skip.push(w?`${jo(n,'은','는')} ${w}${/앞$/.test(B||A)?'이어야':'여야'} 해서 쓰지 못했어요 (고친 시간 ${f2(t)}초).`:`${n}: 이 영상의 분석 구간 밖이라 쓰지 못했어요 (고친 시간 ${f2(t)}초).`)}
   for(const n of d1.keys.map(k=>k.n))if(!used.includes(n)&&t0[n]!=null&&t1[n]!=null&&Math.abs(t0[n]-t1[n])>.005)moved.push(`${n} ${f2(t0[n])} → ${f2(t1[n])}초`);
-  const ch=[...new Set([...Object.keys(m0),...Object.keys(m1)])].filter(k=>m0[k]?.[1]!==m1[k]?.[1]).map(k=>!m1[k]?`${k}: 이제 잘 안 보여서 뺐어요`:!m0[k]||m0[k][0]===m1[k][0]?`${k}: ${first(m1[k][1])}`:`${k}: ${m0[k][0]} → ${m1[k][0]}`);
+  const ch=[...new Set([...Object.keys(m0),...Object.keys(m1)])].filter(k=>m0[k]?.[1]!==m1[k]?.[1]).map(k=>!m1[k]?`${k}: 이제 잘 안 보여서 뺐어요`:!m0[k]||m0[k][0]===m1[k][0]?`${k}: ${split1(m1[k][1])[0]}`:`${k}: ${m0[k][0]} → ${m1[k][0]}`);
   return {used,mine,moved,skip,ch};
 }
-$('fbApply').addEventListener('click',async()=>{
-  if(!data||busyRun)return;const S=$('fbSt');
-  if(!Object.keys(fbFix).length){S.textContent='먼저 영상을 맞는 순간에 멈추고, 그 장면 옆의 「지금 화면」을 눌러 주세요. 영상 아래 「이전 프레임」 「다음 프레임」으로 한 장씩 옮길 수 있어요.';return}
+// Opened: the video on top and the scenes under it, both in sight. On a phone a clip filmed upright gets smaller for it
+const fixTop=()=>$('fbBox').closest('.stc').scrollIntoView({block:'start',behavior:seeCalm()?'auto':'smooth'});
+// a line of the card brought into sight: the page's head and the video stay over the top of it
+const fixShow=e=>{const s=$('stage'),top=Math.max(72,getComputedStyle(s).position==='sticky'?s.getBoundingClientRect().bottom:0),r=e.getBoundingClientRect();
+  if(r.top<top+6||r.bottom>innerHeight-6)scrollBy({top:r.top-top-54,behavior:seeCalm()?'auto':'smooth'})};
+$('fbBox').addEventListener('toggle',()=>{const o=$('fbBox').open;const c=$('fbBox').closest('.stc');c.classList.toggle('fixing',o);c.style.setProperty('--hd',document.querySelector('nav').offsetHeight+'px');if(o&&!busyRun){if(!data)pickOff();v.pause();fixTop()}});
+document.addEventListener('click',e=>{if(!e.target.closest('[data-fix]'))return;if($('fbBox').open)fixTop();else $('fbBox').open=true});
+$('fbApply').addEventListener('click',()=>fixApply());
+// who: the athlete, pointed at after a try in which they were not seen
+async function fixApply(who){
+  if(!(data||fbHand)||busyRun||grabbing)return;const S=$('fbSt'),d0=data,was=KEYFIX,f0=fps,fresh=who?{...(KEYFIX||{})}:{...fbFix},F=Object.entries(fresh);
+  const no=t=>{S.textContent=t;fixShow(S)},verb=d0?'고친':'고른';
+  if(!F.length){no('먼저 영상을 맞는 순간에 멈추고, 그 장면 옆의 「지금 화면」을 눌러 주세요. 「이전 프레임」 「다음 프레임」으로 한 장씩 옮길 수 있어요.');return}
+  // two scenes just chosen that cannot both be right: only the athlete knows which one is wrong
+  for(let i=0;i<F.length;i++)for(let j=i+1;j<F.length;j++){const w=fixClash(...F[i],...F[j]);if(w){no(w);return}}
+  if(!d0&&askNeed())return;
   Object.assign(fbAsked,fbFix);
-  const was=KEYFIX,fixes={...(KEYFIX||{}),...fbFix},d0=data;let bl=data.ball;
-  if(data.ev==='mb')bl=fixes['공 놓는 순간']!=null?{rel:nearI(data.s.t,fixes['공 놓는 순간']),ang:NaN,n:0,hand:true}:data.ballAuto;
-  // a fixed moment outside the analysed stretch: analyse that part of the video first
-  let full=data.frFull||data.fr;
-  if(data.ev!=='mb'){busyRun=true;$('fbApply').disabled=true;S.textContent='고친 장면 근처 영상을 더 분석하는 중…';
-    try{full=await extendFr(full,Object.values(fixes))}catch(e){console.warn(e)}finally{busyRun=false;$('fbApply').disabled=false}}
-  KEYFIX=fixes;if(bl?.rel!=null)RELFIX={i:bl.rel,ang:bl.ang,hand:bl.hand};
-  let d2;try{d2=analyzeCut(full)}catch(e){KEYFIX=was;S.textContent='그 장면으로는 다시 분석하지 못했어요. '+(e.message||'');return}finally{RELFIX=null}
-  if(bl)d2.ball=bl;if(d0.ballAuto)d2.ballAuto=d0.ballAuto;data=d2;
-  $('fbApply').disabled=true;S.textContent='고친 장면으로 다시 분석하는 중…';
-  try{await grabKeys();fbDraw.keep=true;showResults(true)}finally{$('fbApply').disabled=false}
-  const R=fixReport(d0,data,fixes);
+  // of the ones fixed before, those that do not go with the new ones are looked for again: the newest word counts
+  const fixes={...fresh},gone=[];for(const [n,t] of Object.entries(was||{}))if(!(n in fixes)){if(F.some(f=>fixClash(n,t,...f)))gone.push(n);else fixes[n]=t}
+  let d=null,q={ok:false,sure:0,used:0},err=null,look=false;
+  pickOff();$('fbApply').disabled=true;S.textContent=`${verb} 장면으로 분석하는 중…`;busyRun=true;awake(1);v.loop=false;v.pause();
+  showLoad(`${verb} 장면으로 분석하는 중`);fixTop();
+  try{
+    // with the pictures there are, if the athlete is seen well in them
+    if(d0&&!who)try{d=await fixRun(d0.frFull||d0.fr,fixes,d0.ballAuto);q=fixSeen(d,fixes,d0)}catch(e){console.warn(e);err=e}
+    if(!q.ok){
+      look=true;for(let i=0;!modelReady&&i<150;i++){$('ldS').textContent='분석 준비 중';await new Promise(r=>setTimeout(r,200))}
+      if(!modelReady)throw new Error('분석 준비가 아직 안 끝났어요.');
+      const fr=await fixLook(fixes,who);
+      if(fr){fps=Math.round(1/med(fr.slice(1).map((f,i)=>f.t-fr[i].t)))||f0;
+        try{const e=await fixRun(fr,fixes,null),r=fixSeen(e,fixes,d0);if(!d||(r.used-q.used||r.go-q.go||(r.ok||r.sure>=q.sure?1:-1))>0){d=e;q=r}else fps=f0}catch(e){console.warn(e);err=e;fps=f0}}
+    }
+    // a movement somewhere else is no answer to what was fixed, nor is somebody who only stands there then,
+    // unless they are the one who was pointed at
+    if(d&&(!q.used||!q.go&&!who&&poseImg))d=null;
+    if(d){
+      if(d0)d.first=d0.first||{fr:d0.frFull||d0.fr,fps:f0,ball:d0.ballAuto||null};data=d;KEYFIX=fixes;setLoad(.97,'핵심 장면 정리 중');
+      await grabKeys();fbDraw.keep=true;showResults(!!d0);
+    }
+  }catch(e){console.error(e);err=e;d=null}
+  finally{busyRun=false;awake(-1);hideLoad();pb(0);$('fbApply').disabled=false}
+  if(location.hash==='#debug')console.log('FIX',JSON.stringify({fixes,look,gone,ok:q.ok,sure:+q.sure.toFixed(2),used:q.used,go:q.go,err:err?.message}));
+  if(!d){data=d0;KEYFIX=was;fps=f0;st('');
+    no(!modelReady?'분석 준비가 아직 안 끝났어요. 잠시 뒤 다시 눌러 주세요.':`${verb} 장면 근처에서 ${ev==='lj'?'뛰는':'던지는'} 학생을 찾지 못했어요.${d0?' 결과는 그대로예요.':''}${!who&&poseImg?' 영상에서 학생을 눌러 주면 그 학생만 크게 다시 볼게요.':' 그 순간에 온몸이 보이는지 확인해 주세요.'}`);
+    if(!who&&modelReady&&poseImg)fixTap(fixes);return}
+  const R=fixReport(d0||data,data,fixes);
   // a scene that could not be used is not kept as a fix
   for(const n of Object.keys(fixes))if(!R.used.includes(n))delete KEYFIX[n];
   fbDraw.keep=true;fbDraw();
-  const box=$('fbSt');box.textContent='';
+  const box=S;box.textContent='';
   const head=document.createElement('b');
-  head.textContent=!R.used.length?'고친 장면을 쓰지 못해서 결과는 그대로예요.':R.mine.length||R.moved.length||R.ch.length?'고친 장면으로 다시 분석했어요.':'다시 분석했지만 결과는 그대로예요. 고친 시간이 원래 찾은 장면과 같았어요.';box.appendChild(head);
+  head.textContent=!d0?R.used.length?'고른 장면으로 분석했어요.':'고른 장면을 쓰지 못했어요.':!R.used.length?'고친 장면을 쓰지 못해서 결과는 그대로예요.':R.mine.length||R.moved.length||R.ch.length?'고친 장면으로 다시 분석했어요.':'다시 분석했지만 결과는 그대로예요. 고친 시간이 원래 찾은 장면과 같았어요.';box.appendChild(head);
   const ul=document.createElement('ul');ul.className='chg';
   const li=t=>{const e=document.createElement('li');e.textContent=t;ul.appendChild(e)};
   for(const x of R.skip)li(x);
+  if(q.seen&&!q.go)li(`그런데 이 근처에서는 크게 ${ev==='lj'?'뛰는':'던지는'} 움직임이 안 보였어요. 시간이 맞는지 한 번 더 봐 주세요.`);
+  else if(!q.seen)li(who?'누른 학생도 이 순간에는 잘 안 보여서 (가려졌거나 흐리게 나옴) 코치 말이 적을 수 있어요.':'이 근처에서 학생이 잘 안 보였어요. 영상에서 학생을 눌러 주면 그 학생만 크게 다시 볼게요.');
+  if(gone.length)li(`전에 고친 ${jo(gone.map(n=>`「${n}」`).join(', '),'은','는')} 새로 고친 장면과 맞지 않아서 다시 찾았어요.`);
+  if(!d0&&R.used.length)li(`직접 고른 장면: ${R.used.join(', ')}. 나머지는 거기에 맞춰 찾았어요. 틀린 장면은 아래에서 다시 고칠 수 있어요.`);
   if(R.mine.length)li('고친 장면: '+R.mine.join(', '));
-  if(R.moved.length)li('그에 맞춰 다시 찾은 장면: '+R.moved.join(', '));
-  if(R.ch.length)li(`바뀐 코치 말 ${R.ch.length}개. `+R.ch.slice(0,8).join(' / ')+(R.ch.length>8?` 외 ${R.ch.length-8}개`:''));
+  // (their new times stand in the lines below)
+  if(R.moved.length)li(R.moved.length>1?`나머지 장면 ${R.moved.length}개도 거기에 맞춰 다시 찾았어요.`:`그에 맞춰 다시 찾은 장면: ${R.moved[0]}`);
+  if(R.ch.length)li(R.ch.length>3?`코치 말도 ${R.ch.length}개 바뀌었어요. 아래에서 다시 읽어 보세요.`:`바뀐 코치 말: ${R.ch.join(' / ')}`);
   else if(R.mine.length)li('코치 말은 이 장면으로 다시 봐도 그대로예요. 핵심 장면 사진과 3D는 고친 장면으로 바뀌었어요.');
   if(ul.children.length)box.appendChild(ul);
-});
+  st(d0?'고친 장면으로 다시 분석했어요.':'고른 장면으로 분석했어요.');pb(0);libKeep();fixShow(S);
+  if(!q.seen&&!who&&poseImg)fixTap(KEYFIX);else fixPlay();
+}
+// the athlete was not seen at the fixed scenes: the page asks to point at them there, and goes on with them alone
+async function fixTap(q){await seek(Math.max(0,fixAt(q)-(ev==='lj'?.3:.35)));pickOn(false,b=>{KEYFIX={...q};fixApply(b)})}
+// What the fixed scenes made of it: the movement once more, slowly, with the way of the hips
+async function fixPlay(){
+  const d=data,I=d.num.i,t=d.s.t,lj=d.ev==='lj',a=Math.max(t[0],t[lj?I.cr:I.kn]-.15),b=Math.min(t[t.length-1],t[lj?I.la:I.rel]+.3);
+  await seek(seeCalm()?t[lj?I.la:I.rel]:a);if(seeCalm()||data!==d)return;
+  v.playbackRate=.25;try{await v.play()}catch{v.playbackRate=+$('rate').value;return}
+  const f=()=>{if(data===d&&!v.paused&&v.currentTime<b&&!busyRun){requestAnimationFrame(f);return}if(data===d&&!busyRun)v.pause();v.playbackRate=+$('rate').value};f();
+}
 // back to what the analysis found by itself
 $('fbUndo').addEventListener('click',async()=>{
-  if(!data||busyRun||!KEYFIX)return;
-  const bl=data.ev==='mb'?data.ballAuto:data.ball,ba=data.ballAuto;KEYFIX=null;fbAsked={};
+  if(!data||busyRun||grabbing||!KEYFIX)return;
+  const q=data.first||{fr:data.frFull||data.fr,fps,ball:data.ballAuto},bl=q.ball;KEYFIX=null;fbAsked={};fps=q.fps;pickOff();
   if(bl?.rel!=null)RELFIX={i:bl.rel,ang:bl.ang,hand:bl.hand};
-  try{data=analyzeCut(data.frFull||data.fr)}finally{RELFIX=null}
-  if(bl)data.ball=bl;if(ba)data.ballAuto=ba;
-  await grabKeys();fbDraw.keep=true;showResults(true);$('fbSt').textContent='고친 것을 모두 취소하고 처음 분석 결과로 돌아왔어요.';
+  try{data=analyzeCut(q.fr)}finally{RELFIX=null}
+  if(bl)data.ball=data.ballAuto=bl;
+  await grabKeys();fbDraw.keep=true;showResults(true);$('fbSt').textContent='고친 것을 모두 취소하고 처음 분석 결과로 돌아왔어요.';libKeep();
 });
-$('fbKeys').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!data)return;const j=+b.dataset.j,k=data.keys[j],t=+v.currentTime.toFixed(3);
+$('fbKeys').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!(data||fbHand)||busyRun||grabbing)return;
+  const j=+(b.dataset.at??b.dataset.j),k=data?data.keys[j]:{n:SCN[ev][j]};
+  // the scene's own line: the video goes to it
+  if(b.dataset.at){const t=fbFix[k.n]??(data&&data.fr[k.i].t);v.pause();if(t!=null)v.currentTime=t;return}
+  const t=+v.currentTime.toFixed(3);v.pause();v.loop=false;
   fbFix[k.n]=t;const el=$('fbT'+j);el.textContent=`→ ${t.toFixed(2)}초`;el.classList.add('fixd')});
 const r4=x=>Math.round(x*1e4)/1e4;
 const frNums=fr=>fr.map(f=>[r4(f.t),f.p?f.p.flatMap(q=>[r4(q.x),r4(q.y),r4(q.visibility??1)]):null,f.w?f.w.flatMap(q=>[r4(q.x),r4(q.y),r4(q.z),r4(q.visibility??1)]):null,...(f.bad?[1]:[])]);
@@ -4214,7 +4403,7 @@ async function autoShare(){
   outFlush();
 }
 $('fbSend').addEventListener('click',async()=>{
-  if(!data)return;const P=fbPayload(),S=$('fbSt');
+  if(!data)return;const P=fbPayload(),S=$('fbSs');
   if(!Object.keys(P.fix.keys).length&&P.fix.val==null&&!P.fix.memo){S.textContent='고친 장면이나 실제 값, 설명 중 하나는 있어야 해요.';return}
   if(!joined()&&await joinAsk('fix')!=='yes'){S.textContent='참여하지 않아서 보내지 않았어요. 분석 결과는 그대로 쓸 수 있어요.';return}
   if(!fbReady()){console.log('FB',JSON.stringify(P).length,'bytes');S.textContent='아직 수집 저장소가 연결되지 않았어요.';return}
@@ -4275,7 +4464,9 @@ function libDB(){return libDBp||(libDBp=new Promise((res,rej)=>{const q=indexedD
 async function libTx(mode,fn){const db=await libDB();return new Promise((res,rej)=>{const t=db.transaction('items',mode),r=fn(t.objectStore('items'));t.oncomplete=()=>res(r?.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
 const packFr=fr=>fr.map(f=>({t:f.t,...(f.bad?{bad:1}:{}),p:f.p?Float32Array.from(f.p.flatMap(q=>[q.x,q.y,q.visibility??1])):null,w:f.w?Float32Array.from(f.w.flatMap(q=>[q.x,q.y,q.z,q.visibility??1])):null}));
 const unpackFr=fr=>fr.map(f=>({t:f.t,...(f.bad?{bad:1}:{}),p:f.p?Array.from({length:f.p.length/3},(_,i)=>({x:f.p[3*i],y:f.p[3*i+1],z:0,visibility:f.p[3*i+2]})):null,w:f.w?Array.from({length:f.w.length/4},(_,i)=>({x:f.w[4*i],y:f.w[4*i+1],z:f.w[4*i+2],visibility:f.w[4*i+3]})):null}));
-async function libSave(){
+let libJob=Promise.resolve();   // the analysis being saved: a change to it waits until it is there
+const libSave=()=>libJob=libPut();
+async function libPut(){
   if(!data||!curFile)return;
   const top=coachSum(data).head;
   const item={id:curLib||(curLib='a'+Date.now()),at:Date.now(),ev:data.ev,name:curFile.name||'영상',main:{lab:data.main.lab,val:data.main.val,unit:data.main.unit},
@@ -4290,11 +4481,17 @@ async function libSave(){
   libCount();
 }
 // record, sex or height changed after the analysis: the saved one follows
-async function libPatch(){
+const libPatch=()=>libSet({});
+async function libSet(more){
   if(!data||!curLib)return;
-  const p={rec:data.rec||null,who:{sex:$('sex').value,ht:$('ht').value},top:coachSum(data).head},id=curLib;
+  const p={rec:data.rec||null,who:{sex:$('sex').value,ht:$('ht').value},top:coachSum(data).head,...more},id=curLib;
+  await libJob;
   try{const it=await libTx('readonly',s=>s.get(id));if(it)await libTx('readwrite',s=>s.put({...it,...p}))}catch{}
 }
+// Scenes fixed by hand: the saved analysis becomes the new one. The first stays with it, to go back to. (Until
+// 2026-12-27 a fixed one was not saved: opened again, the clip showed the wrong scenes as before.)
+const libKeep=()=>{const q=data.first;return libSet({fr:packFr(data.frFull||data.fr),ball:data.ballAuto||null,fps,fix:KEYFIX&&Object.keys(KEYFIX).length?{...KEYFIX}:null,
+  first:q?{fr:packFr(q.fr),fps:q.fps,ball:q.ball}:null,thumb:(keyBlobs[1]||keyBlobs[0])?.b||null})};
 async function libCount(){try{const n=await libTx('readonly',s=>s.count());$('libN').textContent=n?String(n):''}catch{$('libBtn').classList.add('hidden')}}
 let libUrls=[];
 async function libDraw(){
@@ -4321,7 +4518,7 @@ async function libOpen(id){
   ownWho();
   if(it.who){const own=store.get('pec.prof',{});libWho=it.who.sex!==(own.sex||'')||it.who.ht!==(own.ht||'');$('sex').value=it.who.sex;$('ht').value=it.who.ht}
   curLib=it.id;curFile=new File([it.video],it.name,{type:it.video.type||'video/mp4'});
-  pendingLib={fr:unpackFr(it.fr),fps:it.fps||30,ball:it.ball||null};KEYFIX=null;
+  pendingLib={fr:unpackFr(it.fr),fps:it.fps||30,ball:it.ball||null,fix:it.fix||null,first:it.first?{fr:unpackFr(it.first.fr),fps:it.first.fps,ball:it.first.ball}:null};KEYFIX=null;
   data=null;setRes(false);
   openFile(curFile,true);
   st('라이브러리에서 불러오는 중이에요…');
@@ -4329,14 +4526,17 @@ async function libOpen(id){
 async function libRestore(p){
   try{
     v.pause();v.loop=false;fps=p.fps;
-    const bl=p.ball;if(bl?.rel!=null)RELFIX={i:bl.rel,ang:bl.ang};
-    try{data=analyzeCut(p.fr)}finally{RELFIX=null}
-    if(bl?.rel!=null)data.ball=data.ballAuto=bl;
+    if(p.fix){data=await fixRun(p.fr,p.fix,p.ball);data.first=p.first}
+    else{
+      const bl=p.ball;if(bl?.rel!=null)RELFIX={i:bl.rel,ang:bl.ang};
+      try{data=analyzeCut(p.fr)}finally{RELFIX=null}
+      if(bl?.rel!=null)data.ball=data.ballAuto=bl;
+    }
     await grabKeys();showResults(true);
     await seek(data.fr[data.keys[0]?.i||0].t);
     st('라이브러리에서 불러왔어요. 다시 분석하려면 「영상 분석하기」를 눌러 주세요.');
     $('resTop').scrollIntoView({behavior:'smooth'});
-  }catch(e){console.error(e);st(askable(e.message)?'예전에 저장한 분석을 지금의 더 꼼꼼한 기준으로 다시 보니 믿을 수 없어서 열지 않았어요. 「영상 분석하기」를 눌러 새로 분석해 주세요.':'저장된 분석을 다시 열지 못했어요. 「영상 분석하기」를 눌러 새로 분석해 주세요.')}
+  }catch(e){console.error(e);KEYFIX=null;st(askable(e.message)?'예전에 저장한 분석을 지금의 더 꼼꼼한 기준으로 다시 보니 믿을 수 없어서 열지 않았어요. 「영상 분석하기」를 눌러 새로 분석해 주세요.':'저장된 분석을 다시 열지 못했어요. 「영상 분석하기」를 눌러 새로 분석해 주세요.')}
 }
 // how to film, from anywhere on the page: the card of the start screen, in a dialog
 document.addEventListener('click',e=>{if(!e.target.closest('[data-how]'))return;menuSet(false);
@@ -4377,6 +4577,7 @@ $('libDlg').addEventListener('click',async e=>{
 });
 libCount();
 if(location.hash==='#debug')window.__fbPayload=()=>fbPayload();
+if(location.hash==='#debug')window.__cur=()=>data;
 if(location.hash==='#debug')window.__3d={get T(){return T},at(t){play3=false;t3=t}};
 if(location.hash==='#debug')window.__inject=async(fr,e,f)=>{v.pause();SPAN=null;v.loop=false;ev=e;drawEvs();fps=f;data=analyze(fr);await grabKeys();window.__pec=data;showResults();return {main:data.main,num:data.num,coach:data.coach,keys:data.keys.map(k=>[k.n,+data.fr[k.i].t.toFixed(2)])}};
 
@@ -4708,7 +4909,9 @@ function drawCoach(){
   const d=data,c=d.coach||[],sum=coachSum(d),fix=coachFix(c);
   $('mainLab').textContent='코치 한마디';$('mainVal').textContent=sum.head;
   $('mainCav').textContent=sum.say;
-  $('mainCnt').innerHTML=['bad','mid','ok','good'].filter(k=>sum.n[k]).map(k=>`<span class="cs ${k}">${ST_W[k]} ${sum.n[k]}</span>`).join('');
+  $('mainCnt').innerHTML=['bad','mid','ok','good'].filter(k=>sum.n[k]).map(k=>`<span class="cs ${k}">${ST_W[k]} ${sum.n[k]}</span>`).join('')
+    // little was seen: often it is the wrong moment of the clip
+    +(seenOk(d)?'':'<button type="button" class="btn2" data-fix>장면이 틀렸으면 고치기</button>');
   $('pgPill').textContent='분석 완료';$('pgPill').classList.add('ok');
   drawFrank(d);
   const tf=$('topFix'),f=fix[0]||(seenOk(d)?coachPolish(c):null);tf.classList.toggle('hidden',!f);

@@ -7,7 +7,7 @@
 import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';import os from 'os';import {execFileSync} from 'child_process';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const root=path.resolve(path.dirname(new URL(import.meta.url).pathname),'..');
-const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'zoomcheck-')),blank=d=>{const f=path.join(tmp,`blank${d}.mp4`);execFileSync('ffmpeg',['-loglevel','error','-y','-f','lavfi','-i',`color=c=gray:s=1280x720:r=30:d=${d}`,'-pix_fmt','yuv420p',f]);return f};
+const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'zoomcheck-')),blank=d=>{const f=path.join(tmp,`blank${d}.mp4`);execFileSync('ffmpeg',['-loglevel','error','-y','-f','lavfi','-i',`color=c=gray:s=1280x720:r=30:d=${d}`,'-g','5','-pix_fmt','yuv420p',f]);return f};
 // one long enough to be skimmed first, one short enough to be looked at frame by frame at once
 const LONG=blank(5),SHORT=blank(4.4);
 const STUB=`

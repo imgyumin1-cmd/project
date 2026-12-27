@@ -27,7 +27,7 @@ async function one(file){
   if(!FR.length){say('  관절 숫자가 없어요. 영상으로 보세요: node tools/analyze-video.mjs');return said}
   const dur=Math.ceil(FR[FR.length-1][0]+1);
   const vid=path.join(tmp,`blank_${A.vw}x${A.vh}_${dur}.mp4`);
-  if(!fs.existsSync(vid))execFileSync('ffmpeg',['-loglevel','error','-y','-f','lavfi','-i',`color=c=gray:s=${Math.round(A.vw/2)*2}x${Math.round(A.vh/2)*2}:r=30:d=${dur}`,'-pix_fmt','yuv420p',vid]);
+  if(!fs.existsSync(vid))execFileSync('ffmpeg',['-loglevel','error','-y','-f','lavfi','-i',`color=c=gray:s=${Math.round(A.vw/2)*2}x${Math.round(A.vh/2)*2}:r=30:d=${dur}`,'-g','5','-pix_fmt','yuv420p',vid]);
   const p=await (await b.newContext({serviceWorkers:'block',viewport:{width:1280,height:900}})).newPage();
   p.on('pageerror',e=>say('  page error:',e.message));
   await p.goto(`http://localhost:${PORT}/#debug`);

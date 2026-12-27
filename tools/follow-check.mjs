@@ -12,7 +12,7 @@ import {createRequire} from 'module';import http from 'http';import fs from 'fs'
 const {chromium}=createRequire(import.meta.url)('playwright');
 const root=path.resolve(process.env.SITE||path.join(path.dirname(new URL(import.meta.url).pathname),'..'));
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'followcheck-')),VID=path.join(tmp,'blank.mp4');
-execFileSync('ffmpeg',['-loglevel','error','-y','-f','lavfi','-i','color=c=gray:s=1280x720:r=30:d=7','-pix_fmt','yuv420p',VID]);
+execFileSync('ffmpeg',['-loglevel','error','-y','-f','lavfi','-i','color=c=gray:s=1280x720:r=30:d=7','-g','5','-pix_fmt','yuv420p',VID]);
 const GYM=`
 // which part of the video a canvas shows: noted while the page draws it
 const di=CanvasRenderingContext2D.prototype.drawImage;

@@ -192,11 +192,11 @@ check('참여 안 한 사람이 「고친 내용 보내기」',async(p,miss)=>{
   const fr=FR.map(([tt,pp,ww,u])=>({t:tt,...(u?{bad:1}:{}),p:pp?Array.from({length:pp.length/3},(_,i)=>({x:pp[3*i],y:pp[3*i+1],z:0,visibility:pp[3*i+2]})):null,w:ww?Array.from({length:ww.length/4},(_,i)=>({x:ww[4*i],y:ww[4*i+1],z:ww[4*i+2],visibility:ww[4*i+3]})):null}));
   await p.evaluate(([fr,e,f])=>window.__inject(fr,e,f),[fr,P.ev,P.fps]);
   if(!/참여해야/.test(await p.textContent('#fbJoinN')))miss.push('고친 내용 카드에 참여 안내가 없어요');
-  await p.fill('#fbMemo','착지가 늦어요');await p.click('#fbSend');
+  await p.click('#fbBox summary');await p.fill('#fbMemo','착지가 늦어요');await p.click('#fbSend');
   if(!await isOpen(p)){miss.push('보내기 전에 참여할지 묻지 않아요');return}
   if(await p.textContent('#joinYes')!=='참여하고 보내기')miss.push('버튼 이름이 보내기용이 아니에요');
   await p.click('#joinNo');await p.waitForTimeout(300);
-  if(!/보내지 않았어요/.test(await p.textContent('#fbSt')))miss.push('보내지 않았다는 안내가 없어요');
+  if(!/보내지 않았어요/.test(await p.textContent('#fbSs')))miss.push('보내지 않았다는 안내가 없어요');
   if(!/참여 안 함/.test(await p.textContent('#joinS')))miss.push('참여 안 함이 기억되지 않았어요');
 },{on:false,age:false,asked:true});
 // every case has a browser profile of its own: three at a time, printed in order

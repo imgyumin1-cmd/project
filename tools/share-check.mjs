@@ -107,7 +107,7 @@ await check('참여자 분석 → 관절 숫자 먼저, 그다음 분석한 구�
   const sc=await sentCodes(p);if(!(sc[0]?.doc&&sc[0]?.clip&&sc[0]?.code))miss.push('삭제 코드가 저장되지 않았어요: '+JSON.stringify(sc[0]));
   if((await queue(p))?.length)miss.push('보낸 뒤에도 기기에 남아 있어요');
   // 「고친 내용 보내기」: the fixes go, the clip is not sent twice
-  await p.fill('#fbMemo','착지가 늦어요');await p.click('#fbSend');
+  await p.click('#fbBox summary');await p.fill('#fbMemo','착지가 늦어요');await p.click('#fbSend');
   await until(()=>S.posts.length>=3,15000);await p.waitForTimeout(1000);
   const f=S.posts[2];if(!(f?.action==='fb'&&f.kind==='fix'&&f.id===d.id))miss.push('고친 내용이 가지 않았어요');
   if(S.posts.filter(x=>x.action==='clip').length!==1)miss.push('영상을 두 번 보냈어요');

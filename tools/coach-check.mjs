@@ -48,7 +48,7 @@ const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[
 const b=await chromium.launch();
 async function open(m){
   const dur=Math.ceil(m.fr.at(-1).t+1.5),vid=path.join(tmp,`${m.W}x${m.H}_${dur}.mp4`);
-  if(!fs.existsSync(vid))execFileSync('ffmpeg',['-loglevel','error','-y','-f','lavfi','-i',`color=c=gray:s=${Math.round(m.W/2)*2}x${Math.round(m.H/2)*2}:r=30:d=${dur}`,'-pix_fmt','yuv420p',vid]);
+  if(!fs.existsSync(vid))execFileSync('ffmpeg',['-loglevel','error','-y','-f','lavfi','-i',`color=c=gray:s=${Math.round(m.W/2)*2}x${Math.round(m.H/2)*2}:r=30:d=${dur}`,'-g','5','-pix_fmt','yuv420p',vid]);
   const p=await (await b.newContext({serviceWorkers:'block',viewport:{width:1280,height:900}})).newPage();p.on('pageerror',e=>console.log('  page error:',e.stack.split('\n').slice(0,4).join(' ')));if(process.env.DEBUG)p.on('console',m=>/^(EDGES|PHASES)/.test(m.text())&&console.log('   ',m.text().slice(0,260)));
   await p.goto(`http://localhost:${srv.address().port}/#debug`);await p.waitForFunction(()=>/준비 완료/.test(document.getElementById('st').textContent),null,{timeout:120000});
   await p.click(`#evs button[data-ev="${m.ev}"]`);await p.setInputFiles('#file',vid);await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:60000});
