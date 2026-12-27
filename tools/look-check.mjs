@@ -183,7 +183,10 @@ const cases={
   if(f.some(q=>!q.e&&q!==f[0])||!isAt(f.at(-1).n,x.t))miss.push('움직임이 나오거나 다른 장면이에요 '+JSON.stringify(f));if(Date.now()-s>2500)miss.push('늦게 나와요');
   // asked for by hand it does play, also while the 302 cm athlete is being fetched behind it (the page may stand still for a moment then)
   const s2=Date.now();await press(p,'#seeA');if(!await p.waitForFunction(()=>window.__see.now?.e<1,null,{timeout:5000}).then(()=>1,()=>0))miss.push('「다시 보기」를 눌러도 시작하지 않아요');if(Date.now()-s2>2500)miss.push('「다시 보기」가 늦게 시작해요');
-  await stopped(p);if((await frames(p)).filter(q=>!q.e).length<5)miss.push('「다시 보기」를 눌러도 안 움직여요');return p},
+  await stopped(p);const n=(await frames(p)).filter(q=>q.n>=0).at(-1)?.n;if(!isAt(n,x.t))miss.push('「다시 보기」가 다른 장면에서 끝나요 '+n);
+  // … and once the athlete is there, picture after picture
+  await p.waitForFunction(()=>window.__see.now?.best,null,{timeout:10000}).catch(()=>miss.push('302cm 선수가 안 와요'));await press(p,'#seeA');await p.waitForFunction(()=>window.__see.now?.e<1,null,{timeout:5000}).catch(()=>0);
+  await stopped(p);const m=(await frames(p)).filter(q=>q.n>=0&&!q.e).length;if(m<5)miss.push(`「다시 보기」를 눌러도 안 움직여요 (${m}장)`);return p},
  '분석하는 동안에는 기다려 달라고 하고, 새 분석이 안 돼도 앞 결과의 단추는 그대로 돼요':async miss=>{
   const p=await shown(miss),x=(await list(p)).find(q=>q.st!=='good'),s=`#steps [data-see="${x.id}"]`,small=()=>p.evaluate(s=>document.querySelector(s+' small').textContent,s);
   await p.evaluate(()=>{document.getElementById('from').value='0.5';document.getElementById('to').value='1.3'});
