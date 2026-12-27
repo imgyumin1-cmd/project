@@ -618,6 +618,14 @@ dialog#seeDlg{
 dialog#seeDlg[open]{display:grid;grid-template:"p h" auto "p r" auto "p t" minmax(0,1fr) "p n" auto/minmax(0,1.5fr) minmax(300px,1fr)}
 .seep{grid-area:p;position:relative;min-width:0;min-height:0;background:var(--sf)}
 .seep canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer}
+/* the switch lies on the picture, where the clip and the lines leave room for it (seeSize) */
+.seew{position:absolute;left:8px;top:8px;display:flex;gap:2px;padding:2px;background:rgba(13,14,16,.88);border:1px solid var(--line2);border-radius:11px}
+.seew button{position:relative;min-height:34px;padding:0 13px;border:0;border-radius:8px;background:none;color:var(--ink);font-size:14.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.seew button::after{content:'';position:absolute;inset:-7px -1px}
+.seew button:hover{background:#24272F}
+.seew button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seew #seeUs[aria-pressed=true]{background:var(--lime)}
+.seew button[aria-busy=true]{opacity:.55}
 .seeh{grid-area:h;display:flex;align-items:center;gap:8px;padding:14px 18px 6px}
 .seeh h2{margin:0;font-size:19px;font-weight:900;letter-spacing:-.03em;line-height:1.3;word-break:keep-all}
 .seeh .btn2{margin-left:auto;flex:none}
@@ -918,7 +926,7 @@ html.new #p3{min-width:96px}
 </dialog>
 <dialog id="seeDlg" aria-labelledby="seeT">
   <div class="seeh"><h2 id="seeT"></h2><span id="seeC"></span><button type="button" class="btn2" id="seeClose">닫기</button></div>
-  <div class="seep"><canvas id="seeV" role="img"></canvas></div>
+  <div class="seep"><canvas id="seeV" role="img"></canvas><div class="seew" id="seeW" role="group" aria-label="누구의 모습을 볼지"><button type="button" id="seeMe" aria-pressed="true">내 모습</button><button type="button" id="seeUs" aria-pressed="false">302cm 선수</button></div></div>
   <div class="seer"><button type="button" class="btn2" id="seeA">다시 보기</button><div class="seek"><input type="range" id="seeR" step="1" aria-label="영상 넘겨 보기"><i id="seeM" aria-hidden="true"></i><div id="seeK" aria-hidden="true"></div></div></div>
   <div class="seet" id="seeB" aria-live="polite"><p class="wn" id="seeWhen"></p><p class="s" id="seeSay"></p><p class="w" id="seeHow"></p></div>
   <div class="seen" id="seeNav" role="group" aria-label="다른 지적 보기"><button type="button" class="btn2" id="seeP">이전</button><span id="seeN"></span><button type="button" class="btn2" id="seeX">다음</button></div>
@@ -3777,14 +3785,14 @@ async function grabScenes(){
 // moment between two frames and levels a tilted camera).
 let ctrPic=null;
 // What is where, in video pixels: the stretch of floor behind (l to a), right (a to b) and ahead (b to r)
-function ctrGeo(d,L,p){
-  const G=L.floor,D=L.dir,[X,Y]=bodyCentre(p,v.videoWidth,v.videoHeight),h=G-Y;if(!(h>0))return null;
-  const cot=a=>1/Math.tan(a*Math.PI/180),x=q=>X+D*h*(q-cot(L.v)),B=d.sc.bodyPx;
-  return {X,Y,G,D,B,l:x(Math.min(0,cot(L.v)-.25)),a:x(cot(CTR[4])),b:x(cot(CTR[1])),r:x(Math.max(1.95,cot(L.v)+.3)),y1:G+.125*B};
+function ctrGeo(d,L,p){const [X,Y]=bodyCentre(p,v.videoWidth,v.videoHeight);return L.floor>Y?ctrSpan(X,Y,L.floor,L.dir,d.sc.bodyPx,L.v):null}
+function ctrSpan(X,Y,G,D,B,a){
+  const cot=a=>1/Math.tan(a*Math.PI/180),x=q=>X+D*(G-Y)*(q-cot(a));
+  return {X,Y,G,D,B,l:x(Math.min(0,cot(a)-.25)),a:x(cot(CTR[4])),b:x(cot(CTR[1])),r:x(Math.max(1.95,cot(a)+.3)),y1:G+.125*B};
 }
 // PX, PY: from the clip to the canvas, k: their scale, u: the size of writing and lines
 function ctrDraw(g,c,PX,PY,k,u,lv,words=true){
-  const col={good:'#3DDC84',ok:'#3DDC84',mid:'#FFB020',bad:'#FF6B85'}[lv],D=c.D;
+  const col={mid:'#FFB020',bad:'#FF6B85'}[lv]||'#3DDC84',D=c.D;
   const font=s=>{g.font=`800 ${s*u}px "Pretendard Variable",Pretendard,sans-serif`},line=(a,b,c1,d1)=>{g.beginPath();g.moveTo(a,b);g.lineTo(c1,d1);g.stroke()};
   // the stretch of floor: behind, right, ahead
   const by=PY(c.G+.04*c.B),bh=.085*c.B*k,seg=(a,b,f,t,ink)=>{const l=Math.min(PX(a),PX(b)),w=Math.abs(PX(b)-PX(a));g.fillStyle=f;g.fillRect(l,by,w,bh);if(!words)return;g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';for(const z of [30,25,21]){font(z);if(g.measureText(t).width<w-6*u){g.fillText(t,l+w/2,by+bh/2+1*u);return}}
@@ -4863,7 +4871,7 @@ function seeMarks(d,x){
   // the ankle to the hip shortens with the sine of half the knee's angle, from wherever it is filmed
   const seat=(k,v,to)=>{const h=mb?half(P(k,23),P(k,24)):P(k,'hip'),a=mb?half(P(k,27),P(k,28)):P(k,'an'),y=a[1]+(h[1]-a[1])*Math.sin(to/2/R)/Math.sin(v/2/R),side=N.view!=='front',C=clipBox(),l=[Math.max(C.x+.02*B,Math.min(C.x+C.w-.02*B,h[0]-(side?D*.38*B:.32*B))),y],r=[h[0]+(side?D*.16*B:.32*B),y];
     goal(l,r);me(h,P(k,'kn'),P(k,'an'));arrow(h,[h[0],y]);dot(h);tell(0,h,[-D,y>h[1]?-1:1]);tell(1,l,[-D,y>h[1]?1:-1]);return k};
-  let i=-1,lead=.7,rate=.3,part=['sh','el','wr'],stop=null,when=WHEN[d.ev][`${x.id}.${x.why}`]||WHEN[d.ev][x.id],T=N.tLa-N.tTo;
+  let i=-1,lead=.7,rate=.3,part=['sh','el','wr'],stop=null,alt=x.why,when=WHEN[d.ev][`${x.id}.${x.why}`]||WHEN[d.ev][x.id],T=N.tLa-N.tTo;
   const F={lj:{
     depth(){part=['hip','kn','an'];return seat(pick(x.i,k=>bend(P(k,'hip'),P(k,'kn'),P(k,'an')),x.v),x.v,x.to)},
     // no further down than the good jumps go: their trunk is about level at the lowest
@@ -4885,7 +4893,7 @@ function seeMarks(d,x){
     legs(){part=['hip','kn','an'];
       // the thighs are up, but the feet stay behind the body for long: at four fifths of the flight good jumpers have them in front
       if((x.v-35)/10<((x.late??0)-.8)/.07){const k=seenNear(nearI(t,N.tTo+.8*T));if(k<0)return -1;const c=bodyCentre(fr[k].p,s.W,s.H),h=P(k,'he'),e=[c[0],h[1]+.02*B],W2=SEEN.lj['legs.late'];
-        goal([c[0],c[1]],e);me(P(k,'kn'),P(k,'an'),h);dot(h);arrow(h,[c[0]+D*.1*B,h[1]]);tell(0,h,[-D,.4],W2[0]);tell(1,e,[D,.8],W2[1]);when='공중에서 다리를 당길 때';return k}
+        goal([c[0],c[1]],e);me(P(k,'kn'),P(k,'an'),h);dot(h);arrow(h,[c[0]+D*.1*B,h[1]]);tell(0,h,[-D,.4],W2[0]);tell(1,e,[D,.8],W2[1]);when='공중에서 다리를 당길 때';alt='late';return k}
       const k=seenNear(nearI(t,N.tLa-.05)),h=P(k,'hip'),q=P(k,'kn'),a=P(k,'an'),q2=turn(q,h,Math.max(6,x.v-x.to));goal(h,q2,[a[0]+q2[0]-q[0],a[1]+q2[1]-q[1]]);me(h,q,a);arc(h,q,q2);tell(0,q,[.2*D,1]);tell(1,q2,[D,-1]);return k},
     together(){lead=.6;if(x.why==='armsUp'){const k=pick(x.i,armAbs,x.v,.1,.05);return arms(k,x.to-x.v)}
       const k=seenNear(x.i),g=armAbs(k),e=x.why==='armsFirst'?Math.max(x.half,g+8):Math.min(x.half,g-8);by(P(k,'sh'),P(k,'hip'),P(k,'kn'));return arms(k,e-g)},
@@ -4912,41 +4920,45 @@ function seeMarks(d,x){
   // where the lines cannot be worked out, the moment by itself still shows it
   if(!(i>=0)||seePts({items:it}).flat().some(q=>!ok(q))){it.length=words.length=0;i=x.i>=0?seenNear(x.i):-1;if(i<0)return null}
   let a=i;while(a>0&&t[i]-t[a-1]<=lead)a--;
-  return {id:x.id,i,a,rate,when,stop,items:it,words,lv:x.lv,part:typeof part==='function'?part:p=>part.map(q=>J(p,S[q]))};
+  return {id:x.id,i,a,rate,when,alt,stop,items:it,words,lv:x.lv,part:typeof part==='function'?part:p=>part.map(q=>J(p,S[q]))};
 }
 // ---- the picture of it ----
-const SEE_C={bad:'#FF6B85',mid:'#FFB020',ok:'#F4F5F7',good:'#F4F5F7'},SEE_GO='#3DDC84',SEE_BG='#16171B';
+const SEE_GO='#3DDC84',SEE_BG='#16171B',SEE_C={bad:'#FF6B85',mid:'#FFB020',ok:'#F4F5F7',good:'#F4F5F7',best:SEE_GO};
 const clipBox=()=>CROP||{x:0,y:0,w:v.videoWidth,h:v.videoHeight};
 // every point the lines of a remark reach, so that the picture holds them all
 const seePts=m=>m.items.flatMap(o=>o.k==='ctr'?[[o.c.l,o.c.G],[o.c.r,o.c.y1],[o.c.X,o.c.Y]]:o.k==='ring'?[[o.p[0]-o.r,o.p[1]-o.r],[o.p[0]+o.r,o.p[1]+o.r]]:[...(o.p?Array.isArray(o.p[0])?o.p:[o.p]:[]),...['a','b','c'].filter(q=>o[q]).map(q=>o[q])]);
 // the athlete at frame k (the top of the head is not among the joints)
 function seeBody(d,k,only){const p=d.fr[k].p,J=j=>[p[j].x*d.s.W,p[j].y*d.s.H],q=[];for(let j=0;j<33;j++)if(!only||only(j))q.push(J(j));
-  if(!only||only(0)){const e=[(J(7)[0]+J(8)[0])/2,(J(7)[1]+J(8)[1])/2],s=[(J(11)[0]+J(12)[0])/2,(J(11)[1]+J(12)[1])/2];q.push([e[0]+(e[0]-s[0])*.6,e[1]+(e[1]-s[1])*.6])}return q}
+  if(!only||only(0)){const e=[(J(7)[0]+J(8)[0])/2,(J(7)[1]+J(8)[1])/2],s=[(J(11)[0]+J(12)[0])/2,(J(11)[1]+J(12)[1])/2];q.push([e[0]+(e[0]-s[0])*.6,e[1]+(e[1]-s[1])*.6])}
+  // the drawn athlete stands large in the picture: room for the seat behind the hip as well
+  if(d.show)for(const g of [-1,1])q.push([J(24)[0]+g*.09*d.sc.bodyPx,J(24)[1]]);return q}
 // A stretch of the clip that holds the points with some air around them, ar times as wide as high. It stays inside
-// of the clip as long as nothing is cut off by that.
-function seeFit(q,ar,pad,least=0){
-  const xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),C=clipBox(),h=Math.max(least,(y1-y0)*(1+2*pad),(x1-x0)*(1+2*pad)/ar),w=h*ar;
+// of the clip as long as nothing is cut off by that. top: this much of the picture's height is left free above them
+function seeFit(q,ar,pad,least=0,C=clipBox(),top=0){
+  const xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),h=Math.max(least,(y1-y0)*(1+2*pad)/(1-top),(x1-x0)*(1+2*pad)/ar),w=h*ar;
   const put=(a,b,s,c,n)=>{const g=Math.min((s-(b-a))/2,s*.05);return Math.max(b+g-s,Math.min(a-g,s>=n?c+(n-s)/2:Math.max(c,Math.min(c+n-s,(a+b-s)/2))))};
-  return {x:put(x0,x1,w,C.x,C.w),y:put(y0,y1,h,C.y,C.h),w,h};
+  return {x:put(x0,x1,w,C.x,C.w),y:put(y0-top*h,y1,h,C.y,C.h),w,h};
 }
 // As it stops: the whole athlete, for the head and the feet only the half of the body they belong to
 const SEE_NEAR={head:j=>j<25,over:j=>j<25,arm:j=>j<25,feet:j=>j>22};
-const seeStill=(d,m,ar)=>seeFit([...seeBody(d,m.i,SEE_NEAR[m.id]),...seePts(m)],ar,.13,.7*d.sc.bodyPx);
+const seeStill=(d,m,ar,top)=>seeFit([...seeBody(d,m.i,SEE_NEAR[m.id]),...seePts(m)],ar,.13,.7*d.sc.bodyPx,d.box,top);
 // While it runs: a camera that goes along with the athlete, always as far away and as high, so that what moves up or
 // down in the picture is the athlete
-function seeCam(d,a,b,ar){
+function seeCam(d,a,b,ar,top=0){
   const {fr}=d,t=d.s.t,c=[],lo=[],hi=[],wd=[];
   for(let k=a;k<=b;k++)if(fr[k].p&&!fr[k].bad){const q=seeBody(d,k),x=q.map(p=>p[0]),y=q.map(p=>p[1]),x0=Math.min(...x),x1=Math.max(...x);c.push([t[k],(x0+x1)/2]);wd.push(x1-x0);lo.push(Math.min(...y));hi.push(Math.max(...y))}
-  if(!c.length)return null;const at=(q,f)=>q.sort((x,y)=>x-y)[Math.round((q.length-1)*f)],y0=at(lo,.03),y1=at(hi,.97),w=at(wd,.95),C=clipBox(),h=Math.max((y1-y0)*1.14,w*1.12/ar),W=h*ar,y=h>=C.h?C.y+(C.h-h)/2:Math.max(C.y,Math.min(C.y+C.h-h,(y0+y1-h)/2));
+  if(!c.length)return null;const at=(q,f)=>q.sort((x,y)=>x-y)[Math.round((q.length-1)*f)],y0=at(lo,.03),y1=at(hi,.97),w=at(wd,.95),C=d.box||clipBox(),h=Math.max((y1-y0)*1.14/(1-top),w*1.12/ar),W=h*ar,[c0,c1]=[C.y,C.y+C.h-h].sort((p,q)=>p-q),y=h>=C.h&&!top?C.y+(C.h-h)/2:Math.max(c0,Math.min(c1,(y0+y1-h-top*h)/2));
   const sm=c.map(([u])=>{let s=0,n=0;for(const [q,x] of c){const g=Math.max(0,1-Math.abs(q-u)/.2);s+=g*x;n+=g}return [u,s/n]});
   return u=>{let j=0;while(j<sm.length-1&&sm[j+1][0]<=u)j++;const [p,q]=[sm[j],sm[Math.min(sm.length-1,j+1)]],f=q[0]>p[0]?Math.max(0,Math.min(1,(u-p[0])/(q[0]-p[0]))):0,x=p[1]+(q[1]-p[1])*f-W/2;return {x:W>=C.w?C.x+(C.w-W)/2:Math.max(C.x,Math.min(C.x+C.w-W,x)),y,w:W,h}};
 }
-// Where the words go: close to what they name, inside the picture, not over a line, a face or another word
-function seeWords(g,d,m,Q,u,W,H,k){
-  const h=27*u,pts=[],put=[],off=o=>o.k==='ring'?Math.max(9*u,o.r*k)+2*u:o.k==='num'?14*u:o.k==='dot'?9*u:0,line=(a,b,w)=>{const n=Math.max(1,Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/(6*u)));for(let i=0;i<=n;i++)pts.push([a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n,w])},poly=(p,w)=>p.forEach((q,i)=>i&&line(Q(p[i-1]),Q(q),w));
+// Where the words go: close to what they name, inside the picture, not over a line, a face, another word or the
+// switch that lies on the picture (no)
+function seeWords(g,d,m,Q,u,W,H,k,no){
+  const h=27*u,pts=[],put=no?[no]:[],off=o=>o.k==='ring'?Math.max(9*u,o.r*k)+2*u:o.k==='num'?14*u:o.k==='dot'?9*u:0,line=(a,b,w)=>{const n=Math.max(1,Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/(6*u)));for(let i=0;i<=n;i++)pts.push([a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n,w])},poly=(p,w)=>p.forEach((q,i)=>i&&line(Q(p[i-1]),Q(q),w));
   for(const o of m.items)if(o.k==='me'||o.k==='go')poly(o.p,3);else if(o.k==='by')poly(o.p,1);else if(o.k==='arr')poly([o.a,o.b],3);else if(o.k==='arc')poly([o.a,o.b],1.5);else if(o.k==='fan'){poly([o.c,o.a],2);poly([o.c,o.b],2)}
     else if(o.k==='ring')for(let i=0;i<12;i++)pts.push([...Q([o.p[0]+o.r*Math.cos(i*.5236),o.p[1]+o.r*Math.sin(i*.5236)]),3]);else if(o.k==='dot'||o.k==='num')for(let i=0;i<8;i++){const q=Q(o.p);pts.push([q[0]+11*u*Math.cos(i*.785),q[1]+11*u*Math.sin(i*.785),3])}
   const p=d.fr[m.i].p,J=j=>[p[j].x*d.s.W,p[j].y*d.s.H];for(const [a,b] of BONES)poly([J(a),J(b)],.35);{const q=Q(J(0)),e=Q(J(7)),r=Math.max(8*u,Math.hypot(q[0]-e[0],q[1]-e[1])*1.5);for(let i=0;i<10;i++)pts.push([e[0]+r*Math.cos(i*.628),e[1]+r*Math.sin(i*.628),1.6]);pts.push([...q,2],[...e,2])}
+  const say=[];
   for(const o of m.words){
     // a word on something round keeps clear of it, and so does the thin line that leads there from further away
     const w=g.measureText(o.t).width+18*u,A=Q(o.at),want=Math.atan2(o.to[1],o.to[0]),far=Math.max(0,...m.items.filter(q=>off(q)).map(q=>{const a=Q(q.p);return Math.hypot(a[0]-A[0],a[1]-A[1])<3*u?off(q):0}));let best=null,bs=1e9;
@@ -4962,16 +4974,16 @@ function seeWords(g,d,m,Q,u,W,H,k){
       if(lead)for(let i=0;i<=8;i++){const X=lead[0][0]+(lead[1][0]-lead[0][0])*i/8,Y=lead[0][1]+(lead[1][1]-lead[0][1])*i/8;for(const b of put)if(X>b.x-3*u&&X<b.x+b.w+3*u&&Y>b.y-3*u&&Y<b.y+b.h+3*u){q+=500;break}}
       if(q<bs){bs=q;best={x:l,y:t,w,h,t:o.t,q:o.q,lead}}
     }
-    if(best){put.push(best);if(best.lead){const [a,b]=best.lead;for(let i=0;i<=8;i++)pts.push([a[0]+(b[0]-a[0])*i/8,a[1]+(b[1]-a[1])*i/8,25])}}
+    if(best){put.push(best);say.push(best);if(best.lead){const [a,b]=best.lead;for(let i=0;i<=8;i++)pts.push([a[0]+(b[0]-a[0])*i/8,a[1]+(b[1]-a[1])*i/8,25])}}
   }
-  return put;
+  return say;
 }
 // g: the canvas, z: the part of the clip on it, u: its pixels to one CSS pixel. run: the body part to follow while the
-// clip plays. e: how far the lines have come in as it has stopped, 0 to 1
-function seePaint(g,d,m,z,u,{e=0,words=true,run=null}={}){
-  const W=g.canvas.width,H=g.canvas.height,k=W/z.w,X=a=>(a-z.x)*k,Y=a=>(a-z.y)*k,Q=p=>[X(p[0]),Y(p[1])],C=clipBox(),me=SEE_C[m.lv],up=(a,b)=>Math.max(0,Math.min(1,(e-a)/(b-a)));
+// clip plays. e: how far the lines have come in as it has stopped, 0 to 1. t: the moment, for an athlete who is drawn
+function seePaint(g,d,m,z,u,{e=0,words=true,run=null,no=null,t}={}){
+  const W=g.canvas.width,H=g.canvas.height,k=W/z.w,X=a=>(a-z.x)*k,Y=a=>(a-z.y)*k,Q=p=>[X(p[0]),Y(p[1])],me=SEE_C[m.lv],up=(a,b)=>Math.max(0,Math.min(1,(e-a)/(b-a)));
   g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.setLineDash([]);g.fillStyle=SEE_BG;g.fillRect(0,0,W,H);
-  g.save();g.beginPath();g.rect(X(C.x),Y(C.y),C.w*k,C.h*k);g.clip();g.drawImage(v,X(0),Y(0),v.videoWidth*k,v.videoHeight*k);g.restore();
+  if(d.show)d.show(g,z,t,u);else{const C=clipBox();g.save();g.beginPath();g.rect(X(C.x),Y(C.y),C.w*k,C.h*k);g.clip();g.drawImage(v,X(0),Y(0),v.videoWidth*k,v.videoHeight*k);g.restore()}
   g.lineJoin='round';
   const way=p=>{g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]))};
   // every line on a dark one, to be seen on a white wall as well as on a black shirt
@@ -4999,7 +5011,7 @@ function seePaint(g,d,m,z,u,{e=0,words=true,run=null}={}){
   }
   if(!words||!(g.globalAlpha=up(.65,1))){g.globalAlpha=1;return}
   g.font=`800 ${15.5*u}px "Pretendard Variable",Pretendard,sans-serif`;
-  const say=seeWords(g,d,m,Q,u,W,H,k),hue=b=>b.q==='me'?me:SEE_GO;
+  const say=seeWords(g,d,m,Q,u,W,H,k,no),hue=b=>b.q==='me'?me:SEE_GO;
   for(const b of say)if(b.lead){way(b.lead);ink(hue(b),1.6)}
   for(const b of say){
     g.beginPath();g.roundRect?g.roundRect(b.x,b.y,b.w,b.h,4*u):g.rect(b.x,b.y,b.w,b.h);g.fillStyle='rgba(13,14,16,.92)';g.fill();
@@ -5050,52 +5062,89 @@ function seeOpen(btn){
   // the analysis is using the player: said on the button itself
   if(busyRun||grabbing){const q=btn.querySelector('small')||btn,w=q.innerHTML;if(!btn.dataset.w){btn.dataset.w=1;q.textContent='분석이 끝난 뒤에 눌러 주세요.';setTimeout(()=>{q.innerHTML=w;delete btn.dataset.w},2500)}return}
   const j=SEE.findIndex(o=>o.x.id===btn.dataset.see),d=SEE_D;if(j<0||!d)return;
-  const n=d.s.n,t=d.s.t,I=d.num?.i||{};
-  // the slider goes from a little before the first moment to a little after the last one, frame by frame
-  const w=(d.ev==='lj'?[['앉기',I.cr],['도약',I.to],['착지',d.num.open||d.num.shut?-1:I.la]]:[['앉기',I.kn],['뒤로',I.eb],['놓기',I.rel]]).filter(q=>q[1]>=0&&q[1]<n);
-  let a=Math.min(...SEE.map(o=>o.m.a),...w.map(q=>q[1])),b=Math.max(...SEE.map(o=>o.m.i),...w.map(q=>q[1]));const t0=t[a]-.1,t1=t[b]+.25;while(a>0&&t[a-1]>=t0)a--;while(b<n-1&&t[b+1]<=t1)b++;
-  see={d,j,a,b,w,t:t[SEE[j].m.i],e:0,cam:null,ar:0};
-  $('seeR').min=a;$('seeR').max=b;const at=k=>`calc(11px + (100% - 22px)*${((k-a)/Math.max(1,b-a)).toFixed(4)})`;see.at=at;
-  $('seeDlg').showModal();seeHist(1);
-  // a name that would run into the one before it is left out
-  {const W=$('seeR').clientWidth-22;let x=-99;$('seeK').innerHTML=w.map(([q,k])=>{const p=(k-a)/Math.max(1,b-a)*W;if(p-x<30)return '';x=p;return `<span style="left:${at(k)}">${q}</span>`}).join('')}
-  seeShow(j);
+  const I=d.num?.i||{},w=d.ev==='lj'?[['앉기',I.cr],['도약',I.to],['착지',d.num.open||d.num.shut?-1:I.la]]:[['앉기',I.kn],['뒤로',I.eb],['놓기',I.rel]];
+  see={own:seeSet(d,SEE.map(o=>o.m),w),best:null,on:null,m:null,j,t:0,e:0};
+  $('seeW').classList.toggle('hidden',d.ev!=='lj'||seeNone);
+  $('seeDlg').showModal();seeHist(1);seeShow(j);
+}
+// One clip and what the view needs of it. ms: the lines for every remark. The slider goes from a little before the first
+// moment (a) to a little after the last one (b), frame by frame. w: the moments with a name
+function seeSet(d,ms,w){
+  const t=d.s.t,n=d.s.n;w=w.filter(q=>q[1]>=0&&q[1]<n);
+  let a=Math.min(...ms.map(m=>m.a),...w.map(q=>q[1])),b=Math.max(...ms.map(m=>m.i),...w.map(q=>q[1]));const t0=t[a]-.1,t1=t[b]+.25;while(a>0&&t[a-1]>=t0)a--;while(b<n-1&&t[b+1]<=t1)b++;
+  return {d,ms,w,a,b,cam:null,ran:-1,at:k=>`calc(11px + (100% - 22px)*${((k-a)/Math.max(1,b-a)).toFixed(4)})`};
 }
 function seeShow(j){
-  const {x,m}=SEE[see.j=j],t=see.d.s.t[m.i];see.e=0;
-  $('seeT').textContent=x.n;$('seeC').innerHTML=chip(x.lv);$('seeWhen').innerHTML=`<b>${esc(m.when)}</b> 영상 ${t.toFixed(2)}초`;$('seeSay').textContent=x.say;$('seeHow').textContent=x.how;$('seeB').scrollTop=0;
+  const {x}=SEE[see.j=j];see.want=false;$('seeUs').removeAttribute('aria-busy');if(see.best)see.best.ran=-1;
+  $('seeT').textContent=x.n;$('seeC').innerHTML=chip(x.lv);$('seeHow').textContent=x.how;$('seeB').scrollTop=0;
   $('seeN').textContent=`${j+1} / ${SEE.length}`;$('seeP').disabled=!j;$('seeX').disabled=j===SEE.length-1;$('seeNav').classList.toggle('hidden',SEE.length<2);
-  $('seeM').style.left=see.at(m.i);$('seeM').style.color=SEE_C[m.lv];
-  $('seeV').setAttribute('aria-label',`${m.when} 내 모습.${m.items.length?' 지금 자세는 실선으로, 되어야 할 자리는 초록 점선으로 그려져 있어요.':''}`);
+  seeWho(see.own);
+}
+// whose picture it is: the clip of the visitor or, at the same moment of the jump, the 302 cm athlete. again: it was
+// seen running already, so it stands there at once and the two can be compared by going back and forth
+function seeWho(q,again){
+  const {x,m:own}=SEE[see.j],m=q.ms[see.j],best=q!==see.own,when=m.when||own.when;Object.assign(see,{on:q,m,e:0,shown:false});
+  $('seeMe').setAttribute('aria-pressed',!best);$('seeUs').setAttribute('aria-pressed',best);$('seeC').style.visibility=best?'hidden':'';
+  $('seeWhen').innerHTML=`<b>${esc(when)}</b>${best?'':` 영상 ${q.d.s.t[m.i].toFixed(2)}초`}`;$('seeSay').textContent=best?'302cm를 뛴 선수는 이렇게 해요.':x.say;
+  $('seeV').setAttribute('aria-label',best?`${when} 302cm 선수의 모습. 볼 곳은 초록 선으로 그려져 있어요.`:`${when} 내 모습.${m.items.length?' 지금 자세는 실선으로, 되어야 할 자리는 초록 점선으로 그려져 있어요.':''}`);
+  $('seeR').min=q.a;$('seeR').max=q.b;$('seeM').style.left=q.at(m.i);$('seeM').style.color=SEE_C[m.lv];
+  // a name that would run into the one before it is left out
+  {const W=$('seeR').clientWidth-22;let p0=-99;$('seeK').innerHTML=q.w.map(([n,k])=>{const p=(k-q.a)/Math.max(1,q.b-q.a)*W;if(p-p0<30)return '';p0=p;return `<span style="left:${q.at(k)}">${n}</span>`}).join('')}
   // the letters of the words on the picture
   document.fonts?.load('800 16px "Pretendard Variable"',m.words.map(w=>w.t).join('')+'123').then(()=>see&&see.e>.6&&seeDraw(see.t,see.e)).catch(()=>{});
-  seeSize();seeRun(seeCalm());
+  seeSize();seeRun(again||seeCalm(),again);
+}
+// The 302 cm athlete (model.js) is a file of its own, asked for as the first replay has come to its stop, so that
+// nothing stutters. Where it cannot be had (no 3D on this device, no connection) the switch goes away
+let SEE3=null,seeNone=false;
+const see3=()=>SEE3||(SEE3=import('./model.js?v=1').then(m=>{m.show(document.createElement('canvas').getContext('2d'),{x:0,y:-800,w:800,h:800},1);return m}).catch(e=>{console.warn('302 cm athlete:',e);seeNone=true;return null}));
+async function seeUs(show){
+  const q=see,W=$('seeW'),b=$('seeUs');if(!q||W.classList.contains('hidden')||q.on===q.best)return;
+  if(show)q.want=true;   // until it is there one may have gone back to the own clip, or on to the next remark
+  if(!q.best){
+    if(show)b.setAttribute('aria-busy',true);
+    const m=await see3();if(see!==q)return;b.removeAttribute('aria-busy');
+    if(!m){W.classList.add('hidden');q.own.cam=null;q.want=false;seeSize();return}
+    if(!q.best){const c=m.clip(q.own.d.num?.dir<0?-1:1);q.best=seeSet(c,SEE.map(o=>m.marks(c,o,ctrSpan)),c.w)}
+  }
+  if(q.want){const again=q.best.ran===q.j;q.want=false;q.best.ran=q.j;v.pause();seeWho(q.best,again)}
 }
 function seeSize(){
   const c=$('seeV'),r=c.getBoundingClientRect(),u=Math.min(3,window.devicePixelRatio||1),w=Math.round(r.width*u),h=Math.round(r.height*u);if(!see||!(w>0&&h>0))return;
-  if(c.width!==w||c.height!==h||!see.cam){c.width=w;c.height=h;see.u=u;see.cam=seeCam(see.d,see.a,see.b,w/h);if(see.shown)seeDraw(see.t,see.e)}
+  if(c.width!==w||c.height!==h){c.width=w;c.height=h;for(const q of [see.own,see.best])if(q)q.cam=null}
+  if(see.on.cam)return;
+  // the switch lies on the picture: nothing that matters goes under it
+  const W=$('seeW'),on=!W.classList.contains('hidden');see.u=u;see.no=on?{x:W.offsetLeft*u,y:W.offsetTop*u,w:W.offsetWidth*u,h:W.offsetHeight*u}:null;see.top=on?(W.offsetTop+W.offsetHeight+2)/r.height:0;
+  see.on.cam=seeCam(see.on.d,see.on.a,see.on.b,w/h,see.top);if(see.shown)seeDraw(see.t,see.e);
 }
 // what the picture shows: time t of the clip, the lines e of the way in
 function seeDraw(t,e=0){
-  const {d,cam,u}=see,{m}=SEE[see.j],g=$('seeV').getContext('2d'),ar=g.canvas.width/g.canvas.height,z1=seeStill(d,m,ar),z0=cam?cam(t):z1,q=Math.min(1,e/.6),f=q*q*(3-2*q),z={};for(const k of ['x','y','w','h'])z[k]=z0[k]+(z1[k]-z0[k])*f;
+  const {on:{d,cam},m,u}=see,g=$('seeV').getContext('2d'),ar=g.canvas.width/g.canvas.height,z1=seeStill(d,m,ar,see.top),z0=cam?cam(t):z1,q=Math.min(1,e/.6),f=q*q*(3-2*q),z={};for(const k of ['x','y','w','h'])z[k]=z0[k]+(z1[k]-z0[k])*f;
   Object.assign(see,{t,e,shown:true});let run=null;
   if(!e){
     // between two frames of the analysis the joints are between their two places
     const T=d.s.t,k=Math.max(0,Math.min(T.length-1,nearI(d.s.t,t))),i=T[k]>t&&k?k-1:k,j=Math.min(T.length-1,i+1),A=d.fr[i],B=d.fr[j],o=A.p&&!A.bad?A:null,o2=B.p&&!B.bad?B:null,s=o&&o2&&T[j]>T[i]?Math.max(0,Math.min(1,(t-T[i])/(T[j]-T[i]))):0;
     if((o||o2)&&T[j]-T[i]<.2){const p=(o||o2).p.map((a,n)=>{const b=(o2||o).p[n];return {x:a.x+(b.x-a.x)*s,y:a.y+(b.y-a.y)*s}});run={p:m.part(p),hold:!!m.stop&&t>=m.stop[0]-.02&&t<=m.stop[1]+.02}}
   }
-  see.said=seePaint(g,d,m,z,u,{e,run});
+  see.z=z;
+  // a phone can take the 3D away again: back to the clip, which is always there
+  try{see.said=seePaint(g,d,m,z,u,{e,run,no:see.no,t})}catch(x){
+    if(!d.show)throw x;console.warn('302 cm athlete:',x);seeNone=true;$('seeW').classList.add('hidden');see.own.cam=null;seeWho(see.own,true);return}
   const r=$('seeR');if(!see.hand)r.value=nearI(d.s.t,t);r.setAttribute('aria-valuetext',`${t.toFixed(2)}초`);
 }
 // Go to a time and wait for its picture. A phone can report the seek as done before it hands the picture out: then
 // the view is painted once more as it comes.
-const seeHop=t=>new Promise(r=>{
+const seeHop=t=>see?.on.d.show?Promise.resolve():new Promise(r=>{
   const rv='requestVideoFrameCallback' in v,me=seeN;let shown=!rv,sk=false,out=false;const fin=()=>{if(!out){out=true;r()}};
   if(rv)v.requestVideoFrameCallback(()=>{shown=true;if(out){if(me===seeN&&see&&v.paused)seeDraw(see.t,see.e)}else if(sk)fin()});
   v.addEventListener('seeked',()=>{sk=true;if(shown)fin();else setTimeout(fin,160)},{once:true});setTimeout(fin,3000);v.currentTime=t});
-// still: straight to the moment, without the replay
-async function seeRun(still){
-  const me=++seeN,{d}=see,{m}=SEE[see.j],T=d.s.t,on=()=>me===seeN&&!!see,t0=T[m.a],t1=T[m.i];see.hand=false;
+// still: straight to the moment, without the replay. quick: with the lines already there
+async function seeRun(still,quick){
+  const me=++seeN,{on:{d},m}=see,T=d.s.t,on=()=>me===seeN&&!!see,t0=T[m.a],t1=T[m.i];see.hand=false;
+  if(d.show){   // drawn, not filmed: only the time has to run
+    const s=performance.now();if(!still&&t1-t0>.05)await new Promise(r=>{const f=()=>{if(!on())return r();const t=t0+(performance.now()-s)/1000*m.rate;if(t>=t1)return r();seeDraw(t);requestAnimationFrame(f)};f()});
+    if(on())quick?seeDraw(t1,1):seeStop(me);return;
+  }
   if(!still&&t1-t0>.05){
     v.pause();v.playbackRate=m.rate;v.currentTime=t0;
     // Played as a clip where the phone lets us (inside the tap, so that it does), else picture by picture
@@ -5108,34 +5157,36 @@ async function seeRun(still){
     if(!on())return;v.pause();
     if(!ran)for(let k=m.a;k<m.i;k++){const s=performance.now();await seeHop(T[k]);if(!on())return;seeDraw(T[k]);await new Promise(r=>setTimeout(r,Math.max(0,(T[k+1]-T[k])/m.rate*1000-(performance.now()-s))));if(!on())return}
   }else v.pause();
-  await seeHop(t1);if(on())seeStop(me);
+  if(!quick||v.seeking||Math.abs(v.currentTime-t1)>1e-4)await seeHop(t1);if(on())quick?seeDraw(t1,1):seeStop(me);
 }
 // it has stopped: closer, and the lines come in, first what is there now, then where it should be
 function seeStop(me){
-  const s=performance.now(),t=see.d.s.t[SEE[see.j].m.i],D=seeCalm()?0:900,f=()=>{if(me!==seeN||!see)return;const e=D?Math.min(1,(performance.now()-s)/D):1;seeDraw(t,Math.max(.001,e));if(e<1)requestAnimationFrame(f)};f();
+  const s=performance.now(),t=see.on.d.s.t[see.m.i],D=seeCalm()?0:900,f=()=>{if(me!==seeN||!see)return;const e=D?Math.min(1,(performance.now()-s)/D):1;seeDraw(t,Math.max(.001,e));if(e<1)requestAnimationFrame(f);else if(!see.best)seeUs()};f();
 }
 // the slider: any frame by hand, and the lines again at the moment itself. While one picture is on its way the
 // finger may move on: only where it stands then counts
 let seeWant=-1;
 async function seeSlide(){
   const on=seeWant>=0;seeWant=+$('seeR').value;if(on)return;
-  const me=++seeN,T=see.d.s.t;see.hand=true;v.pause();
+  const me=++seeN,T=see.on.d.s.t;see.hand=true;v.pause();
   for(;;){
     const q=seeWant;await seeHop(T[q]);if(me!==seeN||!see){seeWant=-1;return}
-    if(seeWant===q){seeWant=-1;if(q===SEE[see.j].m.i)seeStop(me);else seeDraw(T[q]);return}
+    if(seeWant===q){seeWant=-1;if(q===see.m.i)seeStop(me);else seeDraw(T[q]);return}
     seeDraw(T[q]);
   }
 }
 $('seeR').addEventListener('input',seeSlide);
 // let go next to the moment: a finger is wider than a frame
-for(const e of ['pointerup','touchend'])$('seeR').addEventListener(e,()=>{if(!see)return;const r=$('seeR'),i=SEE[see.j].m.i,q=Math.abs(+r.value-i);if(q>0&&q<3){r.value=i;seeSlide()}});
+for(const e of ['pointerup','touchend'])$('seeR').addEventListener(e,()=>{if(!see)return;const r=$('seeR'),i=see.m.i,q=Math.abs(+r.value-i);if(q>0&&q<3){r.value=i;seeSlide()}});
 $('seeA').addEventListener('click',()=>seeRun(false));
 $('seeV').addEventListener('click',()=>seeRun(false));
+$('seeMe').addEventListener('click',()=>{if(!see)return;see.want=false;$('seeUs').removeAttribute('aria-busy');if(see.on!==see.own)seeWho(see.own,true)});
+$('seeUs').addEventListener('click',()=>seeUs(true));
 $('seeP').addEventListener('click',()=>see.j&&seeShow(see.j-1));
 $('seeX').addEventListener('click',()=>see.j<SEE.length-1&&seeShow(see.j+1));
 // closed: the player on the page stands at the same moment, at the speed chosen there
 function seeShut(){
-  if(!see)return;const t=SEE_D===see.d?see.d.s.t[SEE[see.j].m.i]:NaN;seeN++;see=null;seeWant=-1;if($('seeDlg').open)$('seeDlg').close();seeHist(0);
+  if(!see)return;const {d}=see.own,t=SEE_D===d?d.s.t[SEE[see.j].m.i]:NaN;seeN++;see=null;seeWant=-1;SEE3?.then(m=>{if(m&&!see)m.rest()});if($('seeDlg').open)$('seeDlg').close();seeHist(0);
   v.pause();v.playbackRate=+$('rate').value;if(Number.isFinite(t))v.currentTime=t;
 }
 $('seeClose').addEventListener('click',seeShut);
@@ -5143,9 +5194,11 @@ $('seeDlg').addEventListener('click',e=>{if(e.target===$('seeDlg'))seeShut()});
 // closed by the browser (the Esc key, the back gesture of some phones). Opened again before this came: nothing to do
 $('seeDlg').addEventListener('close',()=>{if(!$('seeDlg').open)seeShut()});
 new ResizeObserver(()=>see&&seeSize()).observe($('seeV'));
-// for tools/look-check.mjs. marks: the lines alone, without taking pictures; paint: the picture as it stops, back come the words' places
+// for tools/look-check.mjs. marks: the lines alone, without taking pictures; paint: the picture as it stops, back come
+// the words' places (d: another clip, the 302 cm athlete's)
 if(location.hash==='#debug')window.__see={get list(){return SEE},get now(){return see},get of(){return SEE_D},seek,
-  marks(fr,e,f){ev=e;fps=f;data=analyze(fr);seeList();return data},paint:(o,g,u)=>seePaint(g,SEE_D,o.m,seeStill(SEE_D,o.m,g.canvas.width/g.canvas.height),u,{e:1})};
+  marks(fr,e,f){ev=e;fps=f;data=analyze(fr);seeList();return data},span:ctrSpan,
+  paint:(o,g,u,d=SEE_D,top=0)=>seePaint(g,d,o.m,seeStill(d,o.m,g.canvas.width/g.canvas.height,top),u,{e:1,t:d.s.t[o.m.i]})};
 
 /* ---------- AI coaching ---------- */
 let chat=[];
@@ -5299,7 +5352,7 @@ function md(box,text){
   let near=false,asked=false;
   const load=()=>{
     if(asked||!near)return;if(busyRun){setTimeout(load,1500);return}asked=true;
-    import('./leap.js?v=1').then(m=>{const j=m.start(sec,{busy:()=>busyRun});if(location.hash==='#debug')window.__jump=j}).catch(e=>{
+    import('./leap.js?v=2').then(m=>{const j=m.start(sec,{busy:()=>busyRun});if(location.hash==='#debug')window.__jump=j}).catch(e=>{
       console.warn('302 cm jump:',e);sec.classList.add('still');
       const i=new Image();i.width=1500;i.height=760;i.alt='앉고, 밀고, 당기고, 접고, 뻗는 자세가 차례로 이어지고 302cm에 착지한 모습';i.src='jump302.webp';sec.querySelector('.jump-f').prepend(i)});
   };

@@ -84,24 +84,30 @@ void main(){if(vU.x>uEnd)discard;gl_FragColor=texture2D(uTex,vec2(vU.x,vU.y));
   #include <colorspace_fragment>
 }`;
 
+// The athlete, the shadow and the mat in these inks. dot: the size of the dots and the point they are counted from.
+// (Also the 302 cm athlete of 「내 영상에서 보기」, model.js)
+export function cast(dot) {
+  const C = Object.fromEntries(Object.entries(INK).map(([k, v]) => [k, new THREE.Color(v)])), MAT = new THREE.Vector4(-.95, 3.95, -.62, .62), THICK = .085;
+  const body = makeAthlete(THREE), key = new THREE.Vector3(.38, .80, .52).normalize(), rim = new THREE.Vector3(-.55, .55, -.62).normalize();
+  const inkOf = ghost => new THREE.ShaderMaterial({ vertexShader: bodyVS, fragmentShader: bodyFS, uniforms: { ...dot, uKey: { value: key }, uRim: { value: rim }, uChalk: { value: C.chalk }, uPaper: { value: C.paper }, uLime: { value: ghost ? C.chalk : C.lime }, uGhost: { value: ghost }, uSheet: { value: .72 } }, transparent: true });
+  const man = new THREE.Mesh(body.geometry, inkOf(0));man.frustumCulled = false;man.renderOrder = 5;
+  const shade = new THREE.Mesh(body.geometry, new THREE.ShaderMaterial({ vertexShader: shadeVS, fragmentShader: shadeFS, uniforms: { ...dot, uSun: { value: new THREE.Vector3(.10, 1, .16) }, uPaper: { value: C.paper }, uMat: { value: MAT } }, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  shade.frustumCulled = false;shade.renderOrder = 2;
+  const mat = new THREE.Mesh(new THREE.BoxGeometry(MAT.y - MAT.x, THICK, MAT.w - MAT.z), new THREE.ShaderMaterial({ vertexShader: flatVS, fragmentShader: matFS, uniforms: { ...dot, uBlue: { value: C.blue }, uChalk: { value: C.chalk }, uPaper: { value: C.paper }, uMat: { value: MAT } } }));
+  mat.position.set((MAT.x + MAT.y) / 2, -THICK / 2, (MAT.z + MAT.w) / 2);
+  return { C, MAT, THICK, body, inkOf, man, shade, mat };
+}
+
 export function start(sec, { busy = () => false } = {}) {
   const $ = q => sec.querySelector(q), cv = $('canvas'), stage = $('.jump-st'), words = [...sec.querySelectorAll('.jump-w b')], caps = [...sec.querySelectorAll('.jump-c li')];
   const steps = [...sec.querySelectorAll('.jump-b button')], head = $('.jump-h'), num = $('.jump-n');
   const still = matchMedia('(prefers-reduced-motion: reduce)'), flat = matchMedia('(min-width:540px) and (min-aspect-ratio:1/1)');
   const gl = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'low-power' });
   gl.setClearColor(0, 0);
-  const C = Object.fromEntries(Object.entries(INK).map(([k, v]) => [k, new THREE.Color(v)]));
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, .1, 60);
   const dot = { uAnchor: { value: new THREE.Vector2() }, uCell: { value: 6 } };
-  const MAT = new THREE.Vector4(-.95, 3.95, -.62, .62), THICK = .085;
-
-  // the athlete
-  const body = makeAthlete(THREE), key = new THREE.Vector3(.38, .80, .52).normalize(), rim = new THREE.Vector3(-.55, .55, -.62).normalize();
-  const inkOf = ghost => new THREE.ShaderMaterial({ vertexShader: bodyVS, fragmentShader: bodyFS, uniforms: { ...dot, uKey: { value: key }, uRim: { value: rim }, uChalk: { value: C.chalk }, uPaper: { value: C.paper }, uLime: { value: ghost ? C.chalk : C.lime }, uGhost: { value: ghost }, uSheet: { value: .72 } }, transparent: true });
-  const man = new THREE.Mesh(body.geometry, inkOf(0));man.frustumCulled = false;man.renderOrder = 5;scene.add(man);
+  const { C, MAT, THICK, body, inkOf, man, shade, mat } = cast(dot);scene.add(man, shade, mat);
   man.onBeforeRender = () => gl.clearDepth();                            // always in front of the poses it left behind
-  const shade = new THREE.Mesh(body.geometry, new THREE.ShaderMaterial({ vertexShader: shadeVS, fragmentShader: shadeFS, uniforms: { ...dot, uSun: { value: new THREE.Vector3(.10, 1, .16) }, uPaper: { value: C.paper }, uMat: { value: MAT } }, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-  shade.frustumCulled = false;shade.renderOrder = 2;scene.add(shade);
 
   // the poses it leaves behind on the way
   const ghosts = BEATS.slice(0, 5).map(b => {
@@ -111,10 +117,6 @@ export function start(sec, { busy = () => false } = {}) {
     g.setIndex(body.geometry.index);
     const m = new THREE.Mesh(g, inkOf(1));m.frustumCulled = false;m.renderOrder = 3;m.visible = false;scene.add(m);return m;
   });
-
-  // the mat
-  const mat = new THREE.Mesh(new THREE.BoxGeometry(MAT.y - MAT.x, THICK, MAT.w - MAT.z), new THREE.ShaderMaterial({ vertexShader: flatVS, fragmentShader: matFS, uniforms: { ...dot, uBlue: { value: C.blue }, uChalk: { value: C.chalk }, uPaper: { value: C.paper }, uMat: { value: MAT } } }));
-  mat.position.set((MAT.x + MAT.y) / 2, -THICK / 2, (MAT.z + MAT.w) / 2);scene.add(mat);
 
   // the measuring tape: 0 at the start line, printed centimetre by centimetre
   const TL = 3.2, tc = document.createElement('canvas');tc.width = 4096;tc.height = 108;

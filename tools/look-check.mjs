@@ -17,7 +17,7 @@ const STUB='export const FilesetResolver={forVisionTasks:async()=>({})};export c
 const types={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.wasm':'application/wasm','.mp4':'video/mp4','.woff2':'font/woff2'};
 const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);if(u==='/vision_bundle.mjs'){r.writeHead(200,{'content-type':'text/javascript'});r.end(STUB);return}
   fs.readFile(path.join(root,u==='/'?'index.html':u),(e,d)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200,{'content-type':types[path.extname(u)]||(u==='/'?'text/html':'application/octet-stream')});r.end(d)})}).listen(0);
-const b=await chromium.launch();
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});   // the 302 cm athlete is 3D
 const FPS=30,BITS=10;
 function clip(m){ // stripe k is light where bit k of the frame's number is set (never as dark as a black bar)
   const dur=Math.ceil(m.fr.at(-1).t+1.5),f=path.join(tmp,`${m.W}x${m.H}_${dur}.mp4`);
@@ -25,12 +25,12 @@ function clip(m){ // stripe k is light where bit k of the frame's number is set 
 // flip: as the engine would read the same clip mirrored, so the left arm is a right one then
 const PAIR=j=>j===0?0:j<4?j+3:j<7?j-3:j%2?j+1:j-1;
 const joints=(m,fr,flip)=>fr.map(f=>{const a=x=>x&&(flip?x.map((_,j)=>x[PAIR(j)]):x);return {t:f.t,...(f.bad?{bad:1}:{}),p:f.p?a(f.p).map(q=>({x:(flip?m.W-q[0]:q[0])/m.W,y:q[1]/m.H,z:0,visibility:q[2]})):null,w:f.w?a(f.w).map(q=>({x:(flip?-1:1)*q[0],y:q[1],z:q[2],visibility:q[3]})):null}});
-async function open(m,miss,{w=390,h=844,calm,before}={}){
+async function open(m,miss,{w=390,h=844,calm,before,model}={}){
   const phone=Math.min(w,h)<700,p=await (await b.newContext({serviceWorkers:'block',viewport:{width:w,height:h},deviceScaleFactor:phone?2:1,isMobile:phone,hasTouch:phone,reducedMotion:calm?'reduce':'no-preference'})).newPage();
-  p.on('pageerror',e=>miss.push('page error: '+e.message));p.on('console',c=>/^see /.test(c.text())&&miss.push(c.text().slice(0,200)));
+  p.on('pageerror',e=>miss.push('page error: '+e.message));p.on('console',c=>(/^see /.test(c.text())||!model&&/302 cm athlete/.test(c.text()))&&miss.push(c.text().slice(0,200)));if(model)await p.route('**/model.js*',model);
   await p.addInitScript(BITS=>{ // every picture of the clip that is painted for the view (seeV) or a button (288 x 288): which frame it is
     const o=CanvasRenderingContext2D.prototype.drawImage,c=document.createElement('canvas');c.width=BITS;c.height=1;const g=c.getContext('2d',{willReadFrequently:true});window.__shown=[];
-    CanvasRenderingContext2D.prototype.drawImage=function(im,...a){const q=this.canvas;if(im?.id==='vid'&&(q.id==='seeV'||q.width===288&&q.height===288)){o.call(g,im,0,0,BITS,1);const D=g.getImageData(0,0,BITS,1).data;let n=0;for(let i=0;i<BITS;i++)if(D[4*i]>135)n|=1<<i;window.__shown.push({n,pic:q.id!=='seeV',e:q.id==='seeV'?window.__now?.():0})}return o.call(this,im,...a)};
+    CanvasRenderingContext2D.prototype.drawImage=function(im,...a){const q=this.canvas;if(q.id==='seeV'&&im?.id!=='vid')(window.__drawn=window.__drawn||[]).push({t:window.__see.now.t,e:window.__see.now.e});if(im?.id==='vid'&&(q.id==='seeV'||q.width===288&&q.height===288)){o.call(g,im,0,0,BITS,1);const D=g.getImageData(0,0,BITS,1).data;let n=0;for(let i=0;i<BITS;i++)if(D[4*i]>135)n|=1<<i;window.__shown.push({n,pic:q.id!=='seeV',e:q.id==='seeV'?window.__now?.():0})}return o.call(this,im,...a)};
     window.__urls=new Set();const mk=URL.createObjectURL,rm=URL.revokeObjectURL;URL.createObjectURL=x=>{const u=mk.call(URL,x);if(x.type==='image/jpeg')window.__urls.add(u);return u};URL.revokeObjectURL=u=>{window.__urls.delete(u);rm.call(URL,u)}},BITS);
   if(before)await p.addInitScript(before);
   await p.goto(`http://localhost:${srv.address().port}/#debug`);await p.waitForFunction(()=>/준비 완료/.test(document.getElementById('st').textContent),null,{timeout:60000});
@@ -213,7 +213,7 @@ const cases={
   for(const [w,h] of [[320,568],[360,740],[375,553],[390,844],[568,320],[844,390],[768,1024],[1280,720],[1920,1080]]){await p.setViewportSize({width:w,height:h});await p.waitForTimeout(80);
     const btns=await p.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,...[...document.querySelectorAll('.seeb')].flatMap(b=>{const r=b.getBoundingClientRect();return [b.scrollWidth-b.clientWidth,Math.max(0,r.right-innerWidth),r.height<44?99:0]})]);if(btns.some(q=>q>1))miss.push(`${w}×${h}: 단추가 화면 밖으로 나가요 ${btns}`);
     await press(p,`#steps [data-see="${L[0].id}"]`);
-    for(let j=0;j<L.length;j++){await stopped(p);await p.waitForTimeout(60);
+    for(let j=0;j<L.length;j++){await p.waitForFunction(()=>window.__see.now.on===window.__see.now.own);await stopped(p);await p.waitForTimeout(60);
       const r=await p.evaluate(()=>{const g=e=>{const r=document.getElementById(e).getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]},d=document.getElementById('seeDlg'),b=document.getElementById('seeB');
         return {d:g('seeDlg'),v:g('seeV'),say:g('seeSay'),b:g('seeB'),c:[document.getElementById('seeV').width,document.getElementById('seeV').height,devicePixelRatio],out:['seeClose','seeA','seeP','seeX','seeR'].filter(e=>{const q=g(e);return q[0]<-1||q[1]<-1||q[2]>innerWidth+1||q[3]>innerHeight+1||q[3]-q[1]<43}),wide:Math.max(d.scrollWidth-d.clientWidth,b.scrollWidth-b.clientWidth),said:window.__see.now.said?.map(x=>[x.x,x.y,x.x+x.w,x.y+x.h])||[],t:document.getElementById('seeT').textContent}});
       const n=`${w}×${h} 「${r.t}」`;if(r.out.length||r.wide>1||r.d[0]<-1||r.d[2]>w+1||r.d[3]>h+1)miss.push(`${n}: 화면 밖으로 나가거나 너무 작아요 ${r.out} ${r.wide}`);
@@ -221,10 +221,73 @@ const cases={
       // the reason is there without scrolling (on the smallest screens at least its first line)
       if(r.say[1]+22>r.b[3])miss.push(`${n}: 이유가 안 보여요`);
       if(Math.abs(r.c[0]-(r.v[2]-r.v[0])*r.c[2])>2||Math.abs(r.c[1]-(r.v[3]-r.v[1])*r.c[2])>2)miss.push(`${n}: 그림이 흐리거나 찌그러져요 ${r.c}`);if(r.said.some(q=>q[0]<0||q[1]<0||q[2]>r.c[0]||q[3]>r.c[1]))miss.push(`${n}: 그림 안의 글이 잘려요`);
+      // what lies under the switch, first of the own clip, then of the 302 cm athlete
+      const under=()=>p.evaluate(()=>{const s=window.__see.now,c=document.getElementById('seeV'),W=document.getElementById('seeW'),q=W.getBoundingClientRect(),r=c.getBoundingClientRect(),n=[(q.left-r.left)*devicePixelRatio,(q.top-r.top)*devicePixelRatio,(q.right-r.left)*devicePixelRatio,(q.bottom-r.top)*devicePixelRatio],k=c.width/s.z.w,d=s.on.d,out=[];if(!q.width)return ['단추가 없어요'];if(q.left<r.left||q.right>r.right)out.push('단추가 그림 밖');
+        for(const x of s.said||[]){if(x.x<n[2]&&x.x+x.w>n[0]&&x.y<n[3]&&x.y+x.h>n[1])out.push(x.t);if(x.x<0||x.y<0||x.x+x.w>c.width||x.y+x.h>c.height)out.push('잘린 글 '+x.t)}if(d.fr[s.m.i].p.some(j=>{const X=(j.x*d.s.W-s.z.x)*k,Y=(j.y*d.s.H-s.z.y)*k;return X>n[0]&&X<n[2]&&Y>n[1]&&Y<n[3]}))out.push('몸');return out});
+      let u=await under();if(u.length)miss.push(`${n}: 전환 단추 밑에 가려요 (${u})`);await press(p,'#seeUs');if(!await p.waitForFunction(()=>window.__see.now.on===window.__see.now.best&&window.__see.now.e===1,null,{timeout:15000}).then(()=>1,()=>0))miss.push(n+': 302cm 선수가 안 나와요');else if((u=await under()).length)miss.push(`${n}: 302cm 선수가 전환 단추 밑에 가려요 (${u})`);
       if(!await p.isDisabled('#seeX'))await press(p,'#seeX')}
     await press(p,'#seeClose');await p.waitForTimeout(60)}
   return p},
 };
+// ---------- the 302 cm athlete ----------
+const J3=await import(path.join(root,'jump302.js'));
+// its joints as the engine would report them, 60 pictures a second, after a second of standing still
+function athlete(){const W=1464,H=1152,k=300,fr=[];
+  for(let i=0;i<=(1+J3.END)*60;i++){const t=i/60,q=J3.poseAt(Math.max(0,t-1)),P=[],Z=[],r=q.root,put=(n,a,dx=0)=>{P[n]={x:(220+(a[0]+dx)*k)/W,y:(1010-a[1]*k)/H,z:0,visibility:1};Z[n]={x:a[0]+dx-r[0],y:r[1]-a[1],z:-(a[2]||0),visibility:1}};
+    for(let n=0;n<11;n++)put(n,q.head,n===7||n===8?0:.08);[['sh',11],['el',13],['wr',15],['hip',23],['kn',25],['an',27],['he',29],['to',31]].forEach(([s,n])=>{put(n,q['L'+s]);put(n+1,q['R'+s])});
+    for(const [s,n] of [['L',17],['R',18]])for(const j of [n,n+2,n+4])put(j,q[s+'wr'].map((x,c)=>x+(x-q[s+'el'][c])*.3));fr.push({t,p:P,w:Z})}
+  return fr}
+Object.assign(cases,{
+ '302cm 선수는 지적마다 그 지적의 순간에 멈추고, 그 자세는 코치가 보기에도 좋은 자세예요':async miss=>{
+  const p=await open(A,miss,{w:1000,h:900});if(OUT)await p.evaluate(()=>window.__pic=true);
+  const r=await p.evaluate(async fr=>{const S=window.__see,M=await import('/model.js?v=1'),d=S.marks(fr,'lj',60),bend=(a,b,c)=>{const u=[a.x-b.x,a.y-b.y],v=[c.x-b.x,c.y-b.y];return Math.acos((u[0]*v[0]+u[1]*v[1])/Math.hypot(...u)/Math.hypot(...v))*180/Math.PI};
+    await document.fonts.load('800 16px "Pretendard Variable"',Object.values(M.SHOW).map(q=>q.say).join('')+'이 방향으로 떠올라요중심딱좋음앞뒤');
+    const out=[];for(const key of Object.keys(M.SHOW))for(const D of [1,-1]){const c=M.clip(D),[id,why]=key.split('.'),m=M.marks(c,{x:{id,why},m:{alt:why}},S.span),q=c.fr[m.i].p,o={key,D,t:c.s.t[m.i],t0:c.s.t[m.a],rate:m.rate,knee:bend(q[24],q[26],q[28]),n:m.items.length,words:m.words.map(w=>w.t),off:[],say:[]};
+      // the athlete alone: is the body where the lines are going to be?
+      const cv=document.createElement('canvas');cv.width=cv.height=600;const g=cv.getContext('2d',{willReadFrequently:true}),z={x:q[24].x-440,y:q[24].y-440,w:880,h:880};M.show(g,z,o.t,D,1);
+      for(const it of m.items)for(const [x,y] of it.k==='me'?it.p:it.k==='dot'&&id!=='angle'?[it.p]:[]){const X=(x-z.x)*600/880,Y=(y-z.y)*600/880,px=g.getImageData(Math.round(X)-7,Math.round(Y)-7,15,15).data;let ink=0;for(let i=0;i<px.length;i+=4)if(px[i]>150&&px[i+1]>150)ink++;if(ink<20)o.off.push([Math.round(X),Math.round(Y),ink])}
+      for(const [w,h,u,top] of [[390,299,2,.15],[320,256,2,.18],[600,620,1,.08]]){const cv=document.createElement('canvas');cv.width=w*u;cv.height=h*u;o.say.push({w:w*u,h:h*u,b:S.paint({m},cv.getContext('2d'),u,c,top)});if(window.__pic&&w===390&&D>0)o.png=cv.toDataURL('image/png')}out.push(o)}
+    return {out,keys:d.keys.map(k=>[k.n,d.fr[k.i].t-1]),coach:d.coach.map(x=>[x.id,x.st,x.why,x.v,x.to])}},athlete());
+  // depth: a body of one shape sits a little deeper at the very lowest than the athlete did (77 degrees, the clip reads
+  // 85). What is shown is the moment on the way down with the clip's own depth
+  const poor=r.coach.filter(c=>c[1]!=='good'&&c[0]!=='depth');if(r.coach.length<14||poor.length)miss.push('선수의 동작에 지적이 있어요: '+JSON.stringify(poor.length?poor:r.coach));
+  const ids=new Set(r.out.map(o=>o.key.split('.')[0]));for(const c of r.coach)if(!ids.has(c[0]))miss.push(c[0]+': 선수의 순간이 없어요');
+  for(const o of r.out){const say=x=>miss.push(`${o.key}${o.D<0?' (왼쪽으로)':''}: ${x}`),id=o.key.split('.')[0],[ref,x0,x1]=RELS.lj[o.key]||RELS.lj[id],t=o.t-r.keys.find(k=>k[0]===NAME[ref])[1];if(!(t>=x0-1e-6&&t<=x1+1e-6))say(`다른 순간이에요 (${t.toFixed(2)}초)`);
+    if(id==='depth'&&!(o.knee>=82&&o.knee<=95))say(`무릎이 ${o.knee.toFixed(0)}도예요`);if(!o.n||id!=='center'&&!o.words.length)say('선이나 글이 없어요');if(o.off.length)say('선이 선수의 몸에서 벗어나 있어요 '+JSON.stringify(o.off));if(!(o.t-o.t0>=.25&&o.t-o.t0<=1))say('다시 보기의 길이가 이상해요');
+    for(const {w,h,b} of o.say)b.forEach((x,i)=>{if(x.x<0||x.y<0||x.x+x.w>w||x.y+x.h>h)say(`글이 그림 밖으로 나가요 (${x.t}, ${w}×${h})`)});if(OUT&&o.png)fs.writeFileSync(path.join(OUT,`302_${o.key}.png`),Buffer.from(o.png.split(',')[1],'base64'))}
+  return p},
+ '「302cm 선수」를 누르면 같은 순간까지 선수가 천천히 움직이고, 「내 모습」과 바로바로 바꿔 볼 수 있어요':async miss=>{
+  const p=await shown(miss),L=(await list(p)).filter(x=>x.st!=='good'),x=L.find(q=>q.id==='back')||L[0],drawn=()=>p.evaluate(()=>(window.__drawn||[]).splice(0));await p.locator('#seeUs').waitFor({state:'attached'});
+  const now=()=>p.evaluate(()=>{const s=window.__see.now,g=e=>document.getElementById(e);return {us:s.on===s.best,e:s.e,t:s.t,at:s.on.d.s.t[s.m.i],t0:s.on.d.s.t[s.m.a],rate:s.m.rate,a:s.on.a,b:s.on.b,me:g('seeMe').getAttribute('aria-pressed'),tab:g('seeUs').getAttribute('aria-pressed'),busy:g('seeUs').getAttribute('aria-busy'),say:g('seeSay').textContent,how:g('seeHow').textContent,when:g('seeWhen').textContent,chip:getComputedStyle(g('seeC')).visibility,lab:g('seeV').getAttribute('aria-label'),min:+g('seeR').min,max:+g('seeR').max,val:+g('seeR').value}});
+  const us=(s=true)=>p.waitForFunction(s=>{const q=window.__see.now;return q&&(q.on===q.best)===s&&q.e===1},s,{timeout:15000}).then(()=>1,()=>0),run=(f,n,what)=>{const r=f.filter(q=>!q.e);if(r.length<5||r[0].t>n.t0+.12||r.some((q,i)=>i&&q.t<r[i-1].t-1e-9)||r.at(-1).t>n.at+1e-6)miss.push(`${what}: 선수가 그 순간까지 차례로 움직이지 않아요 (${r.map(q=>q.t.toFixed(2)).slice(0,30)}, ${n.t0.toFixed(2)}~${n.at.toFixed(2)})`)};
+  await press(p,`#steps [data-see="${x.id}"]`);await stopped(p);let n=await now();if(n.us||n.me!=='true'||n.tab!=='false')miss.push('처음부터 선수가 나와요');await p.waitForFunction(()=>window.__see.now.best,null,{timeout:15000}).catch(()=>miss.push('선수를 못 불러와요'));
+  await frames(p);await drawn();let s=Date.now();await p.locator('#seeUs').tap();if(!await us())miss.push('선수가 끝까지 안 나와요');let ms=Date.now()-s;n=await now();run(await drawn(),n,'처음');
+  if(ms<(n.at-n.t0)/n.rate*1000-50||ms>((n.at-n.t0)/n.rate+3)*1000)miss.push(`선수가 너무 빠르거나 느려요 (${ms}ms, ${((n.at-n.t0)/n.rate*1000).toFixed(0)}ms)`);
+  if(n.tab!=='true'||n.me!=='false'||!/302cm/.test(n.say)||n.how!==x.how||n.when!==x.when||n.chip!=='hidden'||!/302cm/.test(n.lab)||Math.abs(n.t-n.at)>1e-6||n.min!==n.a||n.max!==n.b)miss.push('선수를 볼 때의 글이나 단추가 이상해요 '+JSON.stringify(n));if((await frames(p)).length)miss.push('선수를 보는데 내 영상이 그려져요');let q=await vid(p);if(!q.paused||Math.abs(q.t-x.t)>.02)miss.push('선수를 보는데 내 영상이 움직여요');
+  // back and forth: both stand there at once
+  s=Date.now();await press(p,'#seeMe');if(!await us(false))miss.push('내 모습으로 안 돌아와요');ms=Date.now()-s;let f=await frames(p);if(f.some(q=>q.e!==1)||!isAt(f.at(-1)?.n,x.t)||ms>900)miss.push(`내 모습으로 바로 안 돌아와요 (${ms}ms, ${JSON.stringify(f.slice(0,4))})`);n=await now();if(n.say!==x.say||n.chip!=='visible'||!n.when.includes(x.t.toFixed(2))||/302/.test(n.lab)||n.me!=='true')miss.push('돌아온 뒤 글이 내 것이 아니에요 '+JSON.stringify(n));
+  await drawn();s=Date.now();await press(p,'#seeUs');await us();if((await drawn()).some(q=>q.e!==1)||Date.now()-s>900)miss.push('두 번째에는 선수가 바로 안 나와요');
+  // played again, moved by hand: the athlete, not the clip behind
+  await frames(p);await drawn();await p.locator('#seeA').tap();await p.waitForFunction(()=>window.__see.now.e<1);await us();run(await drawn(),await now(),'다시 보기');n=await now();const move=k=>p.evaluate(k=>{const r=document.getElementById('seeR');r.value=k;r.dispatchEvent(new Event('input',{bubbles:true}))},k);
+  for(const k of [n.min,n.max]){await move(k);await p.waitForTimeout(120);const g=await now();if(g.val!==k||g.e||Math.abs(g.t-(.5+k/60))>1e-6)miss.push('넘겨도 선수가 안 따라와요 '+JSON.stringify(g))}await p.evaluate(()=>{const s=window.__see.now,r=document.getElementById('seeR');r.value=s.m.i;r.dispatchEvent(new Event('input',{bubbles:true}))});if(!await us())miss.push('그 순간으로 돌아와도 선수의 선이 안 나와요');q=await vid(p);if((await frames(p)).length||Math.abs(q.t-x.t)>.02)miss.push('선수를 넘기는데 내 영상이 움직여요');
+  // the next remark begins with the own clip, and the athlete runs once for it too
+  const go=await p.isDisabled('#seeX')?'#seeP':'#seeX';await press(p,go);if(!await us(false))miss.push('다음 지적이 내 모습으로 시작하지 않아요');if((await frames(p)).filter(q=>!q.e).length<3)miss.push('다음 지적이 움직이지 않아요');await drawn();await press(p,'#seeUs');await us();run(await drawn(),await now(),'다음 지적');
+  await press(p,'#seeClose');await p.waitForTimeout(200);const y=(await list(p))[(await list(p)).findIndex(q=>q.id===x.id)+(go==='#seeX'?1:-1)];q=await vid(p);if(!q.paused||Math.abs(q.t-y.t)>.02)miss.push('선수를 보다가 닫으면 위 영상이 그 순간에 없어요 '+JSON.stringify(q));
+  // pressed while the own clip is still running
+  await press(p,`#steps [data-see="${x.id}"]`);await p.waitForTimeout(500);n=await now();if(n.us||n.e)miss.push('다시 열면 내 모습이 움직여야 해요');await press(p,'#seeUs');await p.waitForTimeout(80);await frames(p);await us();if((await frames(p)).length||!(await vid(p)).paused)miss.push('도중에 바꾸면 내 영상이 뒤에서 계속 나와요');await press(p,'#seeMe');await us(false);if(!isAt((await frames(p)).at(-1)?.n,x.t))miss.push('도중에 바꾼 뒤 내 모습이 그 순간이 아니에요');
+  return p},
+ '302cm 선수를 늦게 불러오면 기다렸다가 나오고, 못 불러오는 기기에서는 내 영상만 보여 줘요':async miss=>{
+  let p;const us=()=>p.evaluate(()=>{const s=window.__see.now;return {us:!!s&&s.on===s.best,e:s?.e,busy:document.getElementById('seeUs').getAttribute('aria-busy'),gone:document.getElementById('seeW').classList.contains('hidden'),top:s?.top}}),wait=(f,...a)=>p.waitForFunction(f,...a,{timeout:15000}).then(()=>1,()=>0);
+  p=await shown(miss,{calm:true,model:async r=>{await new Promise(q=>setTimeout(q,2500));await r.continue()}});const x=(await list(p)).find(q=>q.st!=='good');await press(p,`#steps [data-see="${x.id}"]`);await stopped(p);
+  await press(p,'#seeUs');let u=await us();if(u.us||u.busy!=='true')miss.push('불러오는 동안 표시가 없어요 '+JSON.stringify(u));await press(p,'#seeMe');await wait(()=>window.__see.now.best);await p.waitForTimeout(150);u=await us();if(u.us||u.busy)miss.push('기다리다 그만뒀는데 선수가 나와요 '+JSON.stringify(u));await press(p,'#seeUs');if(!await wait(()=>window.__see.now.on===window.__see.now.best&&window.__see.now.e===1))miss.push('늦게 불러온 선수가 안 나와요');await p.context().close();
+  for(const [what,o] of [['파일을 못 받음',{model:r=>r.abort()}],['3D가 안 되는 기기',{model:r=>r.continue(),before:()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){return /webgl/.test(t)?null:g.call(this,t,...a)}}}]]){
+    p=await shown(miss,{calm:true,...o});await press(p,`#steps [data-see="${x.id}"]`);await stopped(p);if(!await wait(()=>document.getElementById('seeW').classList.contains('hidden')))miss.push(what+': 단추가 남아 있어요');await p.waitForTimeout(100);u=await us();if(u.us||u.e!==1||u.top)miss.push(`${what}: 내 영상이 이상해요 ${JSON.stringify(u)}`);
+    await press(p,'#seeClose');await p.waitForTimeout(150);await frames(p);await press(p,`#steps [data-see="${x.id}"]`);await stopped(p);if(!(await us()).gone||!isAt((await frames(p)).at(-1)?.n,x.t))miss.push(what+': 다시 열면 이상해요');if(what!=='3D가 안 되는 기기')await p.context().close()}
+  return p},
+ '메디신볼에는 302cm 선수 단추가 없어요':async miss=>{
+  const m=load(MBF),p=await open(m,miss,{calm:true});measure(m,await p.evaluate(([fr,e,f])=>{const d=window.__see.marks(fr,e,f);return {num:{look:d.num.look},keys:d.keys.map(k=>[k.n,d.fr[k.i].t])}},[joints(m,m.fr),m.ev,m.fps]));
+  await p.evaluate(([fr,e,f])=>window.__inject(fr,e,f).then(()=>0),[joints(m,wrong(m,MB[0][2])),m.ev,m.fps]);await press(p,'#steps [data-see]');await stopped(p);if(!await p.evaluate(()=>document.getElementById('seeW').classList.contains('hidden')&&!window.__see.now.top))miss.push('단추가 있어요');return p},
+});
 const half=Math.ceil(LJ.length/2),faults=(f,all,tag,part)=>all.some(c=>c[0].includes(word))?[()=>lines(f,all,tag,part)]:[],
   jobs=[...LJF.flatMap((f,i)=>[...faults(f,LJ.slice(0,half),'AB'[i],' 앞쪽 잘못'),...faults(f,LJ.slice(half),'AB'[i],' 뒤쪽 잘못')]),...faults(MBF,MB,'M'),...Object.entries(cases).filter(([n])=>n.includes(word)).map(([n,fn])=>async()=>{const miss=[];let p;try{p=await fn(miss)}catch(e){miss.push(e.message.split('\n')[0])}await p?.context().close();return [n,miss]})],done=[];if(!jobs.length)tell(word,['이 낱말이 들어간 점검이 없어요']);
 await Promise.all([0,1,2].map(async()=>{for(;;){const i=jobs.findIndex(j=>j);if(i<0)return;const j=jobs[i];jobs[i]=null;const t=Date.now();try{done[i]=await j()}catch(e){done[i]=['점검이 멈췄어요',[e.message.split('\n').slice(0,2).join(' ')]]}if(process.env.TIME)console.log(((Date.now()-t)/1000).toFixed(1)+'초',done[i][0])}}));

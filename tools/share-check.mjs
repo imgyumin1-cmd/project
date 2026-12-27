@@ -269,7 +269,7 @@ await check('결과를 못 낸 분석 → 2027년 1월 3일부터, 그렇게 보
       const [d,c]=S.posts;
       if(!(d?.action==='fb'&&d.kind==='auto'&&/찾지 못했|안 보여|보이지/.test(d.auto?.err||'')&&d.auto.keys.length===0&&Array.isArray(d.fr)&&d.agree&&d.age14))miss.push(name+': 까닭을 보내지 않았어요: '+JSON.stringify(d).slice(0,200));
       if(!(c?.action==='clip'&&c.id===d.id&&c.h===d.h&&c.t0<=.1&&c.t1>=1.8))miss.push(name+': 영상을 보내지 않았거나 구간이 달라요');
-      if(!(await sentCodes(p))[0]?.clip)miss.push(name+': 삭제 코드가 저장되지 않았어요');
+      if(!await until(async()=>(await sentCodes(p))[0]?.clip,5000))miss.push(name+': 삭제 코드가 저장되지 않았어요');
     }else if(how==='그만두기'){
       if(!await until(()=>S.posts.length>=1,20000))miss.push(name+': 까닭을 보내지 않았어요');
       await p.click('#joinChg');await p.click('#joinNo');S.quick=true;await p.waitForTimeout(4000);
