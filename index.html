@@ -183,7 +183,7 @@ dialog#libDlg{
   background:var(--bg);color:var(--ink);border:1px solid var(--line2);
   border-radius:16px;padding:20px 20px 24px;box-shadow:0 28px 60px rgba(0,0,0,.9);
 }
-dialog#libDlg::backdrop,dialog#joinDlg::backdrop{background:rgba(5,6,8,.76);backdrop-filter:blur(4px)}
+dialog#libDlg::backdrop,dialog#joinDlg::backdrop,dialog#howDlg::backdrop{background:rgba(5,6,8,.76);backdrop-filter:blur(4px)}
 dialog#libDlg[open]{display:block}
 .libh{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .libh h2{margin:0;font-size:20px}
@@ -325,9 +325,36 @@ body.has-res .pre{display:none!important}
 @media(max-width:1120px){.evs{grid-template-columns:repeat(2,minmax(0,1fr))}.evs button{min-height:64px}}
 @media(max-width:380px){.evs{gap:8px}.evs button{font-size:13.5px;gap:7px;padding:8px}.evs button i{width:30px;height:30px}.evs button i svg{width:18px;height:18px}}
 
+/* how to film: three pictures with their words */
 .guide{padding:18px}
-.guide ul{margin:0;padding-left:1.15em;font-size:14px;color:var(--mut);display:grid;gap:6px}
-.guide li::marker{color:var(--ink)}
+.guide h2,#howDlg h2{margin:0;font-size:19px;font-weight:900;letter-spacing:-.03em;line-height:1.3;word-break:keep-all}
+.sg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 14px;margin-top:14px}
+.sg svg{display:block;width:100%;height:auto}
+.sg b{display:block;font-size:16px;font-weight:900;letter-spacing:-.02em;color:var(--ink)}
+.sg p{margin:3px 0 0;font-size:14px;line-height:1.5;color:var(--mut);word-break:keep-all}
+.sgb{display:grid;gap:10px;align-content:start}
+.sgl{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center}
+.sgl b{font-size:19px;letter-spacing:-.04em;white-space:nowrap}
+.sgl p{grid-column:1/-1;margin:0}
+.sgt{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:13px;line-height:1.55;color:var(--mut);word-break:keep-all}
+dialog#howDlg{
+  width:min(600px,94vw);max-height:88vh;max-height:88dvh;margin:auto;overflow:auto;background:var(--sf);color:var(--ink);
+  border:1px solid var(--line2);border-radius:16px;padding:16px 18px 20px;box-shadow:0 28px 60px rgba(0,0,0,.9);
+}
+[data-ev="lj"] .f-mb,[data-ev="mb"] .f-lj{display:none}
+.fg{fill:none;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:350px){.sg{grid-template-columns:minmax(0,1fr)}.sgb{grid-template-columns:118px minmax(0,1fr);gap:12px;align-items:center}.sgl{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1120px){
+  /* on a phone: which event, how to film it, then the upload box; out of the way once a video is on show */
+  .o2,.guide{order:0}
+  body.has-vid .guide{display:none}
+}
+@media(min-width:700px) and (max-width:1120px){.guide .sg{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.guide .sgl{grid-column:auto;grid-template-columns:minmax(0,1fr);gap:0;align-content:start}
+  .guide .sgl svg{order:-1;aspect-ratio:320/190;margin-bottom:10px}.guide .sgl b{font-size:16px;letter-spacing:-.02em}.guide .sgl p{margin-top:3px}}
+/* on a computer it stands beside the upload box, wide enough for the pictures to be side by side */
+@media(min-width:1200px){body:not(.has-res):not(.has-vid) .dash{grid-template-columns:360px minmax(0,1fr) 340px}}
+@media(min-width:1121px) and (max-width:1199px){.guide .sg{grid-template-columns:minmax(0,1fr);gap:18px}}
+@media(min-width:1200px){body.has-vid .guide .sg{grid-template-columns:minmax(0,1fr);gap:18px}}
 
 /* main hero number */
 .mainc{padding:22px 22px 18px;border-color:var(--line2)}
@@ -454,6 +481,8 @@ body.has-res .pre{display:none!important}
   background:linear-gradient(100deg,#D0F448 0%,var(--lime) 62%,#BEE732 100%);
   color:var(--lime-ink);font-weight:900;font-size:15px;box-shadow:var(--tape-sh);
 }
+.drop .dn{margin-top:14px;font-size:13px}
+@media(max-width:640px){.stage:not(.on){min-height:0}.drop{padding:22px 14px 20px}.drop svg{display:none}.drop b{margin-top:0}}
 .player{position:relative;display:none;overflow:hidden}
 .player.tap{cursor:crosshair}
 .player.tap::after{content:'';position:absolute;inset:0;border:3px solid var(--lime);pointer-events:none}
@@ -730,7 +759,7 @@ button:active:not(:disabled){transform:scale(.97)}
 </svg><span><b>리프</b><small>체대입시 실기 동작 코치</small></span></a>
 <span class="cached hidden" id="cached">다음부터 바로 열려요</span>
 <div class="nl"><a href="#top" class="on">동작 분석</a><a href="#secMet" class="nr">코치가 본 동작</a><a href="#sec3d" class="nr">3D 자세</a><a href="#secCoach" class="nr">AI 코치</a><button type="button" id="navLib">나의 기록 보관소</button></div>
-<div class="mw"><button type="button" class="libb" id="menuBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>메뉴</button><div class="menu hidden" id="menu" role="menu"><button type="button" role="menuitem" id="libBtn"><b>라이브러리</b><span id="libN"></span><small>저장된 영상과 분석을 종목별로 봐요</small></button><button type="button" role="menuitem" id="newBtn"><b>새 영상 분석</b><small>지금 화면을 비우고 새로 올려요</small></button><button type="button" role="menuitem" id="instM" class="hidden"><b>홈 화면에 추가</b><small>다음부터 앱처럼 바로 열려요</small></button></div></div>
+<div class="mw"><button type="button" class="libb" id="menuBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>메뉴</button><div class="menu hidden" id="menu" role="menu"><button type="button" role="menuitem" id="libBtn"><b>라이브러리</b><span id="libN"></span><small>저장된 영상과 분석을 종목별로 봐요</small></button><button type="button" role="menuitem" id="newBtn"><b>새 영상 분석</b><small>지금 화면을 비우고 새로 올려요</small></button><button type="button" role="menuitem" data-how><b>촬영 방법</b><small>어디서 몇 초를 찍는지 그림으로 봐요</small></button><button type="button" role="menuitem" id="instM" class="hidden"><b>홈 화면에 추가</b><small>다음부터 앱처럼 바로 열려요</small></button></div></div>
 <button type="button" class="inst hidden" id="inst">홈 화면에 추가</button>
 <button type="button" class="cta" id="ctaUp" aria-label="영상 올리기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>영상 올리기</span></button>
 </div></nav>
@@ -759,8 +788,20 @@ button:active:not(:disabled){transform:scale(.97)}
   <p class="st" id="joinSt" role="status"></p>
  </div>
 </dialog>
+<dialog id="howDlg" aria-labelledby="howT">
+  <div class="libh"><h2 id="howT"></h2><button type="button" class="btn2" id="howClose">닫기</button></div>
+  <div id="howB"></div>
+</dialog>
 <div class="sendn hidden" id="sendN" role="status"><i aria-hidden="true"></i><span id="sendT"></span></div>
 <div class="ios hidden" id="ios" role="dialog" aria-labelledby="iosT"><div class="wrap"><b id="iosT">아이폰 홈 화면에 추가하기</b><ol><li>사파리 아래쪽(또는 위쪽)의 공유 버튼을 누르세요. 네모에서 화살표가 위로 나온 모양이에요.</li><li>목록을 내려서 <b>홈 화면에 추가</b>를 누르세요.</li><li>오른쪽 위 <b>추가</b>를 누르면 끝이에요.</li></ol><p>카카오톡이나 인스타 안에서 열었다면, 먼저 사파리로 열어 주세요.</p><button type="button" class="btn2" id="iosX">닫기</button></div></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="sgSideLj" viewBox="0 0 320 190"><path d="M160 150L10 69H310Z" fill="#C8F03C" opacity=".13"/><path d="M160 150L10 69M160 150L310 69" stroke="#C8F03C" stroke-width="3" stroke-dasharray="7 7" stroke-linecap="round"/><path d="M32 55H288L310 68H10Z" fill="#4A4D57"/><path d="M88 55L80 68" stroke="#F4F5F7" stroke-width="3"/><g class="fg" stroke="#F4F5F7"><path d="M171 15L178 11L186 6.5L187 5.5M173.5 14.5L182.5 10L190 4.5L192 2.5" stroke-width="3.3"/><path d="M158 32L148.5 40.5L139.5 41.5M158 31.5L146 40.5L131 39.5" stroke-width="4.6"/><path d="M139.5 41.5L138 41L136 46.5M131 39.5L130 36L126.5 44" stroke-width="3"/><path d="M172 15L158 31.5" stroke-width="8.6"/><path d="M172 15L177 12" stroke-width="3.6"/><circle cx="177" cy="12" r="4.6" fill="#F4F5F7" stroke="none"/></g><path d="M242 32h34m-12-11 12 11-12 11" fill="none" stroke="#F4F5F7" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><g class="fg" stroke="#8A8E98"><path d="M116.5 80.5L116.5 89L121 95L123 96.5M113.5 79.5L114.5 88.5L122.5 94L124.5 95.5" stroke-width="2.9"/><path d="M115.5 97L113.5 109.5L111 121.5M114 96.5L113 110L110 123" stroke-width="4.1"/><path d="M111 121.5L110 123.5L115 124.5M110 123L108.5 125L114.5 126" stroke-width="2.6"/><path d="M115 80L114.5 97" stroke-width="7.6"/><path d="M115 80L118.5 73.5" stroke-width="3.2"/><circle cx="118.5" cy="73.5" r="4.1" fill="#8A8E98" stroke="none"/></g><path d="M98 86L128 116M128 86L98 116" stroke="#FF6B85" stroke-width="7" stroke-linecap="round"/><text x="149" y="101" fill="#F4F5F7" font-size="26" font-weight="900" letter-spacing="-1">4~5m</text><g fill="none" stroke="#F4F5F7" stroke-width="4.5" stroke-linecap="round"><path d="M160 164.5V176.5M160 173.5l-15 17M160 173.5l15 17"/></g><rect x="131" y="131.5" width="58" height="33" rx="7" fill="#0D0E10" stroke="#F4F5F7" stroke-width="4"/><g class="fg" stroke="#F4F5F7"><path d="M160.5 145.5L162 144.5L164 143.5L164.5 143M161 145.5L163.5 144.5L165.5 143L166 142.5" stroke-width="1"/><path d="M157 150L154.5 152L152 152.5M157 150L154 152L150 152" stroke-width="1.4"/><path d="M152 152.5L152 152.5L151.5 154M150 152L149.5 151L149 153" stroke-width="0.9"/><path d="M160.5 145.5L157 150" stroke-width="2.7"/><path d="M160.5 145.5L162 145" stroke-width="1.1"/><circle cx="162" cy="145" r="1.4" fill="#F4F5F7" stroke="none"/></g><circle cx="182" cy="138.500" r="2.800" fill="#FF6B85"/></symbol>
+<symbol id="sgScreenLj" viewBox="0 0 320 190"><rect x="3" y="3" width="314" height="184" rx="26" fill="#0D0E10" stroke="#6E727C" stroke-width="4"/><rect x="38" y="11" width="226" height="168" rx="6" fill="#22252B"/><path d="M38 146H264V173a6 6 0 0 1-6 6H44a6 6 0 0 1-6-6Z" fill="#2F323A"/><path d="M50 147H252V155H50Z" fill="#5A5E68"/><path d="M86 147V155" stroke="#F4F5F7" stroke-width="3"/><g class="fg" stroke="#F4F5F7"><path d="M103 96.5L94 90L87 87.5L86 86.5M102.5 93L93.5 84.5L83.5 78.5L80.5 77.5" stroke-width="3.6"/><path d="M85.5 107L87.5 122.5L83.5 138.5M83.5 105.5L86.5 122.5L82 139.5" stroke-width="5"/><path d="M83.5 138.5L81 140.5L87 146M82 139.5L80 142L86 147" stroke-width="3.2"/><path d="M103 95L84.5 106" stroke-width="9.4"/><path d="M103 95L110 96.5" stroke-width="4"/><circle cx="110" cy="96.5" r="5" fill="#F4F5F7" stroke="none"/></g><g class="fg" stroke="#F4F5F7"><path d="M149 95L156.5 90.5L165.5 85.5L166.5 84M152 94L161.5 89L170 83.5L172 81" stroke-width="3.6"/><path d="M135 113L124.5 122.5L115 124M135 112.5L122 122L105.5 121.5" stroke-width="5"/><path d="M115 124L113 123L111 129M105.5 121.5L104 118L100.5 126" stroke-width="3.2"/><path d="M150.5 94.5L135 113" stroke-width="9.4"/><path d="M150.5 94.5L156 91.5" stroke-width="4"/><circle cx="156" cy="91.5" r="5" fill="#F4F5F7" stroke="none"/></g><g class="fg" stroke="#F4F5F7"><path d="M225 118.5L234 120.5L241.5 121.5L243.5 122M224.5 118L234.5 120L243.5 121L245.5 121.5" stroke-width="3.6"/><path d="M213.5 132.5L228.5 128.5L225 142M212 134L228.5 128.5L223.5 144" stroke-width="5"/><path d="M225 142L223.5 144L230 145.5M223.5 144L220.5 146L228.5 147" stroke-width="3.2"/><path d="M225 118L212.5 133" stroke-width="9.4"/><path d="M225 118L229.5 116" stroke-width="4"/><circle cx="229.5" cy="116" r="5" fill="#F4F5F7" stroke="none"/></g><rect x="116" y="18" width="70" height="30" rx="7" fill="#FF6B85"/><text x="151" y="40.5" fill="#0D0E10" font-size="23" font-weight="900" text-anchor="middle" letter-spacing="-.5">0:07</text><circle cx="290" cy="95" r="15" fill="none" stroke="#F4F5F7" stroke-width="3.5"/><rect x="283.500" y="88.500" width="13" height="13" rx="3" fill="#FF6B85"/><rect x="16" y="78" width="9" height="34" rx="4.500" fill="#2B2D33"/></symbol>
+<symbol id="sgTrimLj" viewBox="0 0 320 58"><rect x="2" y="7" width="316" height="44" rx="7" fill="#1C1E23"/><rect x="58" y="7" width="204" height="44" fill="#2F323A"/><path d="M106 11V47" stroke="#16171B" stroke-width="2"/><path d="M142 11V47" stroke="#16171B" stroke-width="2"/><path d="M178 11V47" stroke="#16171B" stroke-width="2"/><path d="M214 11V47" stroke="#16171B" stroke-width="2"/><g class="fg" stroke="#F4F5F7"><path d="M88.5 21.5L93 21.5L96.5 20.5L98 20.5M87.5 20L92.5 19.5L97 19.5L98 20" stroke-width="1.6"/><path d="M88 30.5L87 37L86 43.5M88 30L87.5 37L86 44.5" stroke-width="2.2"/><path d="M86 43.5L85 45L88 45M86 44.5L85 46L88.5 46" stroke-width="1.4"/><path d="M88 21L88 30" stroke-width="4.1"/><path d="M88 21L89.5 18" stroke-width="1.7"/><circle cx="89.5" cy="18" r="2.2" fill="#F4F5F7" stroke="none"/></g><g class="fg" stroke="#F4F5F7"><path d="M132 25L128 22L125 21L124.5 21M131.5 23.5L128 20L123.5 17.5L122 17" stroke-width="1.6"/><path d="M124.5 29.5L125 36L123.5 42.5M123.5 28.5L124.5 36L123 43" stroke-width="2.2"/><path d="M123.5 42.5L122.5 43.5L125 45.5M123 43L122 44L124.5 46" stroke-width="1.4"/><path d="M131.5 24L124 29" stroke-width="4.1"/><path d="M131.5 24L134.5 25" stroke-width="1.7"/><circle cx="134.5" cy="25" r="2.2" fill="#F4F5F7" stroke="none"/></g><g class="fg" stroke="#F4F5F7"><path d="M166 26.5L169 25L172.5 23L173 22M167 26.5L171 24.5L174.5 22L175.5 21" stroke-width="1.6"/><path d="M160 34L155.5 38L151.5 38.5M160 34L154.5 38L147.5 38" stroke-width="2.2"/><path d="M151.5 38.5L151 38.5L150 41M147.5 38L147 36L145.5 39.5" stroke-width="1.4"/><path d="M166.5 26.5L160 34" stroke-width="4.1"/><path d="M166.5 26.5L168.5 25" stroke-width="1.7"/><circle cx="168.5" cy="25" r="2.2" fill="#F4F5F7" stroke="none"/></g><g class="fg" stroke="#F4F5F7"><path d="M201 34L205 35L208 35.5L209 35.5M201 34L205 35L209 35L209.5 35.5" stroke-width="1.6"/><path d="M196 40L202.5 38.5L201 44M196 40.5L202.5 38.5L200.5 45" stroke-width="2.2"/><path d="M201 44L200.5 44.5L203 45.5M200.5 45L199.5 45.5L202.5 46" stroke-width="1.4"/><path d="M201 34L196 40.5" stroke-width="4.1"/><path d="M201 34L203 33" stroke-width="1.7"/><circle cx="203" cy="33" r="2.2" fill="#F4F5F7" stroke="none"/></g><g class="fg" stroke="#F4F5F7"><path d="M233 21.5L233 26L235.5 29.5L236.5 30M231.5 21L232 26L236 29L237.5 29.5" stroke-width="1.6"/><path d="M232.5 30.5L231.5 37.5L230 43.5M231.5 30.5L231 37.5L229.5 44.5" stroke-width="2.2"/><path d="M230 43.5L229.5 45L232 45.5M229.5 44.5L229 45.5L232 46" stroke-width="1.4"/><path d="M232 21.5L232 30.5" stroke-width="4.1"/><path d="M232 21.5L234 18" stroke-width="1.7"/><circle cx="234" cy="18" r="2.2" fill="#F4F5F7" stroke="none"/></g><g id="cutP-lj"><g class="fg" stroke="#4A4D57"><path d="M21 23L21 27L23 30L24 30.5M19.5 22.5L20 27L23.5 29.5L25 30" stroke-width="1.4"/><path d="M20.5 31L19.5 37L18.5 43M19.5 31L19 37L18 43.5" stroke-width="1.9"/><path d="M18.5 43L17.5 44L20 44.5M18 43.5L17 44.5L20 45" stroke-width="1.2"/><path d="M20 23L20 31" stroke-width="3.5"/><path d="M20 23L22 19.5" stroke-width="1.5"/><circle cx="22" cy="19.5" r="1.9" fill="#4A4D57" stroke="none"/></g></g><use href="#cutP-lj" x="20"/><use href="#cutP-lj" x="260"/><use href="#cutP-lj" x="280"/><path d="M58 5.500H262M58 52.500H262" stroke="#C8F03C" stroke-width="5"/><path d="M68 3H58a8 8 0 0 0-8 8V47a8 8 0 0 0 8 8H68Z" fill="#C8F03C"/><path d="M252 3H262a8 8 0 0 1 8 8V47a8 8 0 0 1-8 8H252Z" fill="#C8F03C"/><path d="M61.5 22l-5 7 5 7M258.5 22l5 7-5 7" fill="none" stroke="#0D0E10" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="sgSideMb" viewBox="0 0 320 190"><path d="M160 150L10 69H310Z" fill="#C8F03C" opacity=".13"/><path d="M160 150L10 69M160 150L310 69" stroke="#C8F03C" stroke-width="3" stroke-dasharray="7 7" stroke-linecap="round"/><path d="M32 55H288L310 68H10Z" fill="#33363F"/><g class="fg" stroke="#F4F5F7"><path d="M136.5 18.5L139.5 12L134 9.5L132 9.5M133 18.5L135.5 12.5L133.5 10L133 9.5" stroke-width="2.6"/><path d="M132.5 34L133.5 46L131 59M130 33.5L127.5 45.5L122 56.5" stroke-width="3.6"/><path d="M131 59L129.5 61L136.5 62M122 56.5L120.5 58L125.5 59.5" stroke-width="2.3"/><path d="M135 18.5L131.5 34" stroke-width="6.8"/><path d="M135 18.5L136 14" stroke-width="2.9"/><circle cx="136" cy="14" r="3.6" fill="#F4F5F7" stroke="none"/></g><path d="M150.6 8.6Q198.6 3.6 250.6 31.6" fill="none" stroke="#FF6B85" stroke-width="3" stroke-dasharray=".1 9" stroke-linecap="round"/><circle cx="138.6" cy="7.6" r="6.5" fill="#FF6B85"/><g class="fg" stroke="#8A8E98"><path d="M116.5 80.5L116.5 89L121 95L123 96.5M113.5 79.5L114.5 88.5L122.5 94L124.5 95.5" stroke-width="2.9"/><path d="M115.5 97L113.5 109.5L111 121.5M114 96.5L113 110L110 123" stroke-width="4.1"/><path d="M111 121.5L110 123.5L115 124.5M110 123L108.5 125L114.5 126" stroke-width="2.6"/><path d="M115 80L114.5 97" stroke-width="7.6"/><path d="M115 80L118.5 73.5" stroke-width="3.2"/><circle cx="118.5" cy="73.5" r="4.1" fill="#8A8E98" stroke="none"/></g><path d="M98 86L128 116M128 86L98 116" stroke="#FF6B85" stroke-width="7" stroke-linecap="round"/><text x="149" y="101" fill="#F4F5F7" font-size="26" font-weight="900" letter-spacing="-1">4~5m</text><g fill="none" stroke="#F4F5F7" stroke-width="4.5" stroke-linecap="round"><path d="M160 164.5V176.5M160 173.5l-15 17M160 173.5l15 17"/></g><rect x="131" y="131.5" width="58" height="33" rx="7" fill="#0D0E10" stroke="#F4F5F7" stroke-width="4"/><g class="fg" stroke="#F4F5F7"><path d="M159.5 143L160.5 141L158.5 140L157.5 140M158 143L159 141L158 140L158 140" stroke-width="1.2"/><path d="M158 149L158 154L157 159M156.5 149L156 153.5L153.5 158" stroke-width="1.7"/><path d="M157 159L156.5 159.5L159 160M153.5 158L153 158.5L155 159" stroke-width="1.1"/><path d="M158.5 143L157.5 149" stroke-width="3.1"/><path d="M158.5 143L159 141.5" stroke-width="1.3"/><circle cx="159" cy="141.5" r="1.7" fill="#F4F5F7" stroke="none"/></g><circle cx="164" cy="139" r="2.6" fill="#FF6B85"/><circle cx="182" cy="138.500" r="2.800" fill="#FF6B85"/></symbol>
+<symbol id="sgScreenMb" viewBox="0 0 320 190"><rect x="3" y="3" width="314" height="184" rx="26" fill="#0D0E10" stroke="#6E727C" stroke-width="4"/><rect x="38" y="11" width="226" height="168" rx="6" fill="#22252B"/><path d="M38 146H264V173a6 6 0 0 1-6 6H44a6 6 0 0 1-6-6Z" fill="#2F323A"/><path d="M196 74Q226 70 256 88" fill="none" stroke="#FF6B85" stroke-width="3.5" stroke-dasharray=".1 11" stroke-linecap="round"/><g class="fg" stroke="#6E727C"><path d="M84.5 106.5L85 97.5L73 96L69 95M84 107L83.5 97.5L73.5 96.5L70 96" stroke-width="4.1"/><path d="M103.5 125.5L117.5 137L100 144M102.5 124.5L103.5 133.5L91 141" stroke-width="5.7"/><path d="M100 144L96.5 141.5L95 150M91 141L89.5 140L87.5 147" stroke-width="3.7"/><path d="M84.5 106.5L103 125" stroke-width="10.7"/><path d="M84.5 106.5L80 100" stroke-width="4.5"/><circle cx="80" cy="100" r="5.7" fill="#6E727C" stroke="none"/></g><circle cx="66.5" cy="91.6" r="8.5" fill="#FF6B85"/><g class="fg" stroke="#F4F5F7"><path d="M171.5 81L176.5 71.5L167.5 67.5L164.5 67M166.5 81L170 72L166.5 67.5L166 67.5" stroke-width="4.1"/><path d="M165.5 105.5L166.5 124.5L163 145.5M161 105L157.5 124L148.5 141" stroke-width="5.7"/><path d="M163 145.5L160.5 149L171 150M148.5 141L146.5 144L154.5 146" stroke-width="3.7"/><path d="M169 81L163 105.5" stroke-width="10.7"/><path d="M169 81L171 74" stroke-width="4.5"/><circle cx="171" cy="74" r="5.7" fill="#F4F5F7" stroke="none"/></g><circle cx="171.3" cy="63.3" r="8.5" fill="#FF6B85"/><rect x="116" y="18" width="70" height="30" rx="7" fill="#FF6B85"/><text x="151" y="40.5" fill="#0D0E10" font-size="23" font-weight="900" text-anchor="middle" letter-spacing="-.5">0:07</text><circle cx="290" cy="95" r="15" fill="none" stroke="#F4F5F7" stroke-width="3.5"/><rect x="283.500" y="88.500" width="13" height="13" rx="3" fill="#FF6B85"/><rect x="16" y="78" width="9" height="34" rx="4.500" fill="#2B2D33"/></symbol>
+<symbol id="sgTrimMb" viewBox="0 0 320 58"><rect x="2" y="7" width="316" height="44" rx="7" fill="#1C1E23"/><rect x="58" y="7" width="204" height="44" fill="#2F323A"/><path d="M106 11V47" stroke="#16171B" stroke-width="2"/><path d="M142 11V47" stroke="#16171B" stroke-width="2"/><path d="M178 11V47" stroke="#16171B" stroke-width="2"/><path d="M214 11V47" stroke="#16171B" stroke-width="2"/><g class="fg" stroke="#F4F5F7"><path d="M87 20L87 15.5L84.5 12L84 11M84.5 20.5L84 16.5L83 12.5L82 12" stroke-width="1.6"/><path d="M89 30L90.5 37L88 44.5M87 30L86 36.5L83 43" stroke-width="2.2"/><path d="M88 44.5L87 45.5L91 46M83 43L82.5 44L84 44.5" stroke-width="1.4"/><path d="M86 20.5L88 30" stroke-width="4.1"/><path d="M86 20.5L86 18" stroke-width="1.7"/><circle cx="86" cy="18" r="2.2" fill="#F4F5F7" stroke="none"/></g><g class="fg" stroke="#F4F5F7"><path d="M117.5 30L117.5 27L113 26.5L111.5 26M117 30.5L117 27L113 26.5L112 26.5" stroke-width="1.6"/><path d="M124 37L129.5 41.5L123 43.5M124 36.5L124 40L119.5 42.5" stroke-width="2.2"/><path d="M123 43.5L121.5 43L121 46M119.5 42.5L119 42.5L118.5 45" stroke-width="1.4"/><path d="M117 30L124 37" stroke-width="4.1"/><path d="M117 30L115.5 28" stroke-width="1.7"/><circle cx="115.5" cy="28" r="2.2" fill="#F4F5F7" stroke="none"/></g><g class="fg" stroke="#F4F5F7"><path d="M163 21L165 17.5L161.5 16L160.5 15.5M161 21L162.5 17.5L161.5 16L161 16" stroke-width="1.6"/><path d="M161 30L161 37L160 44.5M159 29.5L158 36.5L154.5 42.5" stroke-width="2.2"/><path d="M160 44.5L159 45.5L163 46M154.5 42.5L154 44L157 44.5" stroke-width="1.4"/><path d="M162 21L160 29.5" stroke-width="4.1"/><path d="M162 21L163 18.5" stroke-width="1.7"/><circle cx="163" cy="18.5" r="2.2" fill="#F4F5F7" stroke="none"/></g><g class="fg" stroke="#F4F5F7"><path d="M204 24.5L202 28.5L200.5 31.5L200 31.5M201 24L198 27L195.5 29.5L195.5 30" stroke-width="1.6"/><path d="M197 30L198.5 37L199.5 44.5M195 29.5L194.5 36.5L193.5 43" stroke-width="2.2"/><path d="M199.5 44.5L199 45.5L202.5 46M193.5 43L193 44.5L195 44.5" stroke-width="1.4"/><path d="M202.5 24.5L196 30" stroke-width="4.1"/><path d="M202.5 24.5L205 22" stroke-width="1.7"/><circle cx="205" cy="22" r="2.2" fill="#F4F5F7" stroke="none"/></g><g class="fg" stroke="#F4F5F7"><path d="M239 22.5L242.5 26L245 29.5L245.5 31M235 22L234.5 26.5L235.5 29.5L236 30.5" stroke-width="1.6"/><path d="M233.5 30L234.5 37L236 44.5M230.5 29.5L230.5 36.5L230.5 43.5" stroke-width="2.2"/><path d="M236 44.5L235.5 46L239.5 45.5M230.5 43.5L230 44.5L232.5 44" stroke-width="1.4"/><path d="M237 22.5L232 30" stroke-width="4.1"/><path d="M237 22.5L239 20" stroke-width="1.7"/><circle cx="239" cy="20" r="2.2" fill="#F4F5F7" stroke="none"/></g><g id="cutP-mb"><g class="fg" stroke="#4A4D57"><path d="M21 23L21 27L23 30L24 30.5M19.5 22.5L20 27L23.5 29.5L25 30" stroke-width="1.4"/><path d="M20.5 31L19.5 37L18.5 43M19.5 31L19 37L18 43.5" stroke-width="1.9"/><path d="M18.5 43L17.5 44L20 44.5M18 43.5L17 44.5L20 45" stroke-width="1.2"/><path d="M20 23L20 31" stroke-width="3.5"/><path d="M20 23L22 19.5" stroke-width="1.5"/><circle cx="22" cy="19.5" r="1.9" fill="#4A4D57" stroke="none"/></g></g><use href="#cutP-mb" x="20"/><use href="#cutP-mb" x="260"/><use href="#cutP-mb" x="280"/><path d="M58 5.500H262M58 52.500H262" stroke="#C8F03C" stroke-width="5"/><path d="M68 3H58a8 8 0 0 0-8 8V47a8 8 0 0 0 8 8H68Z" fill="#C8F03C"/><path d="M252 3H262a8 8 0 0 1 8 8V47a8 8 0 0 1-8 8H252Z" fill="#C8F03C"/><path d="M61.5 22l-5 7 5 7M258.5 22l5 7-5 7" fill="none" stroke="#0D0E10" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
 <main class="wrap" id="top">
 <div class="ttl" id="resTop"><h1 id="pgT">실기 종목 분석: 제자리멀리뛰기</h1><span class="pill" id="pgPill">영상 대기 중</span></div>
 <p class="lead">어제보다 한 뼘 더 멀리. 옆에서 찍은 영상을 올리면 실기 선생님이 옆에서 봐 주듯이, 고칠 점을 성별과 키에 맞춰 냉정하게 말해 줘요.</p>
@@ -779,7 +820,18 @@ button:active:not(:disabled){transform:scale(.97)}
   </div>
   <section class="card frank rs o5" id="frank" aria-labelledby="frankL"><div class="lab" id="frankL">냉정하게 보면</div><div id="frankB"></div></section>
   <div class="card topfix rs hidden o6" id="topFix"></div>
-  <div class="card guide pre o8"><p class="cap">촬영 체크</p><ul><li>정측면에서 삼각대로 고정해요.</li><li>머리부터 발끝까지 전부 나오게 찍어요.</li><li>가능하면 60fps로 찍으면 순간을 더 정확히 잡아요.</li><li>동작 앞뒤를 잘라 5~10초로 올리면 훨씬 빨라요.</li><li>영상은 이 브라우저 안에서만 분석돼요.</li></ul></div>
+  <section class="card guide pre o8" id="shoot" data-ev="lj" aria-labelledby="shootT">
+   <h2 id="shootT"><span class="f-lj">제자리멀리뛰기,</span><span class="f-mb">메디신볼 던지기,</span> 이렇게 찍어요</h2>
+   <div class="sg">
+    <div class="sgb"><svg class="f-lj" viewBox="0 0 320 190" aria-hidden="true"><use href="#sgSideLj"/></svg><svg class="f-mb" viewBox="0 0 320 190" aria-hidden="true"><use href="#sgSideMb"/></svg>
+     <div><b>바로 옆에서</b><p>4~5m 떨어져서 폰을 가로로 세워 둬요. 폰과 학생 사이에는 아무도 없게 해요.</p></div></div>
+    <div class="sgb"><svg class="f-lj" viewBox="0 0 320 190" aria-hidden="true"><use href="#sgScreenLj"/></svg><svg class="f-mb" viewBox="0 0 320 190" aria-hidden="true"><use href="#sgScreenMb"/></svg>
+     <div><b><span class="f-lj">준비부터 착지까지</span><span class="f-mb">준비부터 던진 뒤까지</span></b><p><span class="f-lj">머리부터 발끝까지, 착지하는 자리까지 한 화면에 나오게 해요.</span><span class="f-mb">공을 든 손끝부터 발끝까지 한 화면에 나오게 해요.</span></p></div></div>
+    <div class="sgl"><b>길이는 5~10초</b><svg class="f-lj" viewBox="0 0 320 58" aria-hidden="true"><use href="#sgTrimLj"/></svg><svg class="f-mb" viewBox="0 0 320 58" aria-hidden="true"><use href="#sgTrimMb"/></svg>
+     <p><span class="f-lj">서서 준비할 때부터 착지하고 2초 뒤까지면 충분해요.</span><span class="f-mb">공을 들고 준비할 때부터 던지고 2초 뒤까지면 충분해요.</span> 더 길면 사진 앱의 편집에서 양 끝을 끌어 잘라요.</p></div>
+   </div>
+   <p class="sgt">슬로모션은 제대로 분석이 안 돼요. 일반 동영상으로, 밝은 곳에서 찍어요. 60fps면 더 정확해요.</p>
+  </section>
  </div>
  <div class="col">
   <div class="card stc o1">
@@ -829,6 +881,7 @@ button:active:not(:disabled){transform:scale(.97)}
           <b>여기에 실기 영상을 올려요</b>
           <span>눌러서 고르거나 끌어다 놓기 · MP4, MOV, WebM</span>
           <span class="dbtn">영상 고르기</span>
+          <span class="dn">영상은 이 브라우저 안에서만 분석돼요.</span>
         </div>
       </div>
       <div class="load hidden" id="load" role="status" aria-live="polite"><div><b id="ldP">0%</b><span id="ldT">영상 불러오는 중</span><div class="lbar"><i id="ldB"></i></div><small id="ldS"></small></div></div>
@@ -865,6 +918,7 @@ button:active:not(:disabled){transform:scale(.97)}
    <h2>코치가 본 동작 <small class="h2s">앞에서부터 순서대로 봤어요</small></h2>
    <div class="steps" id="steps"></div>
    <p class="stepn" id="stepN"></p>
+   <button type="button" class="lnk hidden" id="stepHow" data-how>촬영 방법 보기</button>
   </section>
  </div>
  <div class="col">
@@ -895,6 +949,7 @@ button:active:not(:disabled){transform:scale(.97)}
     <button class="go" id="go" disabled>영상 분석하기</button>
     <div class="bar"><i id="pb"></i></div>
     <p class="st" id="st" aria-live="polite">자세 인식 모델을 불러오는 중…</p>
+    <button type="button" class="lnk hidden" id="stHow" data-how>촬영 방법 보기</button>
   </div>
   <div class="card fbc rs o10 hidden" id="fbBox">
     <p class="cap">분석이 틀렸나요? <small>장면을 고치면 그 순간으로 다시 분석해요</small></p>
@@ -996,7 +1051,8 @@ const EVS=[
 const OLD_EVS={sj:'서전트점프',su:'윗몸일으키기'};
 let ev='lj';
 let loadOn=false;
-const st=s=>{$('st').textContent=s;if(loadOn&&busyRun)$('ldS').textContent=s};
+// how: whether the way to film is worth a look after these words
+const st=(s,how)=>{$('st').textContent=s;$('stHow').classList.toggle('hidden',!how);if(loadOn&&busyRun)$('ldS').textContent=s};
 const pb=p=>{$('pb').style.width=(p*100).toFixed(1)+'%';if(loadOn&&busyRun)setLoad(p)};
 function setLoad(p,label){const q=Math.max(0,Math.min(1,p));$('ldP').textContent=Math.floor(q*100)+'%';$('ldB').style.width=(q*100).toFixed(1)+'%';if(label!=null)$('ldT').textContent=label}
 function showLoad(label,sub=''){loadOn=true;$('load').classList.remove('hidden');$('ldS').textContent=sub;setLoad(0,label)}
@@ -1016,7 +1072,7 @@ const EVI={
  lj:['#1db870','<circle cx="15" cy="4.5" r="2"/><path d="M13.5 8 10 13l3 3-1 5M10 13l-4 1.5M14 9l3 3h3M5 21h4"/>'],
  mb:['#ff6a3d','<circle cx="12" cy="12" r="8"/><path d="M4.5 9.5c5 2 10 2 15 0M4.5 14.5c5-2 10-2 15 0"/>']};
 function drawEvs(){$('evs').innerHTML=EVS.map(e=>`<button type="button" data-ev="${e.id}" aria-pressed="${e.id===ev}"><i style="--c:${EVI[e.id][0]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EVI[e.id][1]}</svg></i><span>${e.name}<small>${e.sub}</small></span></button>`).join('');
-  const cur=EVS.find(e=>e.id===ev);if(cur)$('pgT').textContent='실기 종목 분석: '+cur.name}
+  const cur=EVS.find(e=>e.id===ev);if(cur)$('pgT').textContent='실기 종목 분석: '+cur.name;$('shoot').dataset.ev=ev}
 // results on or off: the whole page follows (cards in the side columns show only with a result)
 function setRes(on){$('res').classList.toggle('hidden',!on);document.body.classList.toggle('has-res',!!on);if(!on){$('pgPill').textContent='영상 대기 중';$('pgPill').classList.remove('ok')}}
 $('ctaUp').addEventListener('click',()=>{if(busyRun)return;$('file').click()});
@@ -1056,7 +1112,7 @@ function newSession(msg){
   setRes(false);v.pause();v.removeAttribute('src');v.load();
   if(url){URL.revokeObjectURL(url);url=null}
   vidReady=false;vidLoaded=false;upd();clear();
-  $('drop').style.display='';$('player').style.display='none';$('stage').classList.remove('on');$('ctrl').style.display='none';
+  $('drop').style.display='';$('player').style.display='none';$('stage').classList.remove('on');document.body.classList.remove('has-vid');$('ctrl').style.display='none';
   $('file').value='';
   for(const k of ['best','memo','from','to'])$(k).value='';
   ownWho();saveProf();
@@ -1163,10 +1219,10 @@ if(location.hash==='#debug')window.__bars=()=>[findBars(),CROP,v.readyState];
 v.addEventListener('resize',fitPlayer);
 v.addEventListener('loadedmetadata',()=>{
   ov.width=v.videoWidth;ov.height=v.videoHeight;fitPlayer();
-  $('drop').style.display='none';$('player').style.display='block';$('stage').classList.add('on');$('ctrl').style.display='flex';
+  $('drop').style.display='none';$('player').style.display='block';$('stage').classList.add('on');document.body.classList.add('has-vid');$('ctrl').style.display='flex';
   vidReady=true;upd();v.playbackRate=+$('rate').value;
   if(modelReady)st(`영상 ${v.duration.toFixed(1)}초. 종목을 확인하고 분석을 눌러 주세요.`);
-  if(v.duration>40)st('영상이 40초보다 길어요. 분석 구간을 동작 부분으로 좁히면 더 빠르고 정확해요.');
+  if(v.duration>40)st('영상이 40초보다 길어요. 분석 구간을 동작 부분으로 좁히면 더 빠르고 정확해요.',true);
   clear();
   if(busyRun)return;
   if(!v.videoWidth){badCodec();return}
@@ -1180,7 +1236,9 @@ function badCodec(){
 v.addEventListener('error',()=>{clearInterval(ldTimer);hideLoad();vidReady=false;upd()}); v.addEventListener('error',()=>st('이 브라우저에서 열리지 않는 영상 형식이에요 (아이폰의 HEVC 영상일 수 있어요). 사파리로 열거나, 아이폰은 설정 > 카메라 > 포맷 > 높은 호환성으로 찍은 영상을 올려 주세요.'));
 $('drop').addEventListener('click',()=>$('file').click());
 $('drop').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}});
-$('file').addEventListener('change',e=>openFile(e.target.files[0]));
+// emptied each time: Chrome stays silent when the file chosen is the one the box already holds (a clip that was
+// trimmed and saved over the old one, say)
+$('file').addEventListener('change',e=>{openFile(e.target.files[0]);e.target.value=''});
 for(const n of ['dragover','dragenter'])$('stage').addEventListener(n,e=>{e.preventDefault();$('drop').classList.add('over')});
 $('stage').addEventListener('dragleave',()=>$('drop').classList.remove('over'));
 $('stage').addEventListener('drop',e=>{e.preventDefault();$('drop').classList.remove('over');openFile(e.dataTransfer.files[0])});
@@ -1310,8 +1368,8 @@ function armTravel(fr){
 // long jump: slower than this, in body heights a second (runPace), nobody jumps. Nine clips read 1.6 to 2.6
 // in the skim and 1.8 to 3.2 in the full pass, people who stand or walk about .8 and less (2026-12-26).
 const RUN=.9;
-const NOJUMP='멀리뛰는 동작을 찾지 못했어요. 영상에서 뛰는 학생을 눌러 주면 그 학생만 따라가며 다시 볼게요. 출발부터 착지까지 영상에 들어 있는지도 확인해 주세요.';
-const NOTHROW='공을 머리 위로 던지는 동작을 찾지 못했어요. 영상에서 던지는 학생을 눌러 주면 그 학생만 크게 다시 볼게요. 준비부터 던진 뒤까지 영상에 들어 있는지도 확인해 주세요.';
+const NOJUMP='멀리뛰는 동작을 찾지 못했어요. 영상에서 뛰는 학생을 눌러 주면 그 학생만 따라가며 다시 볼게요. 출발부터 착지까지 영상에 들어 있는지, 슬로모션으로 찍은 건 아닌지도 확인해 주세요.';
+const NOTHROW='공을 머리 위로 던지는 동작을 찾지 못했어요. 영상에서 던지는 학생을 눌러 주면 그 학생만 크게 다시 볼게요. 준비부터 던진 뒤까지 영상에 들어 있는지, 슬로모션으로 찍은 건 아닌지도 확인해 주세요.';
 const NOLAND='착지 순간을 찾지 못했어요. 착지까지 영상에 담겨 있는지 확인해 주세요. 다른 사람이 같이 찍혔다면 영상에서 뛰는 학생을 눌러 주세요. 그 학생만 따라가며 다시 볼게요.';
 const HIDDEN='발이 떨어지는 순간을 찾지 못했어요. 그때 뛰는 학생이 다른 사람에게 가려졌거나 너무 흐리게 나온 것 같아요. 틀린 말을 하지 않으려고 여기서 멈췄어요. 영상에서 뛰는 학생을 눌러 주면 그 학생만 따라가며 다시 볼게요. 그래도 안 되면 학생 앞에 아무도 없게 옆에서 다시 찍어 주세요.';
 const NOBODY='사람을 잘 찾지 못했어요. 영상에서 분석할 학생을 눌러 주면 그 학생만 크게 다시 볼게요. 그래도 안 되면 온몸이 크게 나오게 다시 찍어 주세요.';
@@ -1831,7 +1889,7 @@ async function run(){
   if(!await joinAsk()){st('참여할지 고르면 분석을 시작해요. 「영상 분석하기」를 다시 눌러 주세요.');return}
   pickOff();busyRun=true;awake(1);v.loop=false;v.pause();showLoad('분석 준비 중');let ask=null;
   try{ask=await run0()}finally{busyRun=false;awake(-1);hideLoad()}
-  if(ask){await seek(ask.t);pickOn()}
+  if(ask){await seek(ask.t);pickOn(true)}
 }
 async function run0(){
   saveProf();
@@ -1937,7 +1995,7 @@ async function run0(){
     // where somebody else in the picture may be the reason, the visitor is asked to point at the athlete
     const m=(err&&err.message)||'분석 중 문제가 생겼어요.',ask=askable(m);
     if(tap)askT=tap.t;
-    st(ask&&tapped?LOST[ev]:m);pb(0);failShare(m,seen,askT).catch(e=>console.log('share',e?.message));
+    st(ask&&tapped?LOST[ev]:m,ask);pb(0);failShare(m,seen,askT).catch(e=>console.log('share',e?.message));
     if(ask&&tapped)setRoi(null);
     upd();return ask?{t:askT}:null}
   if(loadOn)setLoad(1,'결과 정리 중');
@@ -2766,11 +2824,12 @@ $('calMat').addEventListener('click',()=>{
 // The athlete is pointed at in the video, and the analysis starts with them. The page asks for it by itself
 // where it finds nobody jumping or throwing.
 let pickMode=false,pickBusy=false;
-const pickSay=(b,m)=>{const h=$('tapH');h.textContent='';const e=document.createElement('b');e.textContent=b;h.append(e,m||'')};
+const pickSay=(b,m,how)=>{const h=$('tapH');h.textContent='';const e=document.createElement('b');e.textContent=b;h.append(e,m||'');
+  if(how){const a=$('stHow').cloneNode(true);a.removeAttribute('id');a.classList.remove('hidden');h.append(document.createElement('br'),a)}};
 // The words stand above the video, not in its box: that has the shape of the video, and they pushed the
 // lower part of the picture out of it.
-function pickOn(){pickMode=true;tapPts=null;v.loop=false;v.pause();$('player').classList.add('tap','pick');$('tapH').classList.remove('hidden');
-  pickSay(`${ev==='lj'?'뛰는':'던지는'} 학생을 눌러 주세요`,'안 보이면 아래 막대로 영상을 옮긴 다음 눌러요');$('stage').scrollIntoView({block:'center',behavior:'smooth'})}
+function pickOn(how){pickMode=true;tapPts=null;v.loop=false;v.pause();$('player').classList.add('tap','pick');$('tapH').classList.remove('hidden');
+  pickSay(`${ev==='lj'?'뛰는':'던지는'} 학생을 눌러 주세요`,'안 보이면 아래 막대로 영상을 옮긴 다음 눌러요',how);$('stage').scrollIntoView({block:'center',behavior:'smooth'})}
 function pickOff(){if(pickMode){$('player').classList.remove('tap','pick');$('tapH').classList.add('hidden')}pickMode=false}
 $('pick').addEventListener('click',()=>{
   if(!vidReady||busyRun)return;
@@ -3964,6 +4023,12 @@ async function libRestore(p){
     $('resTop').scrollIntoView({behavior:'smooth'});
   }catch(e){console.error(e);st(askable(e.message)?'예전에 저장한 분석을 지금의 더 꼼꼼한 기준으로 다시 보니 믿을 수 없어서 열지 않았어요. 「영상 분석하기」를 눌러 새로 분석해 주세요.':'저장된 분석을 다시 열지 못했어요. 「영상 분석하기」를 눌러 새로 분석해 주세요.')}
 }
+// how to film, from anywhere on the page: the card of the start screen, in a dialog
+document.addEventListener('click',e=>{if(!e.target.closest('[data-how]'))return;menuSet(false);
+  if(!$('howB').firstChild){$('howT').innerHTML=$('shootT').innerHTML;$('howB').append(...[...$('shoot').children].slice(1).map(n=>n.cloneNode(true)))}
+  $('howDlg').dataset.ev=ev;$('howDlg').showModal()});
+$('howClose').addEventListener('click',()=>$('howDlg').close());
+$('howDlg').addEventListener('click',e=>{if(e.target===$('howDlg'))$('howDlg').close()});
 const menuSet=o=>{$('menu').classList.toggle('hidden',!o);$('menuBtn').setAttribute('aria-expanded',String(o))};
 $('menuBtn').addEventListener('click',e=>{e.stopPropagation();menuSet($('menu').classList.contains('hidden'))});
 document.addEventListener('click',e=>{if(!e.target.closest('.mw'))menuSet(false)});
@@ -4336,13 +4401,13 @@ function drawCoach(){
   drawCentre(d,f);
   $('steps').innerHTML=PHASES[d.ev].map(p=>[p,c.filter(x=>x.ph===p)]).filter(q=>q[1].length).map(([p,xs],k)=>`<div class="stp"><h3><i>${k+1}</i>${esc(p)}</h3>${coachFix(xs).map(x=>
     `<div class="cq ${x.st}"><div class="h"><b>${esc(x.n)}</b>${chip(x.lv)}</div><p class="s">${esc(x.say)}</p>${x.id==='center'&&ctrPic?'<button type="button" class="btn2" data-ctr>그림과 고치는 법 보기</button>':howOf(d,x)+seeBtn(x.i)}</div>`).join('')}${xs.some(x=>x.st==='good')?`<ul class="okl">${xs.filter(x=>x.st==='good').map(x=>`<li${x.lv==='ok'?' class="ok"':''}><b>${esc(x.n)}</b>${esc(x.say)}${x.lv==='ok'?`<span>${esc(x.how)}</span>`:''}</li>`).join('')}</ul>`:''}</div>`).join('');
-  $('stepN').textContent=coachMissed(d);$('stepN').classList.toggle('hidden',!$('stepN').textContent);
+  $('stepN').textContent=coachMissed(d);for(const k of ['stepN','stepHow'])$(k).classList.toggle('hidden',!$('stepN').textContent);
 }
 // 뛰기 직전 중심: its own card with the picture, whatever the verdict; where the centre could not be measured it says
 // why. top: the finding on the card for the first thing to work on, which already says how to do it
 function drawCentre(d,top){
   const lj=d.ev==='lj'&&d.coach?.length>0,x=lj&&d.coach.find(c=>c.id==='center'),on=lj&&!!(!x||ctrPic);$('secCtr').classList.toggle('hidden',!on);if(!on){$('ctr').innerHTML='';return}
-  if(!x){$('ctr').innerHTML=`<p class="no">이번 영상에서는 발이 떨어지기 직전의 중심을 정확히 볼 수 없었어요. ${refilm(d)}</p>`;return}
+  if(!x){$('ctr').innerHTML=`<p class="no">이번 영상에서는 발이 떨어지기 직전의 중심을 정확히 볼 수 없었어요. ${refilm(d)} <button type="button" class="lnk" data-how>촬영 방법 보기</button></p>`;return}
   $('ctr').innerHTML=`<figure><img src="${ctrPic.u}" width="${ctrPic.w}" height="${ctrPic.h}" alt="발이 바닥에서 떨어지기 직전 장면. 몸의 중심에서 바닥으로 내린 선이 ${x.st!=='good'?x.why==='fwd'?'딱 좋은 자리보다 앞에':'딱 좋은 자리보다 뒤에':'딱 좋은 자리에'} 있어요."><figcaption>동그라미가 몸의 중심(무게 한가운데)이에요. 점선이 초록 칸 안으로 내려오면 딱 좋아요.</figcaption></figure>
 <div class="cq ${x.st}"><div class="h"><b>내 중심</b>${chip(x.lv)}</div><p class="s">${esc(x.say)}</p>${x.st==='good'&&x.lv!=='ok'?'':x===top?`<p class="x">어떻게 하는지는 「${TOP_W[x.st]}」에 있어요.</p>`:howOf(d,x)}${seeBtn(x.i)}</div>`;
 }
